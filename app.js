@@ -925,12 +925,19 @@
     openModal("detailModal");
   }
 
-  function signInDemo(role, customName) {
+  function signInDemo(role, customName, userPayload = null) {
     const template = JSON.parse(JSON.stringify(DEMO_USERS[role] || DEMO_USERS.student));
-    if (customName && customName.trim()) {
-      template.thName = customName.trim();
-      template.enName = customName.trim();
-      template.avatar = customName.trim().slice(0, 2).toUpperCase();
+    const displayName = (customName && customName.trim()) || template.thName;
+    template.thName = (userPayload && userPayload.thName) || displayName;
+    template.enName = (userPayload && userPayload.enName) || displayName;
+    template.avatar = template.thName.slice(0, 2).toUpperCase();
+    if (userPayload && userPayload.thSub) {
+      template.thSub = userPayload.thSub;
+      template.enSub = userPayload.enSub || userPayload.thSub;
+      template.stats = [
+        { thLabel: "บทบาท", enLabel: "Role", value: role.toUpperCase() },
+        { thLabel: "ฐานข้อมูล", enLabel: "Database", value: "school-db" },
+      ];
     }
     state.user = template;
     state.roleFilter = role === "admin" ? "all" : role;
@@ -1079,10 +1086,6 @@
     $("#switchRoleBtn").addEventListener("click", () => openModal("loginModal"));
     $("#logoutBtn").addEventListener("click", signOut);
 
-    $$("[data-demo]").forEach((btn) => {
-      btn.addEventListener("click", () => signInDemo(btn.dataset.demo));
-    });
-
     $("#openAdminBtn")?.addEventListener("click", () => {
       renderAdminConsole();
       openModal("adminModal");
@@ -1090,13 +1093,6 @@
     $("#headerAdminBtn")?.addEventListener("click", () => {
       renderAdminConsole();
       openModal("adminModal");
-    });
-    $("#quickAdminLoginBtn")?.addEventListener("click", () => {
-      $("#adminPassHint")?.classList.remove("hidden");
-      $("#loginUsername").value = "admin";
-      $("#loginPassword").value = "";
-      $("#loginError")?.classList.add("hidden");
-      openModal("loginModal");
     });
 
     $$(".admin-tab").forEach((tab) => {
@@ -1144,7 +1140,7 @@
 
         const displayName =
           (state.lang === "th" ? data.user?.thName : data.user?.enName) || username;
-        signInDemo(detectedRole, displayName);
+        signInDemo(detectedRole, displayName, data.user || null);
         closeModal("loginModal");
 
         if (detectedRole === "admin") {
