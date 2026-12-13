@@ -69,7 +69,7 @@ export async function onRequestPost(context) {
       // 1. Check Teachers (TeacherID or Username)
       try {
         const t = await env.DB.prepare(
-          "SELECT * FROM Teachers WHERE LOWER(TRIM(TeacherID)) = ? OR LOWER(TRIM(Username)) = ? LIMIT 1"
+          "SELECT * FROM Teachers WHERE LOWER(TeacherID) = ? OR LOWER(Username) = ? LIMIT 1"
         )
           .bind(lower, lower)
           .first();
@@ -111,7 +111,7 @@ export async function onRequestPost(context) {
       // 2. Check Students (Student_ID)
       try {
         const s = await env.DB.prepare(
-          "SELECT * FROM Students WHERE LOWER(TRIM(Student_ID)) = ? LIMIT 1"
+          "SELECT * FROM Students WHERE LOWER(Student_ID) = ? LIMIT 1"
         )
           .bind(lower)
           .first();
