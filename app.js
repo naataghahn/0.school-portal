@@ -1083,15 +1083,6 @@
       btn.addEventListener("click", () => signInDemo(btn.dataset.demo));
     });
 
-    $("#loginRole").addEventListener("change", (e) => {
-      const isAdmin = e.target.value === "admin";
-      $("#adminPassHint").classList.toggle("hidden", !isAdmin);
-      if (isAdmin && $("#loginPassword").value === "••••••••") {
-        $("#loginPassword").value = "";
-        $("#loginUsername").value = $("#loginUsername").value || "admin";
-      }
-    });
-
     $("#openAdminBtn").addEventListener("click", () => {
       renderAdminConsole();
       openModal("adminModal");
@@ -1101,7 +1092,6 @@
       openModal("adminModal");
     });
     $("#quickAdminLoginBtn").addEventListener("click", () => {
-      $("#loginRole").value = "admin";
       $("#adminPassHint").classList.remove("hidden");
       $("#loginUsername").value = "admin";
       $("#loginPassword").value = "";
@@ -1119,45 +1109,52 @@
 
     $("#loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const role = $("#loginRole").value;
-      const username = $("#loginUsername").value;
+      const username = $("#loginUsername").value.trim();
       const password = $("#loginPassword").value;
       const errEl = $("#loginError");
       errEl.classList.add("hidden");
 
-      if (role === "admin") {
-        try {
-          const res = await fetch("/api/auth", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ role: "admin", password }),
-          });
-          const data = await res.json();
-          if (!res.ok || !data.ok) {
-            errEl.textContent = data.error || "Invalid admin passcode";
-            errEl.classList.remove("hidden");
-            return;
-          }
-          state.adminToken = data.token;
-          state.usingDefaultPasscode = Boolean(data.usingDefaultPasscode);
-          localStorage.setItem("portal_admin_token", data.token);
-          signInDemo("admin", username || "Admin");
-          state.roleFilter = "all";
-          $$(".role-tab").forEach((b) => b.classList.toggle("active", b.dataset.role === "all"));
-          renderServices();
-          closeModal("loginModal");
-          renderAdminConsole();
-          openModal("adminModal");
-          return;
-        } catch {
-          errEl.textContent = "Cannot reach /api/auth (deploy to Cloudflare Pages to use Admin DB)";
+      if (window.location.protocol === "file:") {
+        const lower = username.toLowerCase();
+        const fallbackRole = lower === "admin" ? "admin" : lower.startsWith("t-") ? "teacher" : "student";
+        signInDemo(fallbackRole, username);
+        closeModal("loginModal");
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/auth", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ identifier: username, password }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          errEl.textContent = data.error || "Invalid credentials";
           errEl.classList.remove("hidden");
           return;
         }
-      }
 
-      signInDemo(role, username);
-      closeModal("loginModal");
+        const detectedRole = data.role || "student";
+        if (detectedRole === "admin" && data.token) {
+          state.adminToken = data.token;
+          state.usingDefaultPasscode = Boolean(data.usingDefaultPasscode);
+          localStorage.setItem("portal_admin_token", data.token);
+        }
+
+        const displayName =
+          (state.lang === "th" ? data.user?.thName : data.user?.enName) || username;
+        signInDemo(detectedRole, displayName);
+        closeModal("loginModal");
+
+        if (detectedRole === "admin") {
+          renderAdminConsole();
+          openModal("adminModal");
+        }
+      } catch {
+        errEl.textContent = "Cannot reach /api/auth";
+        errEl.classList.remove("hidden");
+      }
     });
 
     // Calendar navigation & day selection
