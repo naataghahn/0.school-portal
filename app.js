@@ -713,7 +713,7 @@
     if (!state.user) {
       loggedOut.classList.remove("hidden");
       loggedIn.classList.add("hidden");
-      $("#headerAdminBtn").classList.add("hidden");
+      $("#headerAdminBtn")?.classList.add("hidden");
       headerBtn.querySelector("span").textContent = t("signIn");
       return;
     }
@@ -733,8 +733,8 @@
         : "roleParent";
     $("#userRoleBadge").textContent = t(roleKey);
     const isAdmin = state.user.role === "admin";
-    $("#openAdminBtn").classList.toggle("hidden", !isAdmin);
-    $("#headerAdminBtn").classList.toggle("hidden", !isAdmin);
+    $("#openAdminBtn")?.classList.toggle("hidden", !isAdmin);
+    $("#headerAdminBtn")?.classList.toggle("hidden", !isAdmin);
     $("#userName").textContent = state.lang === "th" ? state.user.thName : state.user.enName;
     $("#userSub").textContent = state.lang === "th" ? state.user.thSub : state.user.enSub;
 
@@ -946,8 +946,8 @@
     state.roleFilter = "all";
     localStorage.removeItem("portal_user");
     localStorage.removeItem("portal_admin_token");
-    $("#openAdminBtn").classList.add("hidden");
-    $("#headerAdminBtn").classList.add("hidden");
+    $("#openAdminBtn")?.classList.add("hidden");
+    $("#headerAdminBtn")?.classList.add("hidden");
     $$(".role-tab").forEach((b) => b.classList.toggle("active", b.dataset.role === "all"));
     renderAll();
   }
@@ -1083,19 +1083,19 @@
       btn.addEventListener("click", () => signInDemo(btn.dataset.demo));
     });
 
-    $("#openAdminBtn").addEventListener("click", () => {
+    $("#openAdminBtn")?.addEventListener("click", () => {
       renderAdminConsole();
       openModal("adminModal");
     });
-    $("#headerAdminBtn").addEventListener("click", () => {
+    $("#headerAdminBtn")?.addEventListener("click", () => {
       renderAdminConsole();
       openModal("adminModal");
     });
-    $("#quickAdminLoginBtn").addEventListener("click", () => {
-      $("#adminPassHint").classList.remove("hidden");
+    $("#quickAdminLoginBtn")?.addEventListener("click", () => {
+      $("#adminPassHint")?.classList.remove("hidden");
       $("#loginUsername").value = "admin";
       $("#loginPassword").value = "";
-      $("#loginError").classList.add("hidden");
+      $("#loginError")?.classList.add("hidden");
       openModal("loginModal");
     });
 
