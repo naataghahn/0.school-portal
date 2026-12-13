@@ -52,8 +52,9 @@
       footerContact: "ติดต่อโรงเรียน",
       loginModalTitle: "เข้าสู่ระบบ School Portal",
       loginRoleLabel: "ประเภทผู้ใช้งาน",
-      loginUserLabel: "รหัสประจำตัว / อีเมลโรงเรียน",
+      loginUserLabel: "บัญชีผู้ใช้งาน",
       loginPassLabel: "รหัสผ่าน",
+      studentPassHint: "💡 นักเรียน: เกิดวันที่ 7 มกราคม 2560 ให้ป้อนเลข 07012560",
       close: "ปิด",
       launchDemoNotice: "คลิกปุ่มด้านล่างเพื่อเปิดระบบในแท็บใหม่",
       pinTooltip: "ปักหมุดรายการโปรด",
@@ -121,8 +122,9 @@
       footerContact: "Contact School",
       loginModalTitle: "Sign In to School Portal",
       loginRoleLabel: "Account Role",
-      loginUserLabel: "ID Number / School Email",
+      loginUserLabel: "Account / ID",
       loginPassLabel: "Password",
+      studentPassHint: "💡 Students: Birth date DDMMYYYY (BE), e.g. 07012560",
       close: "Close",
       launchDemoNotice: "Click below to open this system in a new tab",
       pinTooltip: "Pin to favorites",
@@ -208,14 +210,21 @@
 
     const logoImg = $("#brandLogoImg");
     const logoSvg = $("#brandLogoSvg");
+    const logoWrap = $(".brand-logo");
+    const loginLogoImg = $("#loginLogoImg");
+    if (loginLogoImg && SITE_SETTINGS.logoUrl) {
+      loginLogoImg.src = SITE_SETTINGS.logoUrl;
+    }
     if (logoImg && logoSvg) {
       if (SITE_SETTINGS.logoUrl) {
         logoImg.src = SITE_SETTINGS.logoUrl;
         logoImg.classList.remove("hidden");
         logoSvg.classList.add("hidden");
+        logoWrap?.classList.add("has-img");
       } else {
         logoImg.classList.add("hidden");
         logoSvg.classList.remove("hidden");
+        logoWrap?.classList.remove("has-img");
       }
     }
 
@@ -724,8 +733,17 @@
 
     const avatarEl = $("#userAvatar");
     if (state.user.pic) {
-      avatarEl.innerHTML = `<img src="${escapeHtml(state.user.pic)}" alt="Avatar" onerror="this.remove();" />`;
+      avatarEl.classList.add("has-img");
+      avatarEl.innerHTML = `<img src="${escapeHtml(state.user.pic)}" alt="Avatar" />`;
+      const img = avatarEl.querySelector("img");
+      if (img) {
+        img.addEventListener("error", () => {
+          avatarEl.classList.remove("has-img");
+          avatarEl.textContent = state.user.avatar;
+        });
+      }
     } else {
+      avatarEl.classList.remove("has-img");
       avatarEl.textContent = state.user.avatar;
     }
     const roleKey =

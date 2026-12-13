@@ -11,7 +11,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261213c" />
+  <link rel="stylesheet" href="styles.css?v=20261213d" />
 </head>
 <body>
   <!-- Top Navigation Bar -->
@@ -266,28 +266,61 @@
     </div>
   </footer>
 
-  <!-- Login Modal -->
+  <!-- Login Modal (Unified Style with School / HR / Timetable Systems) -->
   <div id="loginModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 id="loginModalTitle" data-i18n="loginModalTitle">เข้าสู่ระบบ School Portal</h3>
-        <button type="button" class="icon-btn-sm modal-close" data-close-modal="loginModal" aria-label="Close">✕</button>
+    <div class="modal-card login-card-unified">
+      <button type="button" class="icon-btn-sm modal-close login-close-btn" data-close-modal="loginModal" aria-label="Close">✕</button>
+      <div class="login-brand-head">
+        <div class="login-logo-wrap">
+          <img
+            id="loginLogoImg"
+            src="https://drive.google.com/thumbnail?id=1I9gfOYHPcNMftZabvUzLgbctmOvkTbVt&sz=w500"
+            alt="School Logo"
+          />
+        </div>
+        <h3 id="loginModalTitle" class="login-title" data-i18n="loginModalTitle">เข้าสู่ระบบ School Portal</h3>
+        <p class="login-school-sub" data-i18n="schoolName">โรงเรียนวัฒนศึกษา</p>
       </div>
-      <form id="loginForm" class="modal-body">
+
+      <form id="loginForm" class="login-form-unified">
         <div class="form-group">
-          <label for="loginUsername" data-i18n="loginUserLabel">รหัสประจำตัว / ชื่อผู้ใช้ (Username)</label>
-          <input type="text" id="loginUsername" required placeholder="TeacherID, Username หรือ รหัสนักเรียน" />
+          <label for="loginUsername" class="login-label" data-i18n="loginUserLabel">บัญชีผู้ใช้งาน</label>
+          <div class="input-icon-wrap">
+            <span class="input-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            </span>
+            <input type="text" id="loginUsername" required placeholder="รหัสประจำตัว / Username" />
+          </div>
         </div>
         <div class="form-group">
-          <label for="loginPassword" data-i18n="loginPassLabel">รหัสผ่าน</label>
-          <input type="password" id="loginPassword" required placeholder="••••••••" />
+          <label for="loginPassword" class="login-label" data-i18n="loginPassLabel">รหัสผ่าน</label>
+          <div class="input-icon-wrap">
+            <span class="input-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17">
+                <rect x="3" y="11" width="18" height="11" rx="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+            </span>
+            <input type="password" id="loginPassword" required placeholder="วันเกิด เช่น 07012560 หรือรหัสผ่าน" />
+          </div>
+          <small class="field-hint" data-i18n="studentPassHint">
+            💡 นักเรียน: เกิดวันที่ 7 มกราคม 2560 ให้ป้อนเลข 07012560
+          </small>
           <small id="adminPassHint" class="field-hint hidden" data-i18n="adminPassHint">
             รหัสเริ่มต้นของ Admin คือ admin1234 (ตั้งค่าใหม่ได้ใน Cloudflare Environment Variable: ADMIN_PASSCODE)
           </small>
         </div>
         <p id="loginError" class="form-error hidden"></p>
-        <button type="submit" class="btn btn-primary btn-full" data-i18n="signIn">เข้าสู่ระบบ</button>
+        <button type="submit" class="btn btn-primary btn-full login-submit-btn" data-i18n="signIn">เข้าสู่ระบบพอร์ทัล</button>
       </form>
+
+      <div class="login-footer-credit">
+        <p>Copyright © 2026. พัฒนาและออกแบบระบบโดย</p>
+        <strong>ครูณัฐกานต์ ทิพย์กรแก้ว</strong>
+      </div>
     </div>
   </div>
 
@@ -335,6 +368,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261213c"></script>
+  <script src="app.js?v=20261213d"></script>
 </body>
 </html>
