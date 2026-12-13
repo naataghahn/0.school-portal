@@ -204,6 +204,9 @@
               </div>
             </div>
             <div class="user-stats" id="userStats"></div>
+            <button type="button" id="openAdminBtn" class="btn btn-primary btn-full hidden" style="margin-bottom:10px" data-i18n="openAdminConsole">
+              จัดการระบบพอร์ทัล (Admin)
+            </button>
             <div class="user-card-actions">
               <button type="button" id="switchRoleBtn" class="btn btn-secondary btn-sm" data-i18n="switchAccount">สลับบัญชี</button>
               <button type="button" id="logoutBtn" class="btn btn-ghost btn-sm" data-i18n="signOut">ออกจากระบบ</button>
@@ -278,16 +281,21 @@
             <option value="student" data-i18n="roleStudent">นักเรียน</option>
             <option value="teacher" data-i18n="roleTeacher">ครู/บุคลากร</option>
             <option value="parent" data-i18n="roleParent">ผู้ปกครอง</option>
+            <option value="admin" data-i18n="roleAdmin">ผู้ดูแลระบบ (Admin)</option>
           </select>
         </div>
         <div class="form-group">
           <label for="loginUsername" data-i18n="loginUserLabel">รหัสประจำตัว / อีเมลโรงเรียน</label>
-          <input type="text" id="loginUsername" required placeholder="e.g. 660412 or name@school.ac.th" />
+          <input type="text" id="loginUsername" required placeholder="e.g. 660412 or admin" />
         </div>
         <div class="form-group">
           <label for="loginPassword" data-i18n="loginPassLabel">รหัสผ่าน</label>
           <input type="password" id="loginPassword" required value="••••••••" />
+          <small id="adminPassHint" class="field-hint hidden" data-i18n="adminPassHint">
+            รหัสเริ่มต้นของ Admin คือ admin1234 (ตั้งค่าใหม่ได้ใน Cloudflare Environment Variable: ADMIN_PASSCODE)
+          </small>
         </div>
+        <p id="loginError" class="form-error hidden"></p>
         <button type="submit" class="btn btn-primary btn-full" data-i18n="signIn">เข้าสู่ระบบ</button>
       </form>
     </div>
@@ -307,6 +315,31 @@
         <p id="detailModalMeta" class="detail-meta"></p>
         <div id="detailModalBody" class="detail-content"></div>
         <div class="detail-actions" id="detailModalActions"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Console Modal -->
+  <div id="adminModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div>
+          <h3 id="adminModalTitle" data-i18n="adminConsoleTitle">จัดการระบบพอร์ทัล (Admin Console)</h3>
+          <p class="panel-desc" data-i18n="adminConsoleSub">แก้ไขลิงก์ระบบ ประกาศ และปฏิทินลงฐานข้อมูล school-db</p>
+        </div>
+        <button type="button" class="icon-btn-sm modal-close" data-close-modal="adminModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body admin-body">
+        <div id="adminDefaultPassWarning" class="form-alert hidden" data-i18n="adminDefaultWarn">
+          กำลังใช้รหัสผ่านเริ่มต้น (admin1234) — แนะนำให้ตั้งตัวแปร ADMIN_PASSCODE ใน Cloudflare Pages Settings
+        </div>
+        <div class="admin-tabs" role="tablist">
+          <button type="button" class="admin-tab active" data-admin-tab="services" data-i18n="adminTabServices">ระบบและลิงก์</button>
+          <button type="button" class="admin-tab" data-admin-tab="announcements" data-i18n="adminTabNews">ประกาศข่าวสาร</button>
+          <button type="button" class="admin-tab" data-admin-tab="events" data-i18n="adminTabEvents">ปฏิทินกิจกรรม</button>
+        </div>
+        <div id="adminStatusMsg" class="form-status hidden"></div>
+        <div id="adminTabContent"></div>
       </div>
     </div>
   </div>

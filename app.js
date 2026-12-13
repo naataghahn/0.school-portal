@@ -55,8 +55,19 @@
       loginUserLabel: "รหัสประจำตัว / อีเมลโรงเรียน",
       loginPassLabel: "รหัสผ่าน",
       close: "ปิด",
-      launchDemoNotice: "กำลังเชื่อมต่อไปยังระบบ (โหมดสาธิต)",
+      launchDemoNotice: "คลิกปุ่มด้านล่างเพื่อเปิดระบบในแท็บใหม่",
       pinTooltip: "ปักหมุดรายการโปรด",
+      roleAdmin: "ผู้ดูแลระบบ (Admin)",
+      openAdminConsole: "จัดการระบบพอร์ทัล (Admin)",
+      adminPassHint: "รหัสเริ่มต้นของ Admin คือ admin1234 (ตั้งค่าใหม่ได้ใน Cloudflare Environment Variable: ADMIN_PASSCODE)",
+      adminConsoleTitle: "จัดการระบบพอร์ทัล (Admin Console)",
+      adminConsoleSub: "แก้ไขลิงก์ระบบ ประกาศ และปฏิทินลงฐานข้อมูล school-db",
+      adminDefaultWarn: "กำลังใช้รหัสผ่านเริ่มต้น (admin1234) — แนะนำให้ตั้งตัวแปร ADMIN_PASSCODE ใน Cloudflare Pages Settings",
+      adminTabServices: "ระบบและลิงก์",
+      adminTabNews: "ประกาศข่าวสาร",
+      adminTabEvents: "ปฏิทินกิจกรรม",
+      adminSaved: "บันทึกข้อมูลลง school-db เรียบร้อยแล้ว",
+      adminDeleted: "ลบข้อมูลเรียบร้อยแล้ว",
       weekdays: ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"],
     },
     en: {
@@ -111,8 +122,19 @@
       loginUserLabel: "ID Number / School Email",
       loginPassLabel: "Password",
       close: "Close",
-      launchDemoNotice: "Launching external module (Demo Mode)",
+      launchDemoNotice: "Click below to open this system in a new tab",
       pinTooltip: "Pin to favorites",
+      roleAdmin: "Administrator (Admin)",
+      openAdminConsole: "Portal Admin Console",
+      adminPassHint: "Default Admin passcode is admin1234 (configure ADMIN_PASSCODE in Cloudflare Environment Variables)",
+      adminConsoleTitle: "Portal Admin Console",
+      adminConsoleSub: "Manage service URLs, announcements, and calendar events in school-db",
+      adminDefaultWarn: "Using default passcode (admin1234) — set ADMIN_PASSCODE in Cloudflare Pages Settings",
+      adminTabServices: "Services & Links",
+      adminTabNews: "Announcements",
+      adminTabEvents: "Calendar Events",
+      adminSaved: "Saved to school-db successfully",
+      adminDeleted: "Deleted successfully",
       weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     },
   };
@@ -358,6 +380,18 @@
         { thLabel: "การเข้าเรียนบุตร", enLabel: "Attendance", value: "98%" },
       ],
     },
+    admin: {
+      role: "admin",
+      avatar: "AD",
+      thName: "ผู้ดูแลระบบพอร์ทัล",
+      enName: "Portal Administrator",
+      thSub: "สิทธิ์จัดการข้อมูล school-db",
+      enSub: "Full school-db Management",
+      stats: [
+        { thLabel: "สิทธิ์การใช้งาน", enLabel: "Access", value: "Admin" },
+        { thLabel: "ฐานข้อมูล", enLabel: "Database", value: "school-db" },
+      ],
+    },
   };
 
   const BELL_SCHEDULE = [
@@ -416,6 +450,11 @@
     searchQuery: "",
     pinned: JSON.parse(localStorage.getItem("portal_pinned") || '["lms","grades"]'),
     user: JSON.parse(localStorage.getItem("portal_user") || "null"),
+    adminToken: localStorage.getItem("portal_admin_token") || "",
+    usingDefaultPasscode: false,
+    adminTab: "services",
+    editingServiceId: null,
+    editingNewsId: null,
     calYear: today.getFullYear(),
     calMonth: today.getMonth(),
     selectedDate: null,
@@ -615,12 +654,15 @@
 
     $("#userAvatar").textContent = state.user.avatar;
     const roleKey =
-      state.user.role === "student"
+      state.user.role === "admin"
+        ? "roleAdmin"
+        : state.user.role === "student"
         ? "roleStudent"
         : state.user.role === "teacher"
         ? "roleTeacher"
         : "roleParent";
     $("#userRoleBadge").textContent = t(roleKey);
+    $("#openAdminBtn").classList.toggle("hidden", state.user.role !== "admin");
     $("#userName").textContent = state.lang === "th" ? state.user.thName : state.user.enName;
     $("#userSub").textContent = state.lang === "th" ? state.user.thSub : state.user.enSub;
 
@@ -828,8 +870,11 @@
 
   function signOut() {
     state.user = null;
+    state.adminToken = "";
     state.roleFilter = "all";
     localStorage.removeItem("portal_user");
+    localStorage.removeItem("portal_admin_token");
+    $("#openAdminBtn").classList.add("hidden");
     $$(".role-tab").forEach((b) => b.classList.toggle("active", b.dataset.role === "all"));
     renderAll();
   }
@@ -865,6 +910,7 @@
       } else if (e.key === "Escape") {
         closeModal("loginModal");
         closeModal("detailModal");
+        closeModal("adminModal");
       }
     });
 
@@ -964,10 +1010,67 @@
       btn.addEventListener("click", () => signInDemo(btn.dataset.demo));
     });
 
-    $("#loginForm").addEventListener("submit", (e) => {
+    $("#loginRole").addEventListener("change", (e) => {
+      const isAdmin = e.target.value === "admin";
+      $("#adminPassHint").classList.toggle("hidden", !isAdmin);
+      if (isAdmin && $("#loginPassword").value === "••••••••") {
+        $("#loginPassword").value = "";
+        $("#loginUsername").value = $("#loginUsername").value || "admin";
+      }
+    });
+
+    $("#openAdminBtn").addEventListener("click", () => {
+      renderAdminConsole();
+      openModal("adminModal");
+    });
+
+    $$(".admin-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        state.adminTab = tab.dataset.adminTab;
+        $$(".admin-tab").forEach((b) => b.classList.toggle("active", b === tab));
+        renderAdminConsole();
+      });
+    });
+
+    $("#loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const role = $("#loginRole").value;
       const username = $("#loginUsername").value;
+      const password = $("#loginPassword").value;
+      const errEl = $("#loginError");
+      errEl.classList.add("hidden");
+
+      if (role === "admin") {
+        try {
+          const res = await fetch("/api/auth", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ role: "admin", password }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            errEl.textContent = data.error || "Invalid admin passcode";
+            errEl.classList.remove("hidden");
+            return;
+          }
+          state.adminToken = data.token;
+          state.usingDefaultPasscode = Boolean(data.usingDefaultPasscode);
+          localStorage.setItem("portal_admin_token", data.token);
+          signInDemo("admin", username || "Admin");
+          state.roleFilter = "all";
+          $$(".role-tab").forEach((b) => b.classList.toggle("active", b.dataset.role === "all"));
+          renderServices();
+          closeModal("loginModal");
+          renderAdminConsole();
+          openModal("adminModal");
+          return;
+        } catch {
+          errEl.textContent = "Cannot reach /api/auth (deploy to Cloudflare Pages to use Admin DB)";
+          errEl.classList.remove("hidden");
+          return;
+        }
+      }
+
       signInDemo(role, username);
       closeModal("loginModal");
     });
@@ -1006,6 +1109,344 @@
           backdrop.classList.add("hidden");
         }
       });
+    });
+  }
+
+  function showAdminStatus(msg, isError = false) {
+    const el = $("#adminStatusMsg");
+    if (!el) return;
+    el.textContent = msg;
+    el.className = isError ? "form-error" : "form-status";
+    el.classList.remove("hidden");
+    setTimeout(() => el.classList.add("hidden"), 3500);
+  }
+
+  async function callAdminApi(action, data) {
+    if (!state.adminToken) {
+      showAdminStatus("Admin session expired. Please sign in again.", true);
+      return null;
+    }
+    try {
+      const res = await fetch("/api/admin", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${state.adminToken}`,
+        },
+        body: JSON.stringify({ action, data }),
+      });
+      const out = await res.json();
+      if (!res.ok || !out.ok) {
+        if (res.status === 401) {
+          showAdminStatus("Session expired — please sign in as Admin again.", true);
+        } else {
+          showAdminStatus(out.error || "Operation failed", true);
+        }
+        return null;
+      }
+      await hydrateFromD1();
+      renderAdminConsole();
+      return out;
+    } catch (err) {
+      showAdminStatus(err.message || "Network error", true);
+      return null;
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function renderAdminConsole() {
+    const container = $("#adminTabContent");
+    if (!container) return;
+    $("#adminDefaultPassWarning").classList.toggle("hidden", !state.usingDefaultPasscode);
+
+    if (state.adminTab === "services") {
+      const editing = SERVICES.find((s) => s.id === state.editingServiceId) || null;
+      const roles = editing ? editing.roles : ["student", "teacher", "parent"];
+      const iconOptions = Object.keys(ICONS)
+        .map((k) => `<option value="${k}" ${editing && editing.icon === k ? "selected" : ""}>${k}</option>`)
+        .join("");
+
+      container.innerHTML = `
+        <div class="admin-split">
+          <div>
+            <div class="sub-heading">${t("adminTabServices")} (${SERVICES.length})</div>
+            <div class="admin-list">
+              ${SERVICES.map(
+                (s) => `
+                <div class="admin-item">
+                  <div class="admin-item-info">
+                    <div class="admin-item-title">${escapeHtml(state.lang === "th" ? s.thTitle : s.enTitle)}</div>
+                    <div class="admin-item-sub">${escapeHtml(s.url)}</div>
+                  </div>
+                  <div class="admin-item-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" data-edit-svc="${s.id}">แก้ไข</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-del-svc="${s.id}">ลบ</button>
+                  </div>
+                </div>`
+              ).join("")}
+            </div>
+          </div>
+          <form id="adminServiceForm" class="admin-form">
+            <h4>${editing ? "แก้ไขระบบ / ลิงก์" : "เพิ่มระบบใหม่"}</h4>
+            <input type="hidden" name="id" value="${editing ? escapeHtml(editing.id) : ""}" />
+            <div class="form-group">
+              <label>ชื่อระบบ (ไทย)</label>
+              <input type="text" name="thTitle" required value="${editing ? escapeHtml(editing.thTitle) : ""}" placeholder="เช่น ระบบเช็กชื่อนักเรียน" />
+            </div>
+            <div class="form-group">
+              <label>Title (English)</label>
+              <input type="text" name="enTitle" value="${editing ? escapeHtml(editing.enTitle) : ""}" placeholder="e.g. Student Attendance" />
+            </div>
+            <div class="form-group">
+              <label>ลิงก์ URL จริง</label>
+              <input type="url" name="url" required value="${editing ? escapeHtml(editing.url) : "https://"}" placeholder="https://..." />
+            </div>
+            <div class="form-group">
+              <label>คำอธิบาย (ไทย)</label>
+              <textarea name="thDesc" rows="2">${editing ? escapeHtml(editing.thDesc) : ""}</textarea>
+            </div>
+            <div class="form-group">
+              <label>หมวดหมู่ & ไอคอน</label>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                <select name="category">
+                  <option value="academic" ${editing?.category === "academic" ? "selected" : ""}>${t("catAcademic")}</option>
+                  <option value="admin" ${editing?.category === "admin" ? "selected" : ""}>${t("catAdmin")}</option>
+                  <option value="campus" ${editing?.category === "campus" ? "selected" : ""}>${t("catCampus")}</option>
+                  <option value="support" ${editing?.category === "support" ? "selected" : ""}>${t("catSupport")}</option>
+                </select>
+                <select name="icon">${iconOptions}</select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>สิทธิ์การมองเห็น</label>
+              <div class="role-checks">
+                <label><input type="checkbox" name="roles" value="student" ${roles.includes("student") ? "checked" : ""}/> ${t("roleStudent")}</label>
+                <label><input type="checkbox" name="roles" value="teacher" ${roles.includes("teacher") ? "checked" : ""}/> ${t("roleTeacher")}</label>
+                <label><input type="checkbox" name="roles" value="parent" ${roles.includes("parent") ? "checked" : ""}/> ${t("roleParent")}</label>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button type="submit" class="btn btn-primary btn-sm" style="flex:1">${editing ? "บันทึกการแก้ไข" : "เพิ่มระบบ"}</button>
+              ${editing ? '<button type="button" id="cancelSvcEdit" class="btn btn-secondary btn-sm">ยกเลิก</button>' : ""}
+            </div>
+          </form>
+        </div>
+      `;
+
+      container.querySelectorAll("[data-edit-svc]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.editingServiceId = btn.dataset.editSvc;
+          renderAdminConsole();
+        });
+      });
+      container.querySelectorAll("[data-del-svc]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("ยืนยันการลบระบบนี้?")) return;
+          const res = await callAdminApi("delete_service", { id: btn.dataset.delSvc });
+          if (res) showAdminStatus(t("adminDeleted"));
+        });
+      });
+      const cancelBtn = container.querySelector("#cancelSvcEdit");
+      if (cancelBtn) {
+        cancelBtn.addEventListener("click", () => {
+          state.editingServiceId = null;
+          renderAdminConsole();
+        });
+      }
+      container.querySelector("#adminServiceForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const checkedRoles = fd.getAll("roles");
+        const payload = {
+          id: fd.get("id"),
+          thTitle: fd.get("thTitle"),
+          enTitle: fd.get("enTitle") || fd.get("thTitle"),
+          thDesc: fd.get("thDesc"),
+          enDesc: fd.get("thDesc"),
+          url: fd.get("url"),
+          category: fd.get("category"),
+          icon: fd.get("icon"),
+          roles: checkedRoles.length ? checkedRoles : ["student", "teacher", "parent"],
+        };
+        const res = await callAdminApi("upsert_service", payload);
+        if (res) {
+          state.editingServiceId = null;
+          showAdminStatus(t("adminSaved"));
+        }
+      });
+      return;
+    }
+
+    if (state.adminTab === "announcements") {
+      const editing = ANNOUNCEMENTS.find((a) => a.id === state.editingNewsId) || null;
+      container.innerHTML = `
+        <div class="admin-split">
+          <div>
+            <div class="sub-heading">${t("adminTabNews")} (${ANNOUNCEMENTS.length})</div>
+            <div class="admin-list">
+              ${ANNOUNCEMENTS.map(
+                (a) => `
+                <div class="admin-item">
+                  <div class="admin-item-info">
+                    <div class="admin-item-title">${escapeHtml(state.lang === "th" ? a.thTitle : a.enTitle)}</div>
+                    <div class="admin-item-sub">${escapeHtml(a.cat)} • ${escapeHtml(a.thDate)}</div>
+                  </div>
+                  <div class="admin-item-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" data-edit-news="${a.id}">แก้ไข</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-del-news="${a.id}">ลบ</button>
+                  </div>
+                </div>`
+              ).join("")}
+            </div>
+          </div>
+          <form id="adminNewsForm" class="admin-form">
+            <h4>${editing ? "แก้ไขประกาศ" : "เพิ่มประกาศใหม่"}</h4>
+            <input type="hidden" name="id" value="${editing ? escapeHtml(editing.id) : ""}" />
+            <div class="form-group">
+              <label>ประเภทประกาศ</label>
+              <select name="cat">
+                <option value="urgent" ${editing?.cat === "urgent" ? "selected" : ""}>${t("newsUrgent")}</option>
+                <option value="academic" ${editing?.cat === "academic" ? "selected" : ""}>${t("newsAcademic")}</option>
+                <option value="activity" ${editing?.cat === "activity" ? "selected" : ""}>${t("newsActivity")}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>หัวข้อประกาศ (ไทย)</label>
+              <input type="text" name="thTitle" required value="${editing ? escapeHtml(editing.thTitle) : ""}" />
+            </div>
+            <div class="form-group">
+              <label>Title (English)</label>
+              <input type="text" name="enTitle" value="${editing ? escapeHtml(editing.enTitle) : ""}" />
+            </div>
+            <div class="form-group">
+              <label>สรุปสั้น</label>
+              <input type="text" name="thSummary" value="${editing ? escapeHtml(editing.thSummary) : ""}" />
+            </div>
+            <div class="form-group">
+              <label>รายละเอียดประกาศ</label>
+              <textarea name="thBody" rows="3">${editing ? escapeHtml(editing.thBody) : ""}</textarea>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button type="submit" class="btn btn-primary btn-sm" style="flex:1">${editing ? "บันทึกประกาศ" : "โพสต์ประกาศ"}</button>
+              ${editing ? '<button type="button" id="cancelNewsEdit" class="btn btn-secondary btn-sm">ยกเลิก</button>' : ""}
+            </div>
+          </form>
+        </div>
+      `;
+
+      container.querySelectorAll("[data-edit-news]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.editingNewsId = btn.dataset.editNews;
+          renderAdminConsole();
+        });
+      });
+      container.querySelectorAll("[data-del-news]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("ยืนยันการลบประกาศนี้?")) return;
+          const res = await callAdminApi("delete_announcement", { id: btn.dataset.delNews });
+          if (res) showAdminStatus(t("adminDeleted"));
+        });
+      });
+      const cancelBtn = container.querySelector("#cancelNewsEdit");
+      if (cancelBtn) {
+        cancelBtn.addEventListener("click", () => {
+          state.editingNewsId = null;
+          renderAdminConsole();
+        });
+      }
+      container.querySelector("#adminNewsForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const payload = {
+          id: fd.get("id"),
+          cat: fd.get("cat"),
+          thTitle: fd.get("thTitle"),
+          enTitle: fd.get("enTitle") || fd.get("thTitle"),
+          thSummary: fd.get("thSummary"),
+          enSummary: fd.get("thSummary"),
+          thBody: fd.get("thBody") || fd.get("thSummary"),
+          enBody: fd.get("thBody") || fd.get("thSummary"),
+        };
+        const res = await callAdminApi("upsert_announcement", payload);
+        if (res) {
+          state.editingNewsId = null;
+          showAdminStatus(t("adminSaved"));
+        }
+      });
+      return;
+    }
+
+    // Events tab
+    container.innerHTML = `
+      <div class="admin-split">
+        <div>
+          <div class="sub-heading">${t("adminTabEvents")} (${CALENDAR_EVENTS.length})</div>
+          <div class="admin-list">
+            ${CALENDAR_EVENTS.map(
+              (ev) => `
+              <div class="admin-item">
+                <div class="admin-item-info">
+                  <div class="admin-item-title">${escapeHtml(state.lang === "th" ? ev.th : ev.en)}</div>
+                  <div class="admin-item-sub">${escapeHtml(ev.date)} • ${escapeHtml(ev.time)}</div>
+                </div>
+                <div class="admin-item-actions">
+                  ${
+                    ev.id
+                      ? `<button type="button" class="btn btn-ghost btn-sm" data-del-ev="${ev.id}">ลบ</button>`
+                      : ""
+                  }
+                </div>
+              </div>`
+            ).join("")}
+          </div>
+        </div>
+        <form id="adminEventForm" class="admin-form">
+          <h4>เพิ่มกำหนดการในปฏิทิน</h4>
+          <div class="form-group">
+            <label>วันที่ (YYYY-MM-DD)</label>
+            <input type="date" name="date" required value="${offsetDateStr(0)}" />
+          </div>
+          <div class="form-group">
+            <label>เวลา</label>
+            <input type="text" name="time" required value="08:30 - 15:30" />
+          </div>
+          <div class="form-group">
+            <label>ชื่อกิจกรรม (ไทย)</label>
+            <input type="text" name="th" required placeholder="เช่น วันสอบกลางภาค" />
+          </div>
+          <div class="form-group">
+            <label>Event Title (English)</label>
+            <input type="text" name="en" placeholder="e.g. Midterm Exam" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-full btn-sm">เพิ่มกำหนดการ</button>
+        </form>
+      </div>
+    `;
+
+    container.querySelectorAll("[data-del-ev]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("ยืนยันการลบกำหนดการนี้?")) return;
+        const res = await callAdminApi("delete_event", { id: Number(btn.dataset.delEv) });
+        if (res) showAdminStatus(t("adminDeleted"));
+      });
+    });
+    container.querySelector("#adminEventForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const res = await callAdminApi("create_event", {
+        date: fd.get("date"),
+        time: fd.get("time"),
+        th: fd.get("th"),
+        en: fd.get("en") || fd.get("th"),
+      });
+      if (res) showAdminStatus(t("adminSaved"));
     });
   }
 
