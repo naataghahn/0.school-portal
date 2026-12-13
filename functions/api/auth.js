@@ -1,5 +1,5 @@
 // Cloudflare Pages Function: POST /api/auth
-// Automatically detects user role from school-db (`portal_users` if present) or ADMIN_PASSCODE.
+// Checks school-db (`portal_users`) and ADMIN_PASSCODE. Does NOT silently assign Student role to unknown emails.
 import { getAdminPasscode, signAdminToken } from "../../lib/auth.js";
 
 export async function onRequestPost(context) {
@@ -11,7 +11,7 @@ export async function onRequestPost(context) {
     const password = String(body?.password || "");
 
     if (!identifier) {
-      return Response.json({ ok: false, error: "Please enter your email or ID" }, { status: 400 });
+      return Response.json({ ok: false, error: "กรุณากรอกอีเมลหรือรหัสประจำตัว" }, { status: 400 });
     }
 
     const lower = identifier.toLowerCase();
@@ -29,7 +29,7 @@ export async function onRequestPost(context) {
 
         if (userRow) {
           if (userRow.password && userRow.password !== password) {
-            return Response.json({ ok: false, error: "Invalid password" }, { status: 401 });
+            return Response.json({ ok: false, error: "รหัสผ่านไม่ถูกต้อง" }, { status: 401 });
           }
           const role = userRow.role || "student";
           const token = role === "admin" ? await signAdminToken(env) : undefined;
@@ -48,11 +48,11 @@ export async function onRequestPost(context) {
           });
         }
       } catch {
-        // `portal_users` table may not exist yet — continue to admin/auto-role check
+        // `portal_users` table may not exist yet — continue to Admin check
       }
     }
 
-    // 2. Check Admin passcode (works with "admin", ADMIN_EMAIL, or any email when ADMIN_EMAIL is not restricted)
+    // 2. Check Admin passcode
     const isAdminTarget = lower === "admin" || (adminEmail && lower === adminEmail);
     if (password === adminPass && (isAdminTarget || (!adminEmail && identifier.includes("@")))) {
       const token = await signAdminToken(env);
@@ -70,26 +70,32 @@ export async function onRequestPost(context) {
     }
 
     if (isAdminTarget) {
-      return Response.json({ ok: false, error: "Invalid admin passcode" }, { status: 401 });
+      return Response.json({ ok: false, error: "รหัสผ่าน Admin ไม่ถูกต้อง" }, { status: 401 });
     }
 
-    // 3. Fallback auto-role detection for standard school IDs/emails
-    let detectedRole = "student";
-    if (lower.startsWith("t-") || lower.includes("teacher")) {
-      detectedRole = "teacher";
-    } else if (lower.startsWith("p-") || lower.includes("parent")) {
-      detectedRole = "parent";
+    // 3. Allow explicit demo IDs only
+    const demoMap = {
+      "660412": "student",
+      student: "student",
+      "t-104": "teacher",
+      teacher: "teacher",
+      parent: "parent",
+    };
+    if (demoMap[lower]) {
+      return Response.json({
+        ok: true,
+        role: demoMap[lower],
+        user: { role: demoMap[lower] },
+      });
     }
 
-    return Response.json({
-      ok: true,
-      role: detectedRole,
-      user: {
-        role: detectedRole,
-        thName: identifier,
-        enName: identifier,
+    return Response.json(
+      {
+        ok: false,
+        error: "ไม่พบบัญชีนี้ในระบบ หรือรหัสผ่านไม่ถูกต้อง (หากเป็น Admin ให้ใช้รหัสผ่าน admin1234 หรือค่าที่ตั้งใน ADMIN_PASSCODE)",
       },
-    });
+      { status: 401 }
+    );
   } catch {
     return Response.json({ ok: false, error: "Invalid request body" }, { status: 400 });
   }
