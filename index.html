@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>School Portal — พอร์ทัลรวมระบบโรงเรียน</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#" class="brand" aria-label="School Portal Home">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+            <path d="M6 12v5c3 3 9 3 12 0v-5" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name" data-i18n="schoolName">โรงเรียนสาธิตนวัตกรรม</span>
+          <span class="brand-sub" data-i18n="portalTagline">ศูนย์รวมระบบบริการการศึกษา</span>
+        </div>
+      </a>
+
+      <div class="topbar-actions">
+        <!-- Language Toggle -->
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn active" data-lang="th">TH</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
+
+        <!-- Theme Toggle -->
+        <button type="button" id="themeToggle" class="icon-btn" aria-label="Toggle theme" title="Toggle theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+
+        <!-- Auth Action Button -->
+        <button type="button" id="headerAuthBtn" class="btn btn-primary btn-sm">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+            <polyline points="10 17 15 12 10 7" />
+            <line x1="15" y1="12" x2="3" y2="12" />
+          </svg>
+          <span data-i18n="signIn">เข้าสู่ระบบ</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Hero Banner + Quick Links -->
+    <section class="hero-section" aria-label="Welcome and Quick Links">
+      <div class="hero-card">
+        <div class="hero-top">
+          <div>
+            <div class="hero-badges">
+              <span class="badge badge-semester" data-i18n="semesterBadge">ภาคเรียนที่ 2 / 2569</span>
+              <span class="badge badge-date" id="liveDate">--</span>
+            </div>
+            <h1 class="hero-title" id="heroGreeting" data-i18n="heroGreeting">ยินดีต้อนรับสู่ School Portal</h1>
+            <p class="hero-subtitle" data-i18n="heroSubtitle">
+              เข้าถึงระบบการเรียนการสอน ข้อมูลผลการเรียน ตารางเรียน และประกาศสำคัญของโรงเรียนได้ในที่เดียว
+            </p>
+          </div>
+          <div class="hero-search-wrap">
+            <label for="serviceSearch" class="sr-only" data-i18n="searchPlaceholder">ค้นหาระบบ บริการ หรือประกาศ...</label>
+            <div class="search-box">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                type="search"
+                id="serviceSearch"
+                data-i18n-placeholder="searchPlaceholder"
+                placeholder="ค้นหาระบบ บริการ หรือประกาศ..."
+                autocomplete="off"
+              />
+              <kbd class="search-kbd">/</kbd>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Links Strip -->
+        <div class="quick-links-wrap">
+          <div class="quick-links-label" data-i18n="quickLinksTitle">ทางลัดด่วน</div>
+          <div class="quick-links-grid" id="quickLinksGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main 2-Column Workspace -->
+    <div class="portal-grid">
+      <!-- Left / Primary Column -->
+      <div class="portal-main">
+        <!-- Services Directory -->
+        <section class="panel" aria-labelledby="servicesHeading">
+          <div class="panel-header">
+            <div>
+              <h2 id="servicesHeading" class="panel-title" data-i18n="servicesTitle">ระบบและบริการทั้งหมด</h2>
+              <p class="panel-desc" data-i18n="servicesDesc">เลือกดูตามบทบาทผู้ใช้งาน หรือกรองตามหมวดหมู่</p>
+            </div>
+
+            <!-- Role Filter Pills -->
+            <div class="role-tabs" role="tablist" aria-label="Filter by user role">
+              <button type="button" class="role-tab active" data-role="all" data-i18n="roleAll">ทั้งหมด</button>
+              <button type="button" class="role-tab" data-role="student" data-i18n="roleStudent">นักเรียน</button>
+              <button type="button" class="role-tab" data-role="teacher" data-i18n="roleTeacher">ครู/บุคลากร</button>
+              <button type="button" class="role-tab" data-role="parent" data-i18n="roleParent">ผู้ปกครอง</button>
+            </div>
+          </div>
+
+          <!-- Category Filter Chips -->
+          <div class="category-chips" id="categoryChips" role="tablist" aria-label="Filter by category"></div>
+
+          <!-- Pinned Favorites (shown when user has pinned items) -->
+          <div id="pinnedSection" class="pinned-section hidden">
+            <div class="sub-heading">
+              <svg viewBox="0 0 24 24" fill="currentColor" width="15" height="15">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+              </svg>
+              <span data-i18n="pinnedTitle">รายการโปรดของคุณ</span>
+            </div>
+            <div class="services-grid" id="pinnedGrid"></div>
+          </div>
+
+          <!-- All Matching Services -->
+          <div class="services-grid" id="servicesGrid"></div>
+          <div id="emptyServices" class="empty-state hidden">
+            <p data-i18n="noServicesFound">ไม่พบระบบหรือบริการที่ตรงกับคำค้นหา</p>
+            <button type="button" id="resetFiltersBtn" class="btn btn-secondary btn-sm" data-i18n="resetFilters">ล้างตัวกรอง</button>
+          </div>
+        </section>
+
+        <!-- Announcements & News -->
+        <section class="panel" aria-labelledby="newsHeading">
+          <div class="panel-header">
+            <div>
+              <h2 id="newsHeading" class="panel-title" data-i18n="newsTitle">ประกาศข่าวสารและกิจกรรม</h2>
+              <p class="panel-desc" data-i18n="newsDesc">อัปเดตล่าสุดจากฝ่ายวิชาการและกิจการนักเรียน</p>
+            </div>
+            <div class="news-filters" id="newsFilters">
+              <button type="button" class="chip active" data-news-cat="all" data-i18n="catAll">ทั้งหมด</button>
+              <button type="button" class="chip" data-news-cat="urgent" data-i18n="newsUrgent">สำคัญ</button>
+              <button type="button" class="chip" data-news-cat="academic" data-i18n="newsAcademic">วิชาการ</button>
+              <button type="button" class="chip" data-news-cat="activity" data-i18n="newsActivity">กิจกรรม</button>
+            </div>
+          </div>
+
+          <div class="news-list" id="newsList"></div>
+        </section>
+      </div>
+
+      <!-- Right Sidebar -->
+      <aside class="portal-sidebar">
+        <!-- User Profile / Login Card -->
+        <section class="panel user-card" aria-labelledby="userCardHeading">
+          <div id="loggedOutView">
+            <div class="user-card-header">
+              <div class="avatar avatar-guest" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+              </div>
+              <div>
+                <h2 id="userCardHeading" class="panel-title" data-i18n="guestTitle">ยังไม่ได้เข้าสู่ระบบ</h2>
+                <p class="panel-desc" data-i18n="guestDesc">เข้าสู่ระบบเพื่อดูข้อมูลส่วนตัวและทางลัดเฉพาะบทบาท</p>
+              </div>
+            </div>
+            <button type="button" id="openLoginCardBtn" class="btn btn-primary btn-full" data-i18n="signInPortal">
+              เข้าสู่ระบบพอร์ทัล
+            </button>
+            <div class="demo-hint">
+              <span data-i18n="demoQuickLogin">ทดลองเข้าสู่ระบบด่วน:</span>
+              <div class="demo-btns">
+                <button type="button" class="demo-pill" data-demo="student" data-i18n="roleStudent">นักเรียน</button>
+                <button type="button" class="demo-pill" data-demo="teacher" data-i18n="roleTeacher">ครู/บุคลากร</button>
+                <button type="button" class="demo-pill" data-demo="parent" data-i18n="roleParent">ผู้ปกครอง</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="loggedInView" class="hidden">
+            <div class="user-card-header">
+              <div class="avatar avatar-user" id="userAvatar">ST</div>
+              <div class="user-meta">
+                <span class="user-role-badge" id="userRoleBadge">นักเรียน</span>
+                <h2 class="panel-title" id="userName">ธนากร วัฒนากูล</h2>
+                <p class="panel-desc" id="userSub">ม.5/2 • เลขประจำตัว 660412</p>
+              </div>
+            </div>
+            <div class="user-stats" id="userStats"></div>
+            <div class="user-card-actions">
+              <button type="button" id="switchRoleBtn" class="btn btn-secondary btn-sm" data-i18n="switchAccount">สลับบัญชี</button>
+              <button type="button" id="logoutBtn" class="btn btn-ghost btn-sm" data-i18n="signOut">ออกจากระบบ</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Academic Calendar & Schedule -->
+        <section class="panel calendar-panel" aria-labelledby="calendarHeading">
+          <div class="calendar-header">
+            <div>
+              <h2 id="calendarHeading" class="panel-title" data-i18n="calendarTitle">ปฏิทินการศึกษา</h2>
+              <p class="panel-desc" id="calendarMonthLabel">--</p>
+            </div>
+            <div class="calendar-nav">
+              <button type="button" id="prevMonthBtn" class="icon-btn-sm" aria-label="Previous month">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              </button>
+              <button type="button" id="nextMonthBtn" class="icon-btn-sm" aria-label="Next month">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="calendar-weekdays" id="calendarWeekdays"></div>
+          <div class="calendar-grid" id="calendarGrid"></div>
+
+          <div class="schedule-section">
+            <div class="sub-heading" id="scheduleHeading" data-i18n="upcomingEvents">กำหนดการที่กำลังจะมาถึง</div>
+            <div class="schedule-list" id="scheduleList"></div>
+          </div>
+        </section>
+
+        <!-- Today's Bell / Period Schedule -->
+        <section class="panel" aria-labelledby="bellHeading">
+          <div class="panel-header-compact">
+            <h2 id="bellHeading" class="panel-title" data-i18n="todayScheduleTitle">ตารางเวลาประจำวัน</h2>
+            <span class="badge badge-live" data-i18n="todayBadge">วันนี้</span>
+          </div>
+          <div class="bell-list" id="bellList"></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p data-i18n="footerCopy">© 2569 โรงเรียนสาธิตนวัตกรรม — งานเทคโนโลยีสารสนเทศเพื่อการศึกษา</p>
+      <div class="footer-links">
+        <a href="#help" data-modal-info="helpdesk" data-i18n="footerHelp">แจ้งปัญหาการใช้งาน</a>
+        <a href="#privacy" data-modal-info="privacy" data-i18n="footerPrivacy">นโยบายความเป็นส่วนตัว</a>
+        <a href="#contact" data-modal-info="contact" data-i18n="footerContact">ติดต่อโรงเรียน</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Login Modal -->
+  <div id="loginModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="loginModalTitle" data-i18n="loginModalTitle">เข้าสู่ระบบ School Portal</h3>
+        <button type="button" class="icon-btn-sm modal-close" data-close-modal="loginModal" aria-label="Close">✕</button>
+      </div>
+      <form id="loginForm" class="modal-body">
+        <div class="form-group">
+          <label for="loginRole" data-i18n="loginRoleLabel">ประเภทผู้ใช้งาน</label>
+          <select id="loginRole" required>
+            <option value="student" data-i18n="roleStudent">นักเรียน</option>
+            <option value="teacher" data-i18n="roleTeacher">ครู/บุคลากร</option>
+            <option value="parent" data-i18n="roleParent">ผู้ปกครอง</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="loginUsername" data-i18n="loginUserLabel">รหัสประจำตัว / อีเมลโรงเรียน</label>
+          <input type="text" id="loginUsername" required placeholder="e.g. 660412 or name@school.ac.th" />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword" data-i18n="loginPassLabel">รหัสผ่าน</label>
+          <input type="password" id="loginPassword" required value="••••••••" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" data-i18n="signIn">เข้าสู่ระบบ</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Detail / Preview Modal -->
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="detail-badge-wrap">
+          <span id="detailModalBadge" class="badge">Info</span>
+        </div>
+        <button type="button" class="icon-btn-sm modal-close" data-close-modal="detailModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <h3 id="detailModalTitle" class="detail-title">Title</h3>
+        <p id="detailModalMeta" class="detail-meta"></p>
+        <div id="detailModalBody" class="detail-content"></div>
+        <div class="detail-actions" id="detailModalActions"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
