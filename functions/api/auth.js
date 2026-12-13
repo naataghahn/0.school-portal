@@ -1,13 +1,15 @@
 // Cloudflare Pages Function: POST /api/auth
-// Checks school-db `teacher` and `student` tables dynamically using PRAGMA table_info,
+// Checks school-db `Teachers` and `Students` tables (case-insensitive column matching),
 // plus `portal_users` and ADMIN_PASSCODE fallback.
 import { getAdminPasscode, signAdminToken } from "../../lib/auth.js";
 
 const ID_CANDIDATES = [
+  "username",
   "email",
+  "teacherid",
+  "studentid",
   "teacher_email",
   "student_email",
-  "username",
   "user_code",
   "teacher_id",
   "student_id",
@@ -19,6 +21,24 @@ const ID_CANDIDATES = [
 
 const PASS_CANDIDATES = ["password", "password_hash", "pass", "pin", "citizen_id", "id_card"];
 const ROLE_CANDIDATES = ["role", "user_role", "position", "is_admin"];
+
+function buildColMap(cols) {
+  const map = {};
+  for (const c of cols) {
+    map[c.toLowerCase()] = c;
+  }
+  return map;
+}
+
+function getField(row, colMap, ...candidates) {
+  for (const key of candidates) {
+    const actual = colMap[key.toLowerCase()];
+    if (actual !== undefined && row[actual] !== undefined && row[actual] !== null) {
+      return row[actual];
+    }
+  }
+  return undefined;
+}
 
 async function sha256Hex(text) {
   const bytes = new TextEncoder().encode(text);
@@ -39,12 +59,11 @@ async function matchPassword(stored, input) {
   return false;
 }
 
-function extractName(row, fallback) {
-  if (row.th_name || row.full_name || row.name) {
-    return row.th_name || row.full_name || row.name;
-  }
-  const first = row.first_name || row.fname || row.firstname || "";
-  const last = row.last_name || row.lname || row.lastname || "";
+function extractName(row, colMap, fallback) {
+  const direct = getField(row, colMap, "th_name", "full_name", "name", "fullname");
+  if (direct) return String(direct);
+  const first = getField(row, colMap, "first_name", "fname", "firstname") || "";
+  const last = getField(row, colMap, "last_name", "lname", "lastname") || "";
   const combined = `${first} ${last}`.trim();
   return combined || fallback;
 }
@@ -65,18 +84,19 @@ async function findInTable(db, tableName, lowerIdentifier) {
     const cols = (info.results || []).map((c) => c.name);
     if (cols.length === 0) return null;
 
-    const idCols = ID_CANDIDATES.filter((c) => cols.includes(c));
+    const colMap = buildColMap(cols);
+    const idCols = ID_CANDIDATES.map((c) => colMap[c]).filter(Boolean);
     if (idCols.length === 0) return null;
 
-    const where = idCols.map((c) => `LOWER(CAST(${c} AS TEXT)) = ?`).join(" OR ");
+    const where = idCols.map((c) => `LOWER(CAST("${c}" AS TEXT)) = ?`).join(" OR ");
     const binds = idCols.map(() => lowerIdentifier);
     const row = await db
-      .prepare(`SELECT * FROM ${tableName} WHERE ${where} LIMIT 1`)
+      .prepare(`SELECT * FROM "${tableName}" WHERE ${where} LIMIT 1`)
       .bind(...binds)
       .first();
 
     if (!row) return null;
-    return { row, cols };
+    return { row, colMap };
   } catch {
     return null;
   }
@@ -91,7 +111,7 @@ export async function onRequestPost(context) {
     const password = String(body?.password || "");
 
     if (!identifier) {
-      return Response.json({ ok: false, error: "กรุณากรอกอีเมลหรือรหัสประจำตัว" }, { status: 400 });
+      return Response.json({ ok: false, error: "กรุณากรอก Username หรือรหัสประจำตัว" }, { status: 400 });
     }
 
     const lower = identifier.toLowerCase();
@@ -99,21 +119,34 @@ export async function onRequestPost(context) {
     const adminEmail = String(env?.ADMIN_EMAIL || "").trim().toLowerCase();
 
     if (env.DB) {
-      // 1. Check `teacher` table in school-db
-      const teacherMatch = await findInTable(env.DB, "teacher", lower);
+      // 1. Check `Teachers` (and fallback lowercase `teacher`) in school-db
+      const teacherMatch =
+        (await findInTable(env.DB, "Teachers", lower)) ||
+        (await findInTable(env.DB, "teacher", lower));
+
       if (teacherMatch) {
-        const { row, cols } = teacherMatch;
-        const passCol = PASS_CANDIDATES.find((c) => cols.includes(c));
-        if (passCol) {
-          const valid = await matchPassword(row[passCol], password);
+        const { row, colMap } = teacherMatch;
+        const storedPass = getField(row, colMap, ...PASS_CANDIDATES);
+        if (storedPass !== undefined) {
+          const valid = await matchPassword(storedPass, password);
           if (!valid && password !== adminPass) {
             return Response.json({ ok: false, error: "รหัสผ่านไม่ถูกต้อง" }, { status: 401 });
           }
         }
-        const roleCol = ROLE_CANDIDATES.find((c) => cols.includes(c));
-        const role = normalizeRole(roleCol ? row[roleCol] : "", "teacher");
-        const name = extractName(row, identifier);
-        const sub = row.email || row.department || row.subject || row.teacher_id || "Teacher";
+
+        const rawRole = getField(row, colMap, ...ROLE_CANDIDATES);
+        const role = normalizeRole(rawRole, "teacher");
+        const name = extractName(row, colMap, identifier);
+        const assignedClass = getField(row, colMap, "assigned_class");
+        const teacherId = getField(row, colMap, "teacherid", "teacher_id");
+        const pic = getField(row, colMap, "pic");
+
+        const subParts = [];
+        if (rawRole) subParts.push(String(rawRole));
+        if (assignedClass && assignedClass !== "-") subParts.push(`ที่ปรึกษา ${assignedClass}`);
+        if (teacherId) subParts.push(String(teacherId));
+        const sub = subParts.join(" • ") || "Teacher";
+
         const token = role === "admin" ? await signAdminToken(env) : undefined;
         return Response.json({
           ok: true,
@@ -123,39 +156,47 @@ export async function onRequestPost(context) {
           user: {
             role,
             thName: name,
-            enName: row.en_name || name,
-            thSub: String(sub),
-            enSub: String(sub),
+            enName: getField(row, colMap, "en_name") || name,
+            thSub: sub,
+            enSub: sub,
+            pic: pic ? String(pic) : "",
           },
         });
       }
 
-      // 2. Check `student` table in school-db
-      const studentMatch = await findInTable(env.DB, "student", lower);
+      // 2. Check `Students` (and fallback lowercase `student`) in school-db
+      const studentMatch =
+        (await findInTable(env.DB, "Students", lower)) ||
+        (await findInTable(env.DB, "student", lower));
+
       if (studentMatch) {
-        const { row, cols } = studentMatch;
-        const passCol = PASS_CANDIDATES.find((c) => cols.includes(c));
-        if (passCol) {
-          const valid = await matchPassword(row[passCol], password);
+        const { row, colMap } = studentMatch;
+        const storedPass = getField(row, colMap, ...PASS_CANDIDATES);
+        if (storedPass !== undefined) {
+          const valid = await matchPassword(storedPass, password);
           if (!valid) {
             return Response.json({ ok: false, error: "รหัสผ่านไม่ถูกต้อง" }, { status: 401 });
           }
         }
-        const roleCol = ROLE_CANDIDATES.find((c) => cols.includes(c));
-        const role = normalizeRole(roleCol ? row[roleCol] : "", "student");
-        const name = extractName(row, identifier);
-        const classInfo = row.classroom || row.class || row.grade || "";
-        const codeInfo = row.student_id || row.student_code || row.code || row.email || "";
+
+        const rawRole = getField(row, colMap, ...ROLE_CANDIDATES);
+        const role = normalizeRole(rawRole, "student");
+        const name = extractName(row, colMap, identifier);
+        const classInfo = getField(row, colMap, "assigned_class", "classroom", "class", "room", "grade");
+        const codeInfo = getField(row, colMap, "studentid", "student_id", "student_code", "code");
+        const pic = getField(row, colMap, "pic");
         const sub = [classInfo, codeInfo].filter(Boolean).join(" • ") || "Student";
+
         return Response.json({
           ok: true,
           role,
           user: {
             role,
             thName: name,
-            enName: row.en_name || name,
+            enName: getField(row, colMap, "en_name") || name,
             thSub: sub,
             enSub: sub,
+            pic: pic ? String(pic) : "",
           },
         });
       }
@@ -163,12 +204,15 @@ export async function onRequestPost(context) {
       // 3. Check `portal_users` table if present
       const portalMatch = await findInTable(env.DB, "portal_users", lower);
       if (portalMatch) {
-        const { row } = portalMatch;
-        if (row.password && !(await matchPassword(row.password, password))) {
+        const { row, colMap } = portalMatch;
+        const storedPass = getField(row, colMap, "password");
+        if (storedPass && !(await matchPassword(storedPass, password))) {
           return Response.json({ ok: false, error: "รหัสผ่านไม่ถูกต้อง" }, { status: 401 });
         }
-        const role = normalizeRole(row.role, "student");
+        const role = normalizeRole(getField(row, colMap, "role"), "student");
         const token = role === "admin" ? await signAdminToken(env) : undefined;
+        const name = extractName(row, colMap, identifier);
+        const sub = getField(row, colMap, "sub_info", "email", "user_code") || "";
         return Response.json({
           ok: true,
           role,
@@ -176,10 +220,10 @@ export async function onRequestPost(context) {
           usingDefaultPasscode: role === "admin" && !(env && env.ADMIN_PASSCODE),
           user: {
             role,
-            thName: row.th_name || identifier,
-            enName: row.en_name || row.th_name || identifier,
-            thSub: row.sub_info || row.email || row.user_code || "",
-            enSub: row.sub_info || row.email || row.user_code || "",
+            thName: name,
+            enName: getField(row, colMap, "en_name") || name,
+            thSub: String(sub),
+            enSub: String(sub),
           },
         });
       }
@@ -207,7 +251,7 @@ export async function onRequestPost(context) {
     return Response.json(
       {
         ok: false,
-        error: "ไม่พบบัญชีนี้ในตาราง teacher / student หรือรหัสผ่านไม่ถูกต้อง",
+        error: "ไม่พบบัญชีนี้ในตาราง Teachers / Students หรือรหัสผ่านไม่ถูกต้อง",
       },
       { status: 401 }
     );
