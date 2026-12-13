@@ -48,6 +48,11 @@
           </svg>
         </button>
 
+        <!-- Admin Console Shortcut (visible when logged in as Admin) -->
+        <button type="button" id="headerAdminBtn" class="btn btn-secondary btn-sm hidden" data-i18n="adminShortBtn">
+          ⚙️ จัดการระบบ
+        </button>
+
         <!-- Auth Action Button -->
         <button type="button" id="headerAuthBtn" class="btn btn-primary btn-sm">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
@@ -191,6 +196,7 @@
                 <button type="button" class="demo-pill" data-demo="student" data-i18n="roleStudent">นักเรียน</button>
                 <button type="button" class="demo-pill" data-demo="teacher" data-i18n="roleTeacher">ครู/บุคลากร</button>
                 <button type="button" class="demo-pill" data-demo="parent" data-i18n="roleParent">ผู้ปกครอง</button>
+                <button type="button" id="quickAdminLoginBtn" class="demo-pill" data-i18n="roleAdmin">ผู้ดูแลระบบ (Admin)</button>
               </div>
             </div>
           </div>

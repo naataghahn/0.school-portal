@@ -58,6 +58,7 @@
       launchDemoNotice: "คลิกปุ่มด้านล่างเพื่อเปิดระบบในแท็บใหม่",
       pinTooltip: "ปักหมุดรายการโปรด",
       roleAdmin: "ผู้ดูแลระบบ (Admin)",
+      adminShortBtn: "⚙️ จัดการระบบ",
       openAdminConsole: "จัดการระบบพอร์ทัล (Admin)",
       adminPassHint: "รหัสเริ่มต้นของ Admin คือ admin1234 (ตั้งค่าใหม่ได้ใน Cloudflare Environment Variable: ADMIN_PASSCODE)",
       adminConsoleTitle: "จัดการระบบพอร์ทัล (Admin Console)",
@@ -126,6 +127,7 @@
       launchDemoNotice: "Click below to open this system in a new tab",
       pinTooltip: "Pin to favorites",
       roleAdmin: "Administrator (Admin)",
+      adminShortBtn: "⚙️ Admin",
       openAdminConsole: "Portal Admin Console",
       adminPassHint: "Default Admin passcode is admin1234 (configure ADMIN_PASSCODE in Cloudflare Environment Variables)",
       adminConsoleTitle: "Portal Admin Console",
@@ -711,6 +713,7 @@
     if (!state.user) {
       loggedOut.classList.remove("hidden");
       loggedIn.classList.add("hidden");
+      $("#headerAdminBtn").classList.add("hidden");
       headerBtn.querySelector("span").textContent = t("signIn");
       return;
     }
@@ -729,7 +732,9 @@
         ? "roleTeacher"
         : "roleParent";
     $("#userRoleBadge").textContent = t(roleKey);
-    $("#openAdminBtn").classList.toggle("hidden", state.user.role !== "admin");
+    const isAdmin = state.user.role === "admin";
+    $("#openAdminBtn").classList.toggle("hidden", !isAdmin);
+    $("#headerAdminBtn").classList.toggle("hidden", !isAdmin);
     $("#userName").textContent = state.lang === "th" ? state.user.thName : state.user.enName;
     $("#userSub").textContent = state.lang === "th" ? state.user.thSub : state.user.enSub;
 
@@ -928,10 +933,10 @@
       template.avatar = customName.trim().slice(0, 2).toUpperCase();
     }
     state.user = template;
-    state.roleFilter = role;
+    state.roleFilter = role === "admin" ? "all" : role;
     localStorage.setItem("portal_user", JSON.stringify(state.user));
 
-    $$(".role-tab").forEach((b) => b.classList.toggle("active", b.dataset.role === role));
+    $$(".role-tab").forEach((b) => b.classList.toggle("active", b.dataset.role === state.roleFilter));
     renderAll();
   }
 
@@ -942,6 +947,7 @@
     localStorage.removeItem("portal_user");
     localStorage.removeItem("portal_admin_token");
     $("#openAdminBtn").classList.add("hidden");
+    $("#headerAdminBtn").classList.add("hidden");
     $$(".role-tab").forEach((b) => b.classList.toggle("active", b.dataset.role === "all"));
     renderAll();
   }
@@ -1089,6 +1095,18 @@
     $("#openAdminBtn").addEventListener("click", () => {
       renderAdminConsole();
       openModal("adminModal");
+    });
+    $("#headerAdminBtn").addEventListener("click", () => {
+      renderAdminConsole();
+      openModal("adminModal");
+    });
+    $("#quickAdminLoginBtn").addEventListener("click", () => {
+      $("#loginRole").value = "admin";
+      $("#adminPassHint").classList.remove("hidden");
+      $("#loginUsername").value = "admin";
+      $("#loginPassword").value = "";
+      $("#loginError").classList.add("hidden");
+      openModal("loginModal");
     });
 
     $$(".admin-tab").forEach((tab) => {
