@@ -46,7 +46,7 @@
       noEventsDay: "ไม่มีกำหนดการพิเศษในวันนี้",
       todayScheduleTitle: "ตารางเวลาประจำวัน",
       todayBadge: "วันนี้",
-      footerCopy: "© 2569 โรงเรียนสาธิตนวัตกรรม — งานเทคโนโลยีสารสนเทศเพื่อการศึกษา",
+      footerCopy: "© 2569 โรงเรียนวัฒนศึกษา — งานเทคโนโลยีสารสนเทศเพื่อการศึกษา",
       footerHelp: "แจ้งปัญหาการใช้งาน",
       footerPrivacy: "นโยบายความเป็นส่วนตัว",
       footerContact: "ติดต่อโรงเรียน",
@@ -115,7 +115,7 @@
       noEventsDay: "No scheduled events on this date.",
       todayScheduleTitle: "Daily Bell Schedule",
       todayBadge: "Today",
-      footerCopy: "© 2026 Satit Innovation School — Educational Technology Office",
+      footerCopy: "© 2026 Watthanashuksa School — Educational Technology Office",
       footerHelp: "Helpdesk",
       footerPrivacy: "Privacy Policy",
       footerContact: "Contact School",
@@ -171,19 +171,19 @@
   ];
 
   let SITE_SETTINGS = {
-    schoolNameTh: "โรงเรียนสาธิตนวัตกรรม",
-    schoolNameEn: "Satit Innovation School",
+    schoolNameTh: "โรงเรียนวัฒนศึกษา",
+    schoolNameEn: "Watthanashuksa School",
     taglineTh: "ศูนย์รวมระบบบริการการศึกษา",
     taglineEn: "Unified Education Services Portal",
-    semesterTh: "ภาคเรียนที่ 2 / 2569",
-    semesterEn: "Semester 2 / 2026",
+    semesterTh: "ภาคเรียนที่ 1 / 2569",
+    semesterEn: "Semester 1 / 2026",
     primaryColor: "#1d4ed8",
     accentColor: "#d97706",
-    logoUrl: "",
-    contactEmail: "info@school.ac.th",
+    logoUrl: "https://drive.google.com/thumbnail?id=1I9gfOYHPcNMftZabvUzLgbctmOvkTbVt&sz=w500",
+    contactEmail: "info@watthanashuksa.ac.th",
     contactPhone: "02-123-4567",
-    contactAddressTh: "เลขที่ 99 ถนนการศึกษา เขตปทุมวัน กรุงเทพฯ 10330",
-    contactAddressEn: "99 Education Rd, Pathum Wan, Bangkok 10330",
+    contactAddressTh: "โรงเรียนวัฒนศึกษา",
+    contactAddressEn: "Watthanashuksa School",
   };
 
   function applySiteSettings() {
@@ -462,7 +462,7 @@
     },
   };
 
-  const BELL_SCHEDULE = [
+  let BELL_SCHEDULE = [
     { time: "07:50 - 08:20", th: "เข้าแถว / กิจกรรมโฮมรูม", en: "Morning Assembly & Homeroom" },
     { time: "08:20 - 10:00", th: "คาบเรียนที่ 1–2", en: "Periods 1–2" },
     { time: "10:00 - 10:20", th: "พักเบรกเช้า", en: "Morning Break" },
@@ -722,7 +722,12 @@
     loggedIn.classList.remove("hidden");
     headerBtn.querySelector("span").textContent = state.lang === "th" ? state.user.thName : state.user.enName;
 
-    $("#userAvatar").textContent = state.user.avatar;
+    const avatarEl = $("#userAvatar");
+    if (state.user.pic) {
+      avatarEl.innerHTML = `<img src="${escapeHtml(state.user.pic)}" alt="Avatar" onerror="this.remove();" />`;
+    } else {
+      avatarEl.textContent = state.user.avatar;
+    }
     const roleKey =
       state.user.role === "admin"
         ? "roleAdmin"
@@ -931,6 +936,9 @@
     template.thName = (userPayload && userPayload.thName) || displayName;
     template.enName = (userPayload && userPayload.enName) || displayName;
     template.avatar = template.thName.slice(0, 2).toUpperCase();
+    if (userPayload && userPayload.pic) {
+      template.pic = userPayload.pic;
+    }
     if (userPayload && userPayload.thSub) {
       template.thSub = userPayload.thSub;
       template.enSub = userPayload.enSub || userPayload.thSub;
@@ -1645,6 +1653,9 @@
       }
       if (Array.isArray(data.events) && data.events.length > 0) {
         CALENDAR_EVENTS = data.events;
+      }
+      if (Array.isArray(data.bellSchedule) && data.bellSchedule.length > 0) {
+        BELL_SCHEDULE = data.bellSchedule;
       }
       if (data.settings && Object.keys(data.settings).length > 0) {
         Object.assign(SITE_SETTINGS, data.settings);

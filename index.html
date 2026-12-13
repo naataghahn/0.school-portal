@@ -3,14 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>School Portal — พอร์ทัลรวมระบบโรงเรียน</title>
+  <title>โรงเรียนวัฒนศึกษา — School Portal</title>
+  <link id="site-favicon" rel="icon" type="image/png" href="https://drive.google.com/thumbnail?id=1I9gfOYHPcNMftZabvUzLgbctmOvkTbVt&sz=w128" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261213b" />
+  <link rel="stylesheet" href="styles.css?v=20261213c" />
 </head>
 <body>
   <!-- Top Navigation Bar -->
@@ -25,7 +26,7 @@
           </svg>
         </div>
         <div class="brand-text">
-          <span class="brand-name" data-i18n="schoolName">โรงเรียนสาธิตนวัตกรรม</span>
+          <span class="brand-name" data-i18n="schoolName">โรงเรียนวัฒนศึกษา</span>
           <span class="brand-sub" data-i18n="portalTagline">ศูนย์รวมระบบบริการการศึกษา</span>
         </div>
       </a>
@@ -274,8 +275,8 @@
       </div>
       <form id="loginForm" class="modal-body">
         <div class="form-group">
-          <label for="loginUsername" data-i18n="loginUserLabel">รหัสประจำตัว / อีเมลโรงเรียน</label>
-          <input type="text" id="loginUsername" required placeholder="e.g. 660412, teacher@school.ac.th, or admin" />
+          <label for="loginUsername" data-i18n="loginUserLabel">รหัสประจำตัว / ชื่อผู้ใช้ (Username)</label>
+          <input type="text" id="loginUsername" required placeholder="TeacherID, Username หรือ รหัสนักเรียน" />
         </div>
         <div class="form-group">
           <label for="loginPassword" data-i18n="loginPassLabel">รหัสผ่าน</label>
@@ -334,6 +335,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261213b"></script>
+  <script src="app.js?v=20261213c"></script>
 </body>
 </html>
