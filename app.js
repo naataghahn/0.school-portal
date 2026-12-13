@@ -66,6 +66,7 @@
       adminTabServices: "ระบบและลิงก์",
       adminTabNews: "ประกาศข่าวสาร",
       adminTabEvents: "ปฏิทินกิจกรรม",
+      adminTabSettings: "ตั้งค่าเว็บไซต์",
       adminSaved: "บันทึกข้อมูลลง school-db เรียบร้อยแล้ว",
       adminDeleted: "ลบข้อมูลเรียบร้อยแล้ว",
       weekdays: ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"],
@@ -133,6 +134,7 @@
       adminTabServices: "Services & Links",
       adminTabNews: "Announcements",
       adminTabEvents: "Calendar Events",
+      adminTabSettings: "Site Config",
       adminSaved: "Saved to school-db successfully",
       adminDeleted: "Deleted successfully",
       weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
@@ -153,6 +155,70 @@
     bus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M3 11h18"/><circle cx="7" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/></svg>',
     utensils: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>',
   };
+
+  const SERVICE_COLORS = [
+    "#2563eb",
+    "#7c3aed",
+    "#0284c7",
+    "#059669",
+    "#d97706",
+    "#dc2626",
+    "#db2777",
+    "#0d9488",
+    "#475569",
+  ];
+
+  let SITE_SETTINGS = {
+    schoolNameTh: "โรงเรียนสาธิตนวัตกรรม",
+    schoolNameEn: "Satit Innovation School",
+    taglineTh: "ศูนย์รวมระบบบริการการศึกษา",
+    taglineEn: "Unified Education Services Portal",
+    semesterTh: "ภาคเรียนที่ 2 / 2569",
+    semesterEn: "Semester 2 / 2026",
+    primaryColor: "#1d4ed8",
+    accentColor: "#d97706",
+    logoUrl: "",
+    contactEmail: "info@school.ac.th",
+    contactPhone: "02-123-4567",
+    contactAddressTh: "เลขที่ 99 ถนนการศึกษา เขตปทุมวัน กรุงเทพฯ 10330",
+    contactAddressEn: "99 Education Rd, Pathum Wan, Bangkok 10330",
+  };
+
+  function applySiteSettings() {
+    I18N.th.schoolName = SITE_SETTINGS.schoolNameTh || I18N.th.schoolName;
+    I18N.en.schoolName = SITE_SETTINGS.schoolNameEn || I18N.en.schoolName;
+    I18N.th.portalTagline = SITE_SETTINGS.taglineTh || I18N.th.portalTagline;
+    I18N.en.portalTagline = SITE_SETTINGS.taglineEn || I18N.en.portalTagline;
+    I18N.th.semesterBadge = SITE_SETTINGS.semesterTh || I18N.th.semesterBadge;
+    I18N.en.semesterBadge = SITE_SETTINGS.semesterEn || I18N.en.semesterBadge;
+
+    const root = document.documentElement;
+    if (SITE_SETTINGS.primaryColor) {
+      root.style.setProperty("--primary", SITE_SETTINGS.primaryColor);
+      root.style.setProperty(
+        "--hero-gradient",
+        `linear-gradient(135deg, ${SITE_SETTINGS.primaryColor} 0%, #0284c7 100%)`
+      );
+    }
+    if (SITE_SETTINGS.accentColor) {
+      root.style.setProperty("--accent", SITE_SETTINGS.accentColor);
+    }
+
+    const logoImg = $("#brandLogoImg");
+    const logoSvg = $("#brandLogoSvg");
+    if (logoImg && logoSvg) {
+      if (SITE_SETTINGS.logoUrl) {
+        logoImg.src = SITE_SETTINGS.logoUrl;
+        logoImg.classList.remove("hidden");
+        logoSvg.classList.add("hidden");
+      } else {
+        logoImg.classList.add("hidden");
+        logoSvg.classList.remove("hidden");
+      }
+    }
+
+    document.title = `${state.lang === "th" ? SITE_SETTINGS.schoolNameTh : SITE_SETTINGS.schoolNameEn} — School Portal`;
+  }
 
   const QUICK_LINKS = [
     { id: "lms", icon: "book", th: "ห้องเรียนออนไลน์ (LMS)", en: "Online Classroom (LMS)" },
@@ -542,7 +608,7 @@
       .join("");
   }
 
-  function serviceCardHTML(svc) {
+  function serviceCardHTML(svc, idx = 0) {
     const isPinned = state.pinned.includes(svc.id);
     const title = state.lang === "th" ? svc.thTitle : svc.enTitle;
     const desc = state.lang === "th" ? svc.thDesc : svc.enDesc;
@@ -556,7 +622,7 @@
         : "catSupport";
 
     return `
-      <article class="service-card" data-service-id="${svc.id}" tabindex="0">
+      <article class="service-card" data-service-id="${svc.id}" style="--svc-color:${svc.color || SERVICE_COLORS[idx % SERVICE_COLORS.length]}" tabindex="0">
         <div class="service-card-top">
           <div class="service-icon">${ICONS[svc.icon] || ""}</div>
           <button type="button" class="pin-btn ${isPinned ? "pinned" : ""}" data-pin-id="${svc.id}" title="${t("pinTooltip")}" aria-label="${t("pinTooltip")}">
@@ -577,7 +643,8 @@
 
   function renderServices() {
     const q = state.searchQuery.trim().toLowerCase();
-    const filtered = SERVICES.filter((s) => {
+    const activeServices = SERVICES.filter((s) => s.isActive !== 0);
+    const filtered = activeServices.filter((s) => {
       const matchRole = state.roleFilter === "all" || s.roles.includes(state.roleFilter);
       const matchCat = state.categoryFilter === "all" || s.category === state.categoryFilter;
       const matchSearch =
@@ -590,7 +657,7 @@
     });
 
     // Pinned section (shown when no search query active and user has pinned items)
-    const pinnedItems = SERVICES.filter((s) => state.pinned.includes(s.id));
+    const pinnedItems = activeServices.filter((s) => state.pinned.includes(s.id));
     const pinnedSec = $("#pinnedSection");
     if (!q && state.roleFilter === "all" && state.categoryFilter === "all" && pinnedItems.length > 0) {
       pinnedSec.classList.remove("hidden");
@@ -835,10 +902,10 @@
         enB: "Student, parent, and staff data is protected under PDPA regulations and used strictly for educational administration and school communication.",
       },
       contact: {
-        thT: "ติดต่อโรงเรียนสาธิตนวัตกรรม",
-        enT: "Contact Satit Innovation School",
-        thB: "เลขที่ 99 ถนนการศึกษา เขตปทุมวัน กรุงเทพฯ 10330 • โทร. 02-123-4567 • อีเมล info@school.ac.th",
-        enB: "99 Education Rd, Pathum Wan, Bangkok 10330 • Tel. 02-123-4567 • Email info@school.ac.th",
+        thT: `ติดต่อ ${SITE_SETTINGS.schoolNameTh}`,
+        enT: `Contact ${SITE_SETTINGS.schoolNameEn}`,
+        thB: `${SITE_SETTINGS.contactAddressTh} • โทร. ${SITE_SETTINGS.contactPhone} • อีเมล ${SITE_SETTINGS.contactEmail}`,
+        enB: `${SITE_SETTINGS.contactAddressEn} • Tel. ${SITE_SETTINGS.contactPhone} • Email ${SITE_SETTINGS.contactEmail}`,
       },
     }[type];
     if (!content) return;
@@ -1180,9 +1247,12 @@
             <div class="admin-list">
               ${SERVICES.map(
                 (s) => `
-                <div class="admin-item">
+                <div class="admin-item" style="border-left:4px solid ${escapeHtml(s.color || "#2563eb")}">
                   <div class="admin-item-info">
-                    <div class="admin-item-title">${escapeHtml(state.lang === "th" ? s.thTitle : s.enTitle)}</div>
+                    <div class="admin-item-title">
+                      ${escapeHtml(state.lang === "th" ? s.thTitle : s.enTitle)}
+                      ${s.isActive === 0 ? '<span class="admin-badge-hidden">ซ่อนอยู่</span>' : ""}
+                    </div>
                     <div class="admin-item-sub">${escapeHtml(s.url)}</div>
                   </div>
                   <div class="admin-item-actions">
@@ -1213,8 +1283,17 @@
               <textarea name="thDesc" rows="2">${editing ? escapeHtml(editing.thDesc) : ""}</textarea>
             </div>
             <div class="form-group">
-              <label>หมวดหมู่ & ไอคอน</label>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <label>สีการ์ดระบบ</label>
+              <div class="color-row">
+                <input type="color" name="color" id="svcColorInput" value="${escapeHtml(editing?.color || "#2563eb")}" />
+                <div class="color-presets">
+                  ${SERVICE_COLORS.map((c) => `<button type="button" class="color-swatch" style="background:${c}" data-pick-color="${c}" title="${c}"></button>`).join("")}
+                </div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>หมวดหมู่, ไอคอน & ลำดับ</label>
+              <div style="display:grid;grid-template-columns:1fr 1fr 70px;gap:8px">
                 <select name="category">
                   <option value="academic" ${editing?.category === "academic" ? "selected" : ""}>${t("catAcademic")}</option>
                   <option value="admin" ${editing?.category === "admin" ? "selected" : ""}>${t("catAdmin")}</option>
@@ -1222,14 +1301,16 @@
                   <option value="support" ${editing?.category === "support" ? "selected" : ""}>${t("catSupport")}</option>
                 </select>
                 <select name="icon">${iconOptions}</select>
+                <input type="number" name="sortOrder" value="${editing?.sortOrder ?? SERVICES.length + 1}" min="0" title="ลำดับ" />
               </div>
             </div>
             <div class="form-group">
-              <label>สิทธิ์การมองเห็น</label>
+              <label>สิทธิ์การมองเห็น & สถานะ</label>
               <div class="role-checks">
                 <label><input type="checkbox" name="roles" value="student" ${roles.includes("student") ? "checked" : ""}/> ${t("roleStudent")}</label>
                 <label><input type="checkbox" name="roles" value="teacher" ${roles.includes("teacher") ? "checked" : ""}/> ${t("roleTeacher")}</label>
                 <label><input type="checkbox" name="roles" value="parent" ${roles.includes("parent") ? "checked" : ""}/> ${t("roleParent")}</label>
+                <label><input type="checkbox" name="isActive" value="1" ${editing?.isActive !== 0 ? "checked" : ""}/> เปิดใช้งาน</label>
               </div>
             </div>
             <div style="display:flex;gap:8px">
@@ -1239,6 +1320,12 @@
           </form>
         </div>
       `;
+
+      container.querySelectorAll("[data-pick-color]").forEach((sw) => {
+        sw.addEventListener("click", () => {
+          $("#svcColorInput").value = sw.dataset.pickColor;
+        });
+      });
 
       container.querySelectorAll("[data-edit-svc]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -1271,8 +1358,11 @@
           thDesc: fd.get("thDesc"),
           enDesc: fd.get("thDesc"),
           url: fd.get("url"),
+          color: fd.get("color") || "#2563eb",
           category: fd.get("category"),
           icon: fd.get("icon"),
+          sortOrder: Number(fd.get("sortOrder") || 1),
+          isActive: fd.get("isActive") === "1" ? 1 : 0,
           roles: checkedRoles.length ? checkedRoles : ["student", "teacher", "parent"],
         };
         const res = await callAdminApi("upsert_service", payload);
@@ -1383,6 +1473,84 @@
       return;
     }
 
+    if (state.adminTab === "settings") {
+      container.innerHTML = `
+        <form id="adminSettingsForm" class="admin-form">
+          <h4>ตั้งค่าเว็บไซต์และแบรนด์โรงเรียน (Site Config)</h4>
+          <div class="admin-split">
+            <div>
+              <div class="form-group">
+                <label>ชื่อโรงเรียน (ไทย)</label>
+                <input type="text" name="schoolNameTh" required value="${escapeHtml(SITE_SETTINGS.schoolNameTh)}" />
+              </div>
+              <div class="form-group">
+                <label>School Name (English)</label>
+                <input type="text" name="schoolNameEn" required value="${escapeHtml(SITE_SETTINGS.schoolNameEn)}" />
+              </div>
+              <div class="form-group">
+                <label>คำโปรยเว็บ (ไทย)</label>
+                <input type="text" name="taglineTh" value="${escapeHtml(SITE_SETTINGS.taglineTh)}" />
+              </div>
+              <div class="form-group">
+                <label>Tagline (English)</label>
+                <input type="text" name="taglineEn" value="${escapeHtml(SITE_SETTINGS.taglineEn)}" />
+              </div>
+              <div class="form-group">
+                <label>ภาคเรียน (ไทย / EN)</label>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                  <input type="text" name="semesterTh" value="${escapeHtml(SITE_SETTINGS.semesterTh)}" />
+                  <input type="text" name="semesterEn" value="${escapeHtml(SITE_SETTINGS.semesterEn)}" />
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="form-group">
+                <label>URL รูปโลโก้โรงเรียน (เว้นว่างเพื่อใช้ไอคอนเริ่มต้น)</label>
+                <input type="url" name="logoUrl" value="${escapeHtml(SITE_SETTINGS.logoUrl)}" placeholder="https://.../logo.png" />
+              </div>
+              <div class="form-group">
+                <label>สีหลักของเว็บไซต์ & สีรอง</label>
+                <div class="color-row">
+                  <input type="color" name="primaryColor" value="${escapeHtml(SITE_SETTINGS.primaryColor)}" title="Primary Color" />
+                  <input type="color" name="accentColor" value="${escapeHtml(SITE_SETTINGS.accentColor)}" title="Accent Color" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label>อีเมล & เบอร์โทรติดต่อ</label>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                  <input type="email" name="contactEmail" value="${escapeHtml(SITE_SETTINGS.contactEmail)}" />
+                  <input type="text" name="contactPhone" value="${escapeHtml(SITE_SETTINGS.contactPhone)}" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label>ที่อยู่โรงเรียน (ไทย)</label>
+                <input type="text" name="contactAddressTh" value="${escapeHtml(SITE_SETTINGS.contactAddressTh)}" />
+              </div>
+              <div class="form-group">
+                <label>Address (English)</label>
+                <input type="text" name="contactAddressEn" value="${escapeHtml(SITE_SETTINGS.contactAddressEn)}" />
+              </div>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full btn-sm">บันทึกการตั้งค่าเว็บไซต์</button>
+        </form>
+      `;
+
+      container.querySelector("#adminSettingsForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const payload = Object.fromEntries(fd.entries());
+        const res = await callAdminApi("upsert_settings", payload);
+        if (res) {
+          Object.assign(SITE_SETTINGS, payload);
+          applySiteSettings();
+          applyLanguage();
+          showAdminStatus(t("adminSaved"));
+        }
+      });
+      return;
+    }
+
     // Events tab
     container.innerHTML = `
       <div class="admin-split">
@@ -1467,6 +1635,12 @@
       if (Array.isArray(data.events) && data.events.length > 0) {
         CALENDAR_EVENTS = data.events;
       }
+      if (data.settings && Object.keys(data.settings).length > 0) {
+        Object.assign(SITE_SETTINGS, data.settings);
+        applySiteSettings();
+        applyLanguage();
+        return;
+      }
       renderAll();
     } catch {
       // Keep built-in fallback data when running offline or before D1 is bound
@@ -1474,6 +1648,7 @@
   }
 
   // Init
+  applySiteSettings();
   applyTheme();
   bindEvents();
   applyLanguage();

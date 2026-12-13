@@ -35,6 +35,7 @@ export async function onRequestPost(context) {
       const thDesc = String(data.thDesc || "").trim();
       const enDesc = String(data.enDesc || thDesc).trim();
       const url = String(data.url || "#").trim();
+      const color = /^#[0-9a-fA-F]{3,8}$/.test(String(data.color || "")) ? String(data.color) : "#2563eb";
       const sortOrder = Number.isFinite(Number(data.sortOrder)) ? Number(data.sortOrder) : 99;
       const isActive = data.isActive === 0 || data.isActive === false ? 0 : 1;
 
@@ -43,8 +44,8 @@ export async function onRequestPost(context) {
       }
 
       await env.DB.prepare(
-        `INSERT INTO portal_services (id, icon, category, roles, th_title, en_title, th_desc, en_desc, url, sort_order, is_active)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO portal_services (id, icon, category, roles, th_title, en_title, th_desc, en_desc, url, color, sort_order, is_active)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            icon = excluded.icon,
            category = excluded.category,
@@ -54,10 +55,11 @@ export async function onRequestPost(context) {
            th_desc = excluded.th_desc,
            en_desc = excluded.en_desc,
            url = excluded.url,
+           color = excluded.color,
            sort_order = excluded.sort_order,
            is_active = excluded.is_active`
       )
-        .bind(id, icon, category, roles, thTitle, enTitle, thDesc, enDesc, url, sortOrder, isActive)
+        .bind(id, icon, category, roles, thTitle, enTitle, thDesc, enDesc, url, color, sortOrder, isActive)
         .run();
 
       return Response.json({ ok: true, id });
@@ -136,6 +138,38 @@ export async function onRequestPost(context) {
       const id = Number(data.id);
       if (!Number.isFinite(id)) return Response.json({ ok: false, error: "Invalid event id" }, { status: 400 });
       await env.DB.prepare("DELETE FROM portal_events WHERE id = ?").bind(id).run();
+      return Response.json({ ok: true });
+    }
+
+    if (action === "upsert_settings") {
+      const allowedKeys = [
+        "schoolNameTh",
+        "schoolNameEn",
+        "taglineTh",
+        "taglineEn",
+        "semesterTh",
+        "semesterEn",
+        "primaryColor",
+        "accentColor",
+        "logoUrl",
+        "contactEmail",
+        "contactPhone",
+        "contactAddressTh",
+        "contactAddressEn",
+      ];
+      const stmts = [];
+      for (const k of allowedKeys) {
+        if (k in data) {
+          stmts.push(
+            env.DB.prepare(
+              "INSERT INTO portal_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+            ).bind(k, String(data[k] ?? ""))
+          );
+        }
+      }
+      if (stmts.length > 0) {
+        await env.DB.batch(stmts);
+      }
       return Response.json({ ok: true });
     }
 

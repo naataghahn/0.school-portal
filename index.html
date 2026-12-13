@@ -18,7 +18,8 @@
     <div class="container topbar-inner">
       <a href="#" class="brand" aria-label="School Portal Home">
         <div class="brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <img id="brandLogoImg" class="brand-logo-img hidden" alt="School Logo" />
+          <svg id="brandLogoSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
             <path d="M6 12v5c3 3 9 3 12 0v-5" />
           </svg>
@@ -337,6 +338,7 @@
           <button type="button" class="admin-tab active" data-admin-tab="services" data-i18n="adminTabServices">ระบบและลิงก์</button>
           <button type="button" class="admin-tab" data-admin-tab="announcements" data-i18n="adminTabNews">ประกาศข่าวสาร</button>
           <button type="button" class="admin-tab" data-admin-tab="events" data-i18n="adminTabEvents">ปฏิทินกิจกรรม</button>
+          <button type="button" class="admin-tab" data-admin-tab="settings" data-i18n="adminTabSettings">ตั้งค่าเว็บไซต์</button>
         </div>
         <div id="adminStatusMsg" class="form-status hidden"></div>
         <div id="adminTabContent"></div>

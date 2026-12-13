@@ -11,8 +11,14 @@ CREATE TABLE IF NOT EXISTS portal_services (
   th_desc TEXT NOT NULL,
   en_desc TEXT NOT NULL,
   url TEXT NOT NULL,
+  color TEXT NOT NULL DEFAULT '#2563eb',
   sort_order INTEGER NOT NULL DEFAULT 0,
   is_active INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS portal_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS portal_announcements (
@@ -38,19 +44,35 @@ CREATE TABLE IF NOT EXISTS portal_events (
 );
 
 -- Seed initial services
-INSERT OR IGNORE INTO portal_services (id, icon, category, roles, th_title, en_title, th_desc, en_desc, url, sort_order) VALUES
-('lms', 'book', 'academic', '["student","teacher"]', 'ระบบจัดการการเรียนรู้ (LMS)', 'Learning Management (LMS)', 'ส่งการบ้าน ดาวน์โหลดเอกสารประกอบการเรียน และทำแบบทดสอบออนไลน์', 'Submit assignments, access course materials, and take online quizzes.', 'https://lms.school.ac.th', 1),
-('grades', 'award', 'academic', '["student","teacher","parent"]', 'ระบบวัดผลและผลการเรียน', 'Grades & Academic Report', 'ตรวจสอบเกรดเฉลี่ย คะแนนเก็บรายวิชา และรายงานผลพัฒนาการผู้เรียน', 'Check GPA, subject scores, and student progress reports.', 'https://grade.school.ac.th', 2),
-('timetable', 'calendar', 'academic', '["student","teacher","parent"]', 'ตารางเรียนและตารางสอน', 'Timetable & Room Schedule', 'ดูตารางเรียนรายสัปดาห์ ห้องเรียน และตารางสอบกลางภาค/ปลายภาค', 'View weekly class schedules, room assignments, and exam timetables.', 'https://schedule.school.ac.th', 3),
-('attendance', 'clipboard', 'admin', '["teacher","parent","student"]', 'เช็กชื่อและบันทึกการมาเรียน', 'Attendance & Leave System', 'บันทึกเวลาเข้า-ออกโรงเรียน แจ้งลาป่วย/ลากิจออนไลน์สำหรับผู้ปกครอง', 'Track daily attendance and submit student leave requests online.', 'https://attendance.school.ac.th', 4),
-('tuition', 'wallet', 'admin', '["parent","student"]', 'การเงินและค่าบำรุงการศึกษา', 'Tuition & Billing Portal', 'พิมพ์ใบแจ้งชำระเงิน ชำระผ่าน QR Code และดาวน์โหลดใบเสร็จรับเงิน', 'Download invoices, pay via QR, and access official receipts.', 'https://finance.school.ac.th', 5),
-('hr-staff', 'users', 'admin', '["teacher"]', 'ระบบงานบุคคลและเอกสารครู', 'Staff HR & Leave Portal', 'ยื่นใบลาครู ดาวน์โหลดสลิปเงินเดือน และจัดการภาระงานสอน', 'Submit staff leave, view payslips, and manage teaching workloads.', 'https://hr.school.ac.th', 6),
-('library', 'library', 'academic', '["student","teacher","parent"]', 'ห้องสมุดดิจิทัล & E-Book', 'Digital Library & E-Books', 'สืบค้นหนังสือ ยืม-คืนสื่อการเรียนรู้ และฐานข้อมูลวิจัยออนไลน์', 'Search catalog, borrow e-books, and browse academic databases.', 'https://library.school.ac.th', 7),
-('canteen', 'utensils', 'campus', '["student","parent","teacher"]', 'บัตรอาหารอัจฉริยะ (Smart Canteen)', 'Smart Canteen & Top-up', 'เติมเงินบัตรอาหาร ดูเมนูประจำวัน และตรวจสอบประวัติการใช้จ่าย', 'Top up meal cards, check daily menus, and view spending history.', 'https://canteen.school.ac.th', 8),
-('bus', 'bus', 'campus', '["parent","student"]', 'ติดตามรถรับ-ส่งนักเรียน', 'School Bus GPS Tracker', 'ดูตำแหน่งรถรับ-ส่งแบบเรียลไทม์ พร้อมแจ้งเตือนเมื่อใกล้ถึงจุดรับ', 'Track school bus routes in real time with arrival notifications.', 'https://bus.school.ac.th', 9),
-('mail', 'mail', 'support', '["student","teacher"]', 'อีเมลองค์กร (@school.ac.th)', 'School Workspace Mail', 'รับส่งอีเมลทางการของโรงเรียนและใช้งานพื้นที่เก็บไฟล์คลาวด์', 'Access official school email and cloud drive storage.', 'https://mail.school.ac.th', 10),
-('helpdesk', 'lifeBuoy', 'support', '["student","teacher","parent"]', 'ศูนย์ช่วยเหลือและแจ้งซ่อมไอที', 'IT Helpdesk & Support', 'รีเซ็ตรหัสผ่าน แจ้งปัญหาอินเทอร์เน็ต หรือขอรับคำปรึกษาการใช้งาน', 'Reset passwords, report Wi-Fi issues, or request technical support.', 'https://help.school.ac.th', 11),
-('counseling', 'shield', 'campus', '["student","parent"]', 'แนะแนวและปรึกษานักเรียน', 'Counseling & Guidance', 'นัดหมายครูแนะแนว วางแผนศึกษาต่อ และข้อมูลทุนการศึกษา', 'Book counselor appointments, university planning, and scholarships.', 'https://guidance.school.ac.th', 12);
+INSERT OR IGNORE INTO portal_services (id, icon, category, roles, th_title, en_title, th_desc, en_desc, url, color, sort_order) VALUES
+('lms', 'book', 'academic', '["student","teacher"]', 'ระบบจัดการการเรียนรู้ (LMS)', 'Learning Management (LMS)', 'ส่งการบ้าน ดาวน์โหลดเอกสารประกอบการเรียน และทำแบบทดสอบออนไลน์', 'Submit assignments, access course materials, and take online quizzes.', 'https://lms.school.ac.th', '#2563eb', 1),
+('grades', 'award', 'academic', '["student","teacher","parent"]', 'ระบบวัดผลและผลการเรียน', 'Grades & Academic Report', 'ตรวจสอบเกรดเฉลี่ย คะแนนเก็บรายวิชา และรายงานผลพัฒนาการผู้เรียน', 'Check GPA, subject scores, and student progress reports.', 'https://grade.school.ac.th', '#7c3aed', 2),
+('timetable', 'calendar', 'academic', '["student","teacher","parent"]', 'ตารางเรียนและตารางสอน', 'Timetable & Room Schedule', 'ดูตารางเรียนรายสัปดาห์ ห้องเรียน และตารางสอบกลางภาค/ปลายภาค', 'View weekly class schedules, room assignments, and exam timetables.', 'https://schedule.school.ac.th', '#0284c7', 3),
+('attendance', 'clipboard', 'admin', '["teacher","parent","student"]', 'เช็กชื่อและบันทึกการมาเรียน', 'Attendance & Leave System', 'บันทึกเวลาเข้า-ออกโรงเรียน แจ้งลาป่วย/ลากิจออนไลน์สำหรับผู้ปกครอง', 'Track daily attendance and submit student leave requests online.', 'https://attendance.school.ac.th', '#059669', 4),
+('tuition', 'wallet', 'admin', '["parent","student"]', 'การเงินและค่าบำรุงการศึกษา', 'Tuition & Billing Portal', 'พิมพ์ใบแจ้งชำระเงิน ชำระผ่าน QR Code และดาวน์โหลดใบเสร็จรับเงิน', 'Download invoices, pay via QR, and access official receipts.', 'https://finance.school.ac.th', '#d97706', 5),
+('hr-staff', 'users', 'admin', '["teacher"]', 'ระบบงานบุคคลและเอกสารครู', 'Staff HR & Leave Portal', 'ยื่นใบลาครู ดาวน์โหลดสลิปเงินเดือน และจัดการภาระงานสอน', 'Submit staff leave, view payslips, and manage teaching workloads.', 'https://hr.school.ac.th', '#0d9488', 6),
+('library', 'library', 'academic', '["student","teacher","parent"]', 'ห้องสมุดดิจิทัล & E-Book', 'Digital Library & E-Books', 'สืบค้นหนังสือ ยืม-คืนสื่อการเรียนรู้ และฐานข้อมูลวิจัยออนไลน์', 'Search catalog, borrow e-books, and browse academic databases.', 'https://library.school.ac.th', '#4f46e5', 7),
+('canteen', 'utensils', 'campus', '["student","parent","teacher"]', 'บัตรอาหารอัจฉริยะ (Smart Canteen)', 'Smart Canteen & Top-up', 'เติมเงินบัตรอาหาร ดูเมนูประจำวัน และตรวจสอบประวัติการใช้จ่าย', 'Top up meal cards, check daily menus, and view spending history.', 'https://canteen.school.ac.th', '#ea580c', 8),
+('bus', 'bus', 'campus', '["parent","student"]', 'ติดตามรถรับ-ส่งนักเรียน', 'School Bus GPS Tracker', 'ดูตำแหน่งรถรับ-ส่งแบบเรียลไทม์ พร้อมแจ้งเตือนเมื่อใกล้ถึงจุดรับ', 'Track school bus routes in real time with arrival notifications.', 'https://bus.school.ac.th', '#ca8a04', 9),
+('mail', 'mail', 'support', '["student","teacher"]', 'อีเมลองค์กร (@school.ac.th)', 'School Workspace Mail', 'รับส่งอีเมลทางการของโรงเรียนและใช้งานพื้นที่เก็บไฟล์คลาวด์', 'Access official school email and cloud drive storage.', 'https://mail.school.ac.th', '#dc2626', 10),
+('helpdesk', 'lifeBuoy', 'support', '["student","teacher","parent"]', 'ศูนย์ช่วยเหลือและแจ้งซ่อมไอที', 'IT Helpdesk & Support', 'รีเซ็ตรหัสผ่าน แจ้งปัญหาอินเทอร์เน็ต หรือขอรับคำปรึกษาการใช้งาน', 'Reset passwords, report Wi-Fi issues, or request technical support.', 'https://help.school.ac.th', '#475569', 11),
+('counseling', 'shield', 'campus', '["student","parent"]', 'แนะแนวและปรึกษานักเรียน', 'Counseling & Guidance', 'นัดหมายครูแนะแนว วางแผนศึกษาต่อ และข้อมูลทุนการศึกษา', 'Book counselor appointments, university planning, and scholarships.', 'https://guidance.school.ac.th', '#db2777', 12);
+
+-- Seed default site settings
+INSERT OR IGNORE INTO portal_settings (key, value) VALUES
+('schoolNameTh', 'โรงเรียนสาธิตนวัตกรรม'),
+('schoolNameEn', 'Satit Innovation School'),
+('taglineTh', 'ศูนย์รวมระบบบริการการศึกษา'),
+('taglineEn', 'Unified Education Services Portal'),
+('semesterTh', 'ภาคเรียนที่ 2 / 2569'),
+('semesterEn', 'Semester 2 / 2026'),
+('primaryColor', '#1d4ed8'),
+('accentColor', '#d97706'),
+('logoUrl', ''),
+('contactEmail', 'info@school.ac.th'),
+('contactPhone', '02-123-4567'),
+('contactAddressTh', 'เลขที่ 99 ถนนการศึกษา เขตปทุมวัน กรุงเทพฯ 10330'),
+('contactAddressEn', '99 Education Rd, Pathum Wan, Bangkok 10330');
 
 -- Seed initial announcements
 INSERT OR IGNORE INTO portal_announcements (id, cat, th_date, en_date, th_title, en_title, th_summary, en_summary, th_body, en_body) VALUES
