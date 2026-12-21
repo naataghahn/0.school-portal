@@ -1,13 +1,13 @@
 // Cloudflare Pages Function: GET /api/portal
-// Reads shared tables (Config, TT_Config, Period_Settings) AND portal_* tables from school-db.
+// Reads shared tables (Config, TT_Config, Period_Settings, Teachers) AND portal_* tables from school-db.
 
-function convertDriveUrl(url) {
+function convertDriveUrl(url, size = "w1000") {
   if (!url) return "";
   const str = String(url).trim();
   if (str.includes("drive.google.com") || str.includes("docs.google.com")) {
     const match = str.match(/(?:id=|\/d\/)([a-zA-Z0-9_-]{25,45})/);
     if (match && match[1]) {
-      return `https://drive.google.com/thumbnail?id=${match[1]}&sz=w500`;
+      return `https://drive.google.com/thumbnail?id=${match[1]}&sz=${size}`;
     }
   }
   return str;
@@ -17,6 +17,15 @@ async function safeAll(db, sql) {
   try {
     const res = await db.prepare(sql).all();
     return res.results || [];
+  } catch {
+    return null;
+  }
+}
+
+function safeJsonArray(raw) {
+  try {
+    const parsed = JSON.parse(raw || "[]");
+    return Array.isArray(parsed) ? parsed.map((u) => convertDriveUrl(u, "w1000")).filter(Boolean) : [];
   } catch {
     return [];
   }
@@ -37,41 +46,52 @@ export async function onRequestGet(context) {
       mainConfigRows,
       ttConfigRows,
       periodRows,
+      teacherRows,
       portalSettingsRows,
       servicesRows,
-      announcementsRows,
+      announcementsRowsV3,
       eventsRows,
+      slidesRows,
+      galleryRows,
     ] = await Promise.all([
       safeAll(env.DB, "SELECT Key, Value FROM Config"),
       safeAll(env.DB, "SELECT Key, Value FROM TT_Config"),
       safeAll(env.DB, "SELECT Period_Number, Start_Time, End_Time, Period_Type FROM Period_Settings ORDER BY CAST(Period_Number AS INTEGER) ASC"),
+      safeAll(env.DB, "SELECT TeacherID, Name, Role, Assigned_Class, Pic FROM Teachers ORDER BY Role ASC, Name ASC"),
       safeAll(env.DB, "SELECT key, value FROM portal_settings"),
       safeAll(env.DB, "SELECT id, icon, category, roles, th_title, en_title, th_desc, en_desc, url, color, sort_order, is_active FROM portal_services ORDER BY sort_order ASC"),
-      safeAll(env.DB, "SELECT id, cat, th_date, en_date, th_title, en_title, th_summary, en_summary, th_body, en_body FROM portal_announcements ORDER BY created_at DESC LIMIT 20"),
+      safeAll(env.DB, "SELECT id, cat, th_date, en_date, th_title, en_title, th_summary, en_summary, th_body, en_body, cover_image, gallery_json FROM portal_announcements ORDER BY created_at DESC LIMIT 30"),
       safeAll(env.DB, "SELECT id, event_date, event_time, th_title, en_title FROM portal_events ORDER BY event_date ASC LIMIT 50"),
+      safeAll(env.DB, "SELECT id, image_url, th_title, en_title, th_subtitle, en_subtitle, cta_label_th, cta_label_en, cta_target, sort_order, is_active FROM portal_slides ORDER BY sort_order ASC"),
+      safeAll(env.DB, "SELECT id, album, image_url, th_caption, en_caption, event_date, sort_order FROM portal_gallery ORDER BY sort_order ASC, event_date DESC"),
     ]);
 
-    // Build baseline settings from Config & TT_Config in school-db
+    // Fallback query if portal_announcements doesn't have cover_image/gallery_json yet
+    let announcementsRows = announcementsRowsV3;
+    if (announcementsRows === null) {
+      announcementsRows = await safeAll(
+        env.DB,
+        "SELECT id, cat, th_date, en_date, th_title, en_title, th_summary, en_summary, th_body, en_body FROM portal_announcements ORDER BY created_at DESC LIMIT 30"
+      );
+    }
+
     const settings = {};
-    for (const row of mainConfigRows) {
+    for (const row of mainConfigRows || []) {
       if (row.Key === "Site_Name" && row.Value) {
         const parts = String(row.Value).split("-");
-        if (parts.length > 1) {
-          settings.schoolNameTh = parts[parts.length - 1].trim();
-        }
+        if (parts.length > 1) settings.schoolNameTh = parts[parts.length - 1].trim();
       }
       if (row.Key === "School_Logo_Link" && row.Value && !String(row.Value).includes("วาง_URL_")) {
-        settings.logoUrl = convertDriveUrl(row.Value);
+        settings.logoUrl = convertDriveUrl(row.Value, "w500");
       }
     }
 
     let term = "";
     let year = "";
-    for (const row of ttConfigRows) {
+    for (const row of ttConfigRows || []) {
       const k = String(row.Key || "").toUpperCase();
       if (k === "SCHOOL_NAME" && row.Value) settings.schoolNameTh = String(row.Value).trim();
-      if (k === "LOGO" && row.Value) settings.logoUrl = convertDriveUrl(row.Value);
-      if (k === "PRIMARY_COLOR" && row.Value) settings.primaryColor = String(row.Value).trim();
+      if (k === "LOGO" && row.Value) settings.logoUrl = convertDriveUrl(row.Value, "w500");
       if (k === "ACTIVE_TERM" && row.Value) term = String(row.Value).trim();
       if (k === "ACTIVE_YEAR" && row.Value) year = String(row.Value).trim();
     }
@@ -80,15 +100,16 @@ export async function onRequestGet(context) {
       settings.semesterEn = `Semester ${term} / ${year}`;
     }
 
-    // Override with explicit portal_settings saved from Admin Console
-    for (const row of portalSettingsRows) {
+    for (const row of portalSettingsRows || []) {
       if (row.value !== undefined && row.value !== null && row.value !== "") {
-        settings[row.key] = row.value;
+        settings[row.key] =
+          row.key === "logoUrl" || row.key === "principalPhoto"
+            ? convertDriveUrl(row.value, "w800")
+            : row.value;
       }
     }
 
-    // Map real Period_Settings into bell schedule if present
-    const bellSchedule = periodRows
+    const bellSchedule = (periodRows || [])
       .filter((p) => p.Start_Time || p.End_Time)
       .map((p) => {
         const typeStr = String(p.Period_Type || "").trim();
@@ -100,11 +121,22 @@ export async function onRequestGet(context) {
         };
       });
 
+    const teachers = (teacherRows || []).map((t) => ({
+      id: t.TeacherID || "",
+      name: t.Name || "",
+      role: t.Role || "Teacher",
+      assignedClass: t.Assigned_Class || "-",
+      pic: convertDriveUrl(t.Pic || "", "w500"),
+    }));
+
     return Response.json({
       source: "d1",
-      services: mapServices(servicesRows),
-      announcements: mapAnnouncements(announcementsRows),
-      events: mapEvents(eventsRows),
+      services: mapServices(servicesRows || []),
+      announcements: mapAnnouncements(announcementsRows || []),
+      events: mapEvents(eventsRows || []),
+      slides: mapSlides(slidesRows || []),
+      gallery: mapGallery(galleryRows || []),
+      teachers,
       bellSchedule,
       settings,
     });
@@ -114,7 +146,7 @@ export async function onRequestGet(context) {
 }
 
 function mapServices(rows) {
-  return (rows || []).map((row) => ({
+  return rows.map((row) => ({
     id: row.id,
     icon: row.icon,
     category: row.category,
@@ -124,14 +156,14 @@ function mapServices(rows) {
     thDesc: row.th_desc,
     enDesc: row.en_desc,
     url: row.url,
-    color: row.color || "#2563eb",
+    color: row.color || "#eab308",
     sortOrder: row.sort_order ?? 0,
     isActive: row.is_active ?? 1,
   }));
 }
 
 function mapAnnouncements(rows) {
-  return (rows || []).map((row) => ({
+  return rows.map((row) => ({
     id: row.id,
     cat: row.cat,
     thDate: row.th_date,
@@ -142,16 +174,46 @@ function mapAnnouncements(rows) {
     enSummary: row.en_summary,
     thBody: row.th_body,
     enBody: row.en_body,
+    coverImage: convertDriveUrl(row.cover_image || "", "w1200"),
+    gallery: safeJsonArray(row.gallery_json),
   }));
 }
 
 function mapEvents(rows) {
-  return (rows || []).map((row) => ({
+  return rows.map((row) => ({
     id: row.id,
     date: row.event_date,
     time: row.event_time,
     th: row.th_title,
     en: row.en_title,
+  }));
+}
+
+function mapSlides(rows) {
+  return rows.map((row) => ({
+    id: row.id,
+    imageUrl: convertDriveUrl(row.image_url || "", "w1600"),
+    thTitle: row.th_title,
+    enTitle: row.en_title,
+    thSubtitle: row.th_subtitle,
+    enSubtitle: row.en_subtitle,
+    ctaLabelTh: row.cta_label_th || "ระบบบริการออนไลน์",
+    ctaLabelEn: row.cta_label_en || "Online Services",
+    ctaTarget: row.cta_target || "portal",
+    sortOrder: row.sort_order ?? 0,
+    isActive: row.is_active ?? 1,
+  }));
+}
+
+function mapGallery(rows) {
+  return rows.map((row) => ({
+    id: row.id,
+    album: row.album || "กิจกรรม",
+    imageUrl: convertDriveUrl(row.image_url || "", "w1200"),
+    thCaption: row.th_caption,
+    enCaption: row.en_caption,
+    eventDate: row.event_date || "",
+    sortOrder: row.sort_order ?? 0,
   }));
 }
 

@@ -1,6 +1,18 @@
 // Cloudflare Pages Function: POST /api/admin
-// Protected CRUD endpoint for portal_services, portal_announcements, and portal_events in school-db.
+// Protected CRUD endpoint for school website & portal tables in school-db.
 import { verifyAdminToken } from "../../lib/auth.js";
+
+function convertDriveUrl(url, size = "w1200") {
+  if (!url) return "";
+  const str = String(url).trim();
+  if (str.includes("drive.google.com") || str.includes("docs.google.com")) {
+    const match = str.match(/(?:id=|\/d\/)([a-zA-Z0-9_-]{25,45})/);
+    if (match && match[1]) {
+      return `https://drive.google.com/thumbnail?id=${match[1]}&sz=${size}`;
+    }
+  }
+  return str;
+}
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -35,7 +47,7 @@ export async function onRequestPost(context) {
       const thDesc = String(data.thDesc || "").trim();
       const enDesc = String(data.enDesc || thDesc).trim();
       const url = String(data.url || "#").trim();
-      const color = /^#[0-9a-fA-F]{3,8}$/.test(String(data.color || "")) ? String(data.color) : "#2563eb";
+      const color = /^#[0-9a-fA-F]{3,8}$/.test(String(data.color || "")) ? String(data.color) : "#eab308";
       const sortOrder = Number.isFinite(Number(data.sortOrder)) ? Number(data.sortOrder) : 99;
       const isActive = data.isActive === 0 || data.isActive === false ? 0 : 1;
 
@@ -83,14 +95,22 @@ export async function onRequestPost(context) {
       const enSummary = String(data.enSummary || thSummary).trim();
       const thBody = String(data.thBody || thSummary).trim();
       const enBody = String(data.enBody || thBody).trim();
+      const coverImage = convertDriveUrl(data.coverImage || "", "w1200");
+      const rawGallery = Array.isArray(data.gallery)
+        ? data.gallery
+        : String(data.gallery || "")
+            .split(/\r?\n|,/)
+            .map((s) => s.trim())
+            .filter(Boolean);
+      const galleryJson = JSON.stringify(rawGallery.map((u) => convertDriveUrl(u, "w1000")));
 
       if (!thTitle) {
         return Response.json({ ok: false, error: "Announcement title is required" }, { status: 400 });
       }
 
       await env.DB.prepare(
-        `INSERT INTO portal_announcements (id, cat, th_date, en_date, th_title, en_title, th_summary, en_summary, th_body, en_body)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO portal_announcements (id, cat, th_date, en_date, th_title, en_title, th_summary, en_summary, th_body, en_body, cover_image, gallery_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            cat = excluded.cat,
            th_date = excluded.th_date,
@@ -100,9 +120,11 @@ export async function onRequestPost(context) {
            th_summary = excluded.th_summary,
            en_summary = excluded.en_summary,
            th_body = excluded.th_body,
-           en_body = excluded.en_body`
+           en_body = excluded.en_body,
+           cover_image = excluded.cover_image,
+           gallery_json = excluded.gallery_json`
       )
-        .bind(id, cat, thDate, enDate, thTitle, enTitle, thSummary, enSummary, thBody, enBody)
+        .bind(id, cat, thDate, enDate, thTitle, enTitle, thSummary, enSummary, thBody, enBody, coverImage, galleryJson)
         .run();
 
       return Response.json({ ok: true, id });
@@ -112,6 +134,88 @@ export async function onRequestPost(context) {
       const id = String(data.id || "").trim();
       if (!id) return Response.json({ ok: false, error: "Missing announcement id" }, { status: 400 });
       await env.DB.prepare("DELETE FROM portal_announcements WHERE id = ?").bind(id).run();
+      return Response.json({ ok: true });
+    }
+
+    if (action === "upsert_slide") {
+      const id = String(data.id || "").trim() || `slide-${Date.now()}`;
+      const imageUrl = convertDriveUrl(data.imageUrl || "", "w1600");
+      const thTitle = String(data.thTitle || "").trim();
+      const enTitle = String(data.enTitle || thTitle).trim();
+      const thSubtitle = String(data.thSubtitle || "").trim();
+      const enSubtitle = String(data.enSubtitle || thSubtitle).trim();
+      const ctaLabelTh = String(data.ctaLabelTh || "ระบบบริการออนไลน์").trim();
+      const ctaLabelEn = String(data.ctaLabelEn || "Online Services").trim();
+      const ctaTarget = String(data.ctaTarget || "portal").trim();
+      const sortOrder = Number.isFinite(Number(data.sortOrder)) ? Number(data.sortOrder) : 1;
+      const isActive = data.isActive === 0 || data.isActive === false ? 0 : 1;
+
+      if (!imageUrl || !thTitle) {
+        return Response.json({ ok: false, error: "Slide image URL and title are required" }, { status: 400 });
+      }
+
+      await env.DB.prepare(
+        `INSERT INTO portal_slides (id, image_url, th_title, en_title, th_subtitle, en_subtitle, cta_label_th, cta_label_en, cta_target, sort_order, is_active)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           image_url = excluded.image_url,
+           th_title = excluded.th_title,
+           en_title = excluded.en_title,
+           th_subtitle = excluded.th_subtitle,
+           en_subtitle = excluded.en_subtitle,
+           cta_label_th = excluded.cta_label_th,
+           cta_label_en = excluded.cta_label_en,
+           cta_target = excluded.cta_target,
+           sort_order = excluded.sort_order,
+           is_active = excluded.is_active`
+      )
+        .bind(id, imageUrl, thTitle, enTitle, thSubtitle, enSubtitle, ctaLabelTh, ctaLabelEn, ctaTarget, sortOrder, isActive)
+        .run();
+
+      return Response.json({ ok: true, id });
+    }
+
+    if (action === "delete_slide") {
+      const id = String(data.id || "").trim();
+      if (!id) return Response.json({ ok: false, error: "Missing slide id" }, { status: 400 });
+      await env.DB.prepare("DELETE FROM portal_slides WHERE id = ?").bind(id).run();
+      return Response.json({ ok: true });
+    }
+
+    if (action === "upsert_gallery") {
+      const id = String(data.id || "").trim() || `gal-${Date.now()}`;
+      const album = String(data.album || "กิจกรรม").trim();
+      const imageUrl = convertDriveUrl(data.imageUrl || "", "w1200");
+      const thCaption = String(data.thCaption || "").trim();
+      const enCaption = String(data.enCaption || thCaption).trim();
+      const eventDate = String(data.eventDate || "").trim();
+      const sortOrder = Number.isFinite(Number(data.sortOrder)) ? Number(data.sortOrder) : 1;
+
+      if (!imageUrl || !thCaption) {
+        return Response.json({ ok: false, error: "Gallery image URL and caption are required" }, { status: 400 });
+      }
+
+      await env.DB.prepare(
+        `INSERT INTO portal_gallery (id, album, image_url, th_caption, en_caption, event_date, sort_order)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           album = excluded.album,
+           image_url = excluded.image_url,
+           th_caption = excluded.th_caption,
+           en_caption = excluded.en_caption,
+           event_date = excluded.event_date,
+           sort_order = excluded.sort_order`
+      )
+        .bind(id, album, imageUrl, thCaption, enCaption, eventDate, sortOrder)
+        .run();
+
+      return Response.json({ ok: true, id });
+    }
+
+    if (action === "delete_gallery") {
+      const id = String(data.id || "").trim();
+      if (!id) return Response.json({ ok: false, error: "Missing gallery id" }, { status: 400 });
+      await env.DB.prepare("DELETE FROM portal_gallery WHERE id = ?").bind(id).run();
       return Response.json({ ok: true });
     }
 
@@ -152,18 +256,45 @@ export async function onRequestPost(context) {
         "primaryColor",
         "accentColor",
         "logoUrl",
+        "heroMottoTh",
+        "heroMottoEn",
+        "visionTh",
+        "visionEn",
+        "missionTh",
+        "missionEn",
+        "historyTh",
+        "historyEn",
+        "principalNameTh",
+        "principalNameEn",
+        "principalTitleTh",
+        "principalTitleEn",
+        "principalPhoto",
+        "principalQuoteTh",
+        "principalQuoteEn",
+        "statStudents",
+        "statTeachers",
+        "statAwards",
+        "statFounded",
         "contactEmail",
         "contactPhone",
         "contactAddressTh",
         "contactAddressEn",
+        "mapEmbedUrl",
+        "facebookUrl",
+        "lineUrl",
+        "youtubeUrl",
       ];
       const stmts = [];
       for (const k of allowedKeys) {
         if (k in data) {
+          let val = String(data[k] ?? "");
+          if (k === "logoUrl" || k === "principalPhoto") {
+            val = convertDriveUrl(val, "w800");
+          }
           stmts.push(
             env.DB.prepare(
               "INSERT INTO portal_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
-            ).bind(k, String(data[k] ?? ""))
+            ).bind(k, val)
           );
         }
       }

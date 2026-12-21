@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>โรงเรียนวัฒนศึกษา — School Portal</title>
+  <title>โรงเรียนวัฒนศึกษา — เว็บไซต์และพอร์ทัลโรงเรียน</title>
   <link id="site-favicon" rel="icon" type="image/png" href="https://drive.google.com/thumbnail?id=1I9gfOYHPcNMftZabvUzLgbctmOvkTbVt&sz=w128" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -11,16 +11,36 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261213d" />
+  <link rel="stylesheet" href="styles.css?v=20261221a" />
 </head>
 <body>
-  <!-- Top Navigation Bar -->
+  <!-- Top Announcement / Motto Strip -->
+  <div class="top-strip">
+    <div class="container top-strip-inner">
+      <div class="top-strip-left">
+        <span class="strip-dot" aria-hidden="true"></span>
+        <span id="topMottoText" data-i18n="heroMotto">วิชาการเด่น เน้นคุณธรรม ก้าวล้ำเทคโนโลยี</span>
+      </div>
+      <div class="top-strip-right">
+        <span class="badge-semester-inline" data-i18n="semesterBadge">ภาคเรียนที่ 1 / 2569</span>
+        <span class="strip-sep">•</span>
+        <span id="liveDate">--</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Navigation Bar -->
   <header class="topbar">
     <div class="container topbar-inner">
-      <a href="#" class="brand" aria-label="School Portal Home">
-        <div class="brand-logo" aria-hidden="true">
-          <img id="brandLogoImg" class="brand-logo-img hidden" alt="School Logo" />
-          <svg id="brandLogoSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <a href="#home" class="brand" data-nav="home" aria-label="School Home">
+        <div class="brand-logo has-img" aria-hidden="true">
+          <img
+            id="brandLogoImg"
+            class="brand-logo-img"
+            src="https://drive.google.com/thumbnail?id=1I9gfOYHPcNMftZabvUzLgbctmOvkTbVt&sz=w500"
+            alt="School Logo"
+          />
+          <svg id="brandLogoSvg" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
             <path d="M6 12v5c3 3 9 3 12 0v-5" />
           </svg>
@@ -31,14 +51,22 @@
         </div>
       </a>
 
+      <!-- Main Website Navbar -->
+      <nav class="main-nav" id="mainNav" aria-label="Main Navigation">
+        <a href="#home" class="nav-link active" data-nav="home" data-i18n="navHome">หน้าแรก</a>
+        <a href="#about" class="nav-link" data-nav="about" data-i18n="navAbout">เกี่ยวกับโรงเรียน</a>
+        <a href="#news" class="nav-link" data-nav="news" data-i18n="navNews">ข่าวและแกลเลอรี</a>
+        <a href="#staff" class="nav-link" data-nav="staff" data-i18n="navStaff">บุคลากร</a>
+        <a href="#portal" class="nav-link nav-link-portal" data-nav="portal" data-i18n="navPortal">ระบบบริการ</a>
+        <a href="#contact" class="nav-link" data-nav="contact" data-i18n="navContact">ติดต่อเรา</a>
+      </nav>
+
       <div class="topbar-actions">
-        <!-- Language Toggle -->
         <div class="lang-switch" role="group" aria-label="Language switcher">
           <button type="button" class="lang-btn active" data-lang="th">TH</button>
           <button type="button" class="lang-btn" data-lang="en">EN</button>
         </div>
 
-        <!-- Theme Toggle -->
         <button type="button" id="themeToggle" class="icon-btn" aria-label="Toggle theme" title="Toggle theme">
           <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="4" />
@@ -49,12 +77,10 @@
           </svg>
         </button>
 
-        <!-- Admin Console Shortcut (visible when logged in as Admin) -->
-        <button type="button" id="headerAdminBtn" class="btn btn-secondary btn-sm hidden" data-i18n="adminShortBtn">
-          ⚙️ จัดการระบบ
+        <button type="button" id="headerAdminBtn" class="btn btn-dark btn-sm hidden" data-i18n="adminShortBtn">
+          ⚙️ จัดการเว็บ
         </button>
 
-        <!-- Auth Action Button -->
         <button type="button" id="headerAuthBtn" class="btn btn-primary btn-sm">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
             <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
@@ -63,210 +89,397 @@
           </svg>
           <span data-i18n="signIn">เข้าสู่ระบบ</span>
         </button>
+
+        <button type="button" id="mobileMenuBtn" class="icon-btn mobile-only" aria-label="Menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
       </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobileNavDrawer" class="mobile-nav-drawer hidden">
+      <a href="#home" class="mobile-nav-link active" data-nav="home" data-i18n="navHome">หน้าแรก</a>
+      <a href="#about" class="mobile-nav-link" data-nav="about" data-i18n="navAbout">เกี่ยวกับโรงเรียน</a>
+      <a href="#news" class="mobile-nav-link" data-nav="news" data-i18n="navNews">ข่าวและแกลเลอรี</a>
+      <a href="#staff" class="mobile-nav-link" data-nav="staff" data-i18n="navStaff">บุคลากร</a>
+      <a href="#portal" class="mobile-nav-link" data-nav="portal" data-i18n="navPortal">ระบบบริการ</a>
+      <a href="#contact" class="mobile-nav-link" data-nav="contact" data-i18n="navContact">ติดต่อเรา</a>
     </div>
   </header>
 
-  <main class="container main-content">
-    <!-- Hero Banner + Quick Links -->
-    <section class="hero-section" aria-label="Welcome and Quick Links">
-      <div class="hero-card">
-        <div class="hero-top">
+  <!-- ==================== VIEW 1: HOME ==================== -->
+  <section id="view-home" class="page-view">
+    <!-- Hero Photo Slider -->
+    <div class="hero-slider-wrap">
+      <div class="hero-slider" id="homeSlider"></div>
+      <button type="button" class="slider-arrow prev" id="slidePrev" aria-label="Previous slide">‹</button>
+      <button type="button" class="slider-arrow next" id="slideNext" aria-label="Next slide">›</button>
+      <div class="slider-dots" id="slideDots"></div>
+    </div>
+
+    <div class="container home-body">
+      <!-- Floating 4 Key Stats -->
+      <div class="stats-ribbon" id="homeStatsBar"></div>
+
+      <!-- Director Message & Vision -->
+      <section class="home-section">
+        <div class="director-card" id="homePrincipalCard"></div>
+      </section>
+
+      <!-- Latest News with Cover Photos -->
+      <section class="home-section">
+        <div class="section-head">
           <div>
-            <div class="hero-badges">
-              <span class="badge badge-semester" data-i18n="semesterBadge">ภาคเรียนที่ 2 / 2569</span>
-              <span class="badge badge-date" id="liveDate">--</span>
-            </div>
-            <h1 class="hero-title" id="heroGreeting" data-i18n="heroGreeting">ยินดีต้อนรับสู่ School Portal</h1>
-            <p class="hero-subtitle" data-i18n="heroSubtitle">
-              เข้าถึงระบบการเรียนการสอน ข้อมูลผลการเรียน ตารางเรียน และประกาศสำคัญของโรงเรียนได้ในที่เดียว
-            </p>
+            <span class="section-eyebrow" data-i18n="eyebrowNews">NEWS & UPDATES</span>
+            <h2 class="section-title" data-i18n="latestNewsTitle">ข่าวประชาสัมพันธ์และกิจกรรมล่าสุด</h2>
           </div>
-          <div class="hero-search-wrap">
-            <label for="serviceSearch" class="sr-only" data-i18n="searchPlaceholder">ค้นหาระบบ บริการ หรือประกาศ...</label>
-            <div class="search-box">
-              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-              <input
-                type="search"
-                id="serviceSearch"
-                data-i18n-placeholder="searchPlaceholder"
-                placeholder="ค้นหาระบบ บริการ หรือประกาศ..."
-                autocomplete="off"
-              />
-              <kbd class="search-kbd">/</kbd>
-            </div>
-          </div>
+          <button type="button" class="btn btn-secondary btn-sm" data-nav="news" data-i18n="viewAllNews">
+            ดูข่าวและแกลเลอรีทั้งหมด →
+          </button>
         </div>
+        <div class="news-cards-grid" id="homeLatestNews"></div>
+      </section>
 
-        <!-- Quick Links Strip -->
-        <div class="quick-links-wrap">
-          <div class="quick-links-label" data-i18n="quickLinksTitle">ทางลัดด่วน</div>
-          <div class="quick-links-grid" id="quickLinksGrid"></div>
+      <!-- Quick School Systems Strip -->
+      <section class="home-section">
+        <div class="portal-teaser">
+          <div class="section-head">
+            <div>
+              <span class="section-eyebrow" data-i18n="eyebrowPortal">DIGITAL CAMPUS</span>
+              <h2 class="section-title" data-i18n="portalTeaserTitle">ระบบบริการออนไลน์ของโรงเรียน</h2>
+              <p class="section-sub" data-i18n="portalTeaserSub">เข้าสู่ระบบฐานข้อมูลกลาง ระบบบุคลากร HR ระบบตารางสอน และปฏิทินการศึกษา</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" data-nav="portal" data-i18n="openFullPortal">
+              เข้าสู่พอร์ทัลเต็มรูปแบบ →
+            </button>
+          </div>
+          <div class="services-grid" id="homeQuickServices"></div>
         </div>
+      </section>
+
+      <!-- Photo Gallery Preview -->
+      <section class="home-section">
+        <div class="section-head">
+          <div>
+            <span class="section-eyebrow" data-i18n="eyebrowGallery">CAMPUS GALLERY</span>
+            <h2 class="section-title" data-i18n="galleryPreviewTitle">ภาพบรรยากาศและกิจกรรมโรงเรียน</h2>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" data-nav="news" data-i18n="viewAllGallery">
+            เปิดคลังภาพทั้งหมด →
+          </button>
+        </div>
+        <div class="gallery-grid" id="homeGalleryPreview"></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 2: ABOUT ==================== -->
+  <section id="view-about" class="page-view hidden">
+    <div class="page-banner">
+      <div class="container">
+        <span class="section-eyebrow">ABOUT SCHOOL</span>
+        <h1 class="page-banner-title" data-i18n="aboutTitle">เกี่ยวกับโรงเรียนวัฒนศึกษา</h1>
+        <p class="page-banner-sub" data-i18n="heroMotto">วิชาการเด่น เน้นคุณธรรม ก้าวล้ำเทคโนโลยี</p>
       </div>
-    </section>
+    </div>
+    <div class="container page-body" id="aboutContent"></div>
+  </section>
 
-    <!-- Main 2-Column Workspace -->
-    <div class="portal-grid">
-      <!-- Left / Primary Column -->
-      <div class="portal-main">
-        <!-- Services Directory -->
-        <section class="panel" aria-labelledby="servicesHeading">
-          <div class="panel-header">
-            <div>
-              <h2 id="servicesHeading" class="panel-title" data-i18n="servicesTitle">ระบบและบริการทั้งหมด</h2>
-              <p class="panel-desc" data-i18n="servicesDesc">เลือกดูตามบทบาทผู้ใช้งาน หรือกรองตามหมวดหมู่</p>
-            </div>
-
-            <!-- Role Filter Pills -->
-            <div class="role-tabs" role="tablist" aria-label="Filter by user role">
-              <button type="button" class="role-tab active" data-role="all" data-i18n="roleAll">ทั้งหมด</button>
-              <button type="button" class="role-tab" data-role="student" data-i18n="roleStudent">นักเรียน</button>
-              <button type="button" class="role-tab" data-role="teacher" data-i18n="roleTeacher">ครู/บุคลากร</button>
-              <button type="button" class="role-tab" data-role="parent" data-i18n="roleParent">ผู้ปกครอง</button>
-            </div>
+  <!-- ==================== VIEW 3: NEWS & GALLERY ==================== -->
+  <section id="view-news" class="page-view hidden">
+    <div class="page-banner">
+      <div class="container">
+        <span class="section-eyebrow">NEWS & GALLERY</span>
+        <h1 class="page-banner-title" data-i18n="newsPageTitle">ข่าวสาร ประกาศ และคลังภาพกิจกรรม</h1>
+        <p class="page-banner-sub" data-i18n="newsPageSub">ติดตามข่าวประชาสัมพันธ์ ประกาศสำคัญ และประมวลภาพกิจกรรมของโรงเรียน</p>
+      </div>
+    </div>
+    <div class="container page-body">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title" data-i18n="newsTitle">ข่าวสารและประกาศทั้งหมด</h2>
           </div>
-
-          <!-- Category Filter Chips -->
-          <div class="category-chips" id="categoryChips" role="tablist" aria-label="Filter by category"></div>
-
-          <!-- Pinned Favorites (shown when user has pinned items) -->
-          <div id="pinnedSection" class="pinned-section hidden">
-            <div class="sub-heading">
-              <svg viewBox="0 0 24 24" fill="currentColor" width="15" height="15">
-                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-              </svg>
-              <span data-i18n="pinnedTitle">รายการโปรดของคุณ</span>
-            </div>
-            <div class="services-grid" id="pinnedGrid"></div>
-          </div>
-
-          <!-- All Matching Services -->
-          <div class="services-grid" id="servicesGrid"></div>
-          <div id="emptyServices" class="empty-state hidden">
-            <p data-i18n="noServicesFound">ไม่พบระบบหรือบริการที่ตรงกับคำค้นหา</p>
-            <button type="button" id="resetFiltersBtn" class="btn btn-secondary btn-sm" data-i18n="resetFilters">ล้างตัวกรอง</button>
-          </div>
-        </section>
-
-        <!-- Announcements & News -->
-        <section class="panel" aria-labelledby="newsHeading">
-          <div class="panel-header">
-            <div>
-              <h2 id="newsHeading" class="panel-title" data-i18n="newsTitle">ประกาศข่าวสารและกิจกรรม</h2>
-              <p class="panel-desc" data-i18n="newsDesc">อัปเดตล่าสุดจากฝ่ายวิชาการและกิจการนักเรียน</p>
-            </div>
-            <div class="news-filters" id="newsFilters">
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+            <input type="search" id="newsSearchInput" class="inline-search" data-i18n-placeholder="searchNewsPlaceholder" placeholder="ค้นหาข่าว..." />
+            <div class="news-filters" id="newsPageFilters">
               <button type="button" class="chip active" data-news-cat="all" data-i18n="catAll">ทั้งหมด</button>
               <button type="button" class="chip" data-news-cat="urgent" data-i18n="newsUrgent">สำคัญ</button>
               <button type="button" class="chip" data-news-cat="academic" data-i18n="newsAcademic">วิชาการ</button>
               <button type="button" class="chip" data-news-cat="activity" data-i18n="newsActivity">กิจกรรม</button>
             </div>
           </div>
-
-          <div class="news-list" id="newsList"></div>
-        </section>
+        </div>
+        <div class="news-cards-grid" id="newsCardsGrid"></div>
       </div>
 
-      <!-- Right Sidebar -->
-      <aside class="portal-sidebar">
-        <!-- User Profile / Login Card -->
-        <section class="panel user-card" aria-labelledby="userCardHeading">
-          <div id="loggedOutView">
-            <div class="user-card-header">
-              <div class="avatar avatar-guest" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
-              </div>
-              <div>
-                <h2 id="userCardHeading" class="panel-title" data-i18n="guestTitle">ยังไม่ได้เข้าสู่ระบบ</h2>
-                <p class="panel-desc" data-i18n="guestDesc">เข้าสู่ระบบเพื่อดูข้อมูลส่วนตัวและทางลัดเฉพาะบทบาท</p>
-              </div>
-            </div>
-            <button type="button" id="openLoginCardBtn" class="btn btn-primary btn-full" data-i18n="signInPortal">
-              เข้าสู่ระบบพอร์ทัล
-            </button>
+      <div class="panel" style="margin-top:28px">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title" data-i18n="gallerySectionTitle">คลังภาพกิจกรรมโรงเรียน (Photo Gallery)</h2>
+            <p class="panel-desc" data-i18n="gallerySectionDesc">คลิกที่ภาพเพื่อขยายดูขนาดเต็ม</p>
           </div>
-
-          <div id="loggedInView" class="hidden">
-            <div class="user-card-header">
-              <div class="avatar avatar-user" id="userAvatar">ST</div>
-              <div class="user-meta">
-                <span class="user-role-badge" id="userRoleBadge">นักเรียน</span>
-                <h2 class="panel-title" id="userName">ธนากร วัฒนากูล</h2>
-                <p class="panel-desc" id="userSub">ม.5/2 • เลขประจำตัว 660412</p>
-              </div>
-            </div>
-            <div class="user-stats" id="userStats"></div>
-            <button type="button" id="openAdminBtn" class="btn btn-primary btn-full hidden" style="margin-bottom:10px" data-i18n="openAdminConsole">
-              จัดการระบบพอร์ทัล (Admin)
-            </button>
-            <div class="user-card-actions">
-              <button type="button" id="switchRoleBtn" class="btn btn-secondary btn-sm" data-i18n="switchAccount">สลับบัญชี</button>
-              <button type="button" id="logoutBtn" class="btn btn-ghost btn-sm" data-i18n="signOut">ออกจากระบบ</button>
-            </div>
-          </div>
-        </section>
-
-        <!-- Academic Calendar & Schedule -->
-        <section class="panel calendar-panel" aria-labelledby="calendarHeading">
-          <div class="calendar-header">
-            <div>
-              <h2 id="calendarHeading" class="panel-title" data-i18n="calendarTitle">ปฏิทินการศึกษา</h2>
-              <p class="panel-desc" id="calendarMonthLabel">--</p>
-            </div>
-            <div class="calendar-nav">
-              <button type="button" id="prevMonthBtn" class="icon-btn-sm" aria-label="Previous month">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
-                  <polyline points="15 18 9 12 15 6" />
-                </svg>
-              </button>
-              <button type="button" id="nextMonthBtn" class="icon-btn-sm" aria-label="Next month">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
-                  <polyline points="9 18 15 12 9 6" />
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <div class="calendar-weekdays" id="calendarWeekdays"></div>
-          <div class="calendar-grid" id="calendarGrid"></div>
-
-          <div class="schedule-section">
-            <div class="sub-heading" id="scheduleHeading" data-i18n="upcomingEvents">กำหนดการที่กำลังจะมาถึง</div>
-            <div class="schedule-list" id="scheduleList"></div>
-          </div>
-        </section>
-
-        <!-- Today's Bell / Period Schedule -->
-        <section class="panel" aria-labelledby="bellHeading">
-          <div class="panel-header-compact">
-            <h2 id="bellHeading" class="panel-title" data-i18n="todayScheduleTitle">ตารางเวลาประจำวัน</h2>
-            <span class="badge badge-live" data-i18n="todayBadge">วันนี้</span>
-          </div>
-          <div class="bell-list" id="bellList"></div>
-        </section>
-      </aside>
+          <div class="category-chips" id="galleryAlbums" style="margin-bottom:0"></div>
+        </div>
+        <div class="gallery-grid" id="galleryGrid"></div>
+      </div>
     </div>
-  </main>
+  </section>
 
+  <!-- ==================== VIEW 4: STAFF ==================== -->
+  <section id="view-staff" class="page-view hidden">
+    <div class="page-banner">
+      <div class="container">
+        <span class="section-eyebrow">FACULTY & STAFF</span>
+        <h1 class="page-banner-title" data-i18n="staffPageTitle">ผู้บริหารและบุคลากรทางการศึกษา</h1>
+        <p class="page-banner-sub" data-i18n="staffPageSub">ข้อมูลคณะผู้บริหารและคุณครูจากฐานข้อมูลกลาง school-db</p>
+      </div>
+    </div>
+    <div class="container page-body">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title" data-i18n="staffDirectoryTitle">ทำเนียบบุคลากร</h2>
+            <p class="panel-desc" id="staffCountDesc">--</p>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+            <input type="search" id="staffSearchInput" class="inline-search" data-i18n-placeholder="searchStaffPlaceholder" placeholder="ค้นหาชื่อครู / ชั้นที่ปรึกษา..." />
+          </div>
+        </div>
+        <div class="staff-grid" id="staffGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 5: PORTAL (All School Systems) ==================== -->
+  <section id="view-portal" class="page-view hidden">
+    <main class="container main-content">
+      <section class="hero-section" aria-label="Portal Welcome and Quick Links">
+        <div class="hero-card">
+          <div class="hero-top">
+            <div>
+              <div class="hero-badges">
+                <span class="badge badge-semester" data-i18n="semesterBadge">ภาคเรียนที่ 1 / 2569</span>
+                <span class="badge badge-date" id="portalLiveDate">--</span>
+              </div>
+              <h1 class="hero-title" id="heroGreeting" data-i18n="heroGreeting">ยินดีต้อนรับสู่ School Portal</h1>
+              <p class="hero-subtitle" data-i18n="heroSubtitle">
+                เข้าถึงระบบการเรียนการสอน ข้อมูลผลการเรียน ตารางเรียน และประกาศสำคัญของโรงเรียนได้ในที่เดียว
+              </p>
+            </div>
+            <div class="hero-search-wrap">
+              <label for="serviceSearch" class="sr-only" data-i18n="searchPlaceholder">ค้นหาระบบ บริการ หรือประกาศ...</label>
+              <div class="search-box">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input
+                  type="search"
+                  id="serviceSearch"
+                  data-i18n-placeholder="searchPlaceholder"
+                  placeholder="ค้นหาระบบ บริการ หรือประกาศ..."
+                  autocomplete="off"
+                />
+                <kbd class="search-kbd">/</kbd>
+              </div>
+            </div>
+          </div>
+
+          <div class="quick-links-wrap">
+            <div class="quick-links-label" data-i18n="quickLinksTitle">ทางลัดด่วน</div>
+            <div class="quick-links-grid" id="quickLinksGrid"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="portal-grid">
+        <div class="portal-main">
+          <section class="panel" aria-labelledby="servicesHeading">
+            <div class="panel-header">
+              <div>
+                <h2 id="servicesHeading" class="panel-title" data-i18n="servicesTitle">ระบบและบริการทั้งหมด</h2>
+                <p class="panel-desc" data-i18n="servicesDesc">เลือกดูตามบทบาทผู้ใช้งาน หรือกรองตามหมวดหมู่</p>
+              </div>
+              <div class="role-tabs" role="tablist" aria-label="Filter by user role">
+                <button type="button" class="role-tab active" data-role="all" data-i18n="roleAll">ทั้งหมด</button>
+                <button type="button" class="role-tab" data-role="student" data-i18n="roleStudent">นักเรียน</button>
+                <button type="button" class="role-tab" data-role="teacher" data-i18n="roleTeacher">ครู/บุคลากร</button>
+                <button type="button" class="role-tab" data-role="parent" data-i18n="roleParent">ผู้ปกครอง</button>
+              </div>
+            </div>
+
+            <div class="category-chips" id="categoryChips" role="tablist" aria-label="Filter by category"></div>
+
+            <div id="pinnedSection" class="pinned-section hidden">
+              <div class="sub-heading">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="15" height="15">
+                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                </svg>
+                <span data-i18n="pinnedTitle">รายการโปรดของคุณ</span>
+              </div>
+              <div class="services-grid" id="pinnedGrid"></div>
+            </div>
+
+            <div class="services-grid" id="servicesGrid"></div>
+            <div id="emptyServices" class="empty-state hidden">
+              <p data-i18n="noServicesFound">ไม่พบระบบหรือบริการที่ตรงกับคำค้นหา</p>
+              <button type="button" id="resetFiltersBtn" class="btn btn-secondary btn-sm" data-i18n="resetFilters">ล้างตัวกรอง</button>
+            </div>
+          </section>
+
+          <section class="panel" aria-labelledby="newsHeading">
+            <div class="panel-header">
+              <div>
+                <h2 id="newsHeading" class="panel-title" data-i18n="newsTitle">ประกาศข่าวสารและกิจกรรม</h2>
+                <p class="panel-desc" data-i18n="newsDesc">อัปเดตล่าสุดจากฝ่ายวิชาการและกิจการนักเรียน</p>
+              </div>
+              <div class="news-filters" id="newsFilters">
+                <button type="button" class="chip active" data-news-cat="all" data-i18n="catAll">ทั้งหมด</button>
+                <button type="button" class="chip" data-news-cat="urgent" data-i18n="newsUrgent">สำคัญ</button>
+                <button type="button" class="chip" data-news-cat="academic" data-i18n="newsAcademic">วิชาการ</button>
+                <button type="button" class="chip" data-news-cat="activity" data-i18n="newsActivity">กิจกรรม</button>
+              </div>
+            </div>
+            <div class="news-list" id="newsList"></div>
+          </section>
+        </div>
+
+        <aside class="portal-sidebar">
+          <section class="panel user-card" aria-labelledby="userCardHeading">
+            <div id="loggedOutView">
+              <div class="user-card-header">
+                <div class="avatar avatar-guest" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                </div>
+                <div>
+                  <h2 id="userCardHeading" class="panel-title" data-i18n="guestTitle">ยังไม่ได้เข้าสู่ระบบ</h2>
+                  <p class="panel-desc" data-i18n="guestDesc">เข้าสู่ระบบเพื่อดูข้อมูลส่วนตัวและทางลัดเฉพาะบทบาท</p>
+                </div>
+              </div>
+              <button type="button" id="openLoginCardBtn" class="btn btn-primary btn-full" data-i18n="signInPortal">
+                เข้าสู่ระบบพอร์ทัล
+              </button>
+            </div>
+
+            <div id="loggedInView" class="hidden">
+              <div class="user-card-header">
+                <div class="avatar avatar-user" id="userAvatar">ST</div>
+                <div class="user-meta">
+                  <span class="user-role-badge" id="userRoleBadge">นักเรียน</span>
+                  <h2 class="panel-title" id="userName">-</h2>
+                  <p class="panel-desc" id="userSub">-</p>
+                </div>
+              </div>
+              <div class="user-stats" id="userStats"></div>
+              <button type="button" id="openAdminBtn" class="btn btn-dark btn-full hidden" style="margin-bottom:10px" data-i18n="openAdminConsole">
+                จัดการเว็บไซต์ & พอร์ทัล (Admin)
+              </button>
+              <div class="user-card-actions">
+                <button type="button" id="switchRoleBtn" class="btn btn-secondary btn-sm" data-i18n="switchAccount">สลับบัญชี</button>
+                <button type="button" id="logoutBtn" class="btn btn-ghost btn-sm" data-i18n="signOut">ออกจากระบบ</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel calendar-panel" aria-labelledby="calendarHeading">
+            <div class="calendar-header">
+              <div>
+                <h2 id="calendarHeading" class="panel-title" data-i18n="calendarTitle">ปฏิทินการศึกษา</h2>
+                <p class="panel-desc" id="calendarMonthLabel">--</p>
+              </div>
+              <div class="calendar-nav">
+                <button type="button" id="prevMonthBtn" class="icon-btn-sm" aria-label="Previous month">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
+                </button>
+                <button type="button" id="nextMonthBtn" class="icon-btn-sm" aria-label="Next month">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="calendar-weekdays" id="calendarWeekdays"></div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+
+            <div class="schedule-section">
+              <div class="sub-heading" id="scheduleHeading" data-i18n="upcomingEvents">กำหนดการที่กำลังจะมาถึง</div>
+              <div class="schedule-list" id="scheduleList"></div>
+            </div>
+          </section>
+
+          <section class="panel" aria-labelledby="bellHeading">
+            <div class="panel-header-compact">
+              <h2 id="bellHeading" class="panel-title" data-i18n="todayScheduleTitle">ตารางเวลาประจำวัน</h2>
+              <span class="badge badge-live" data-i18n="todayBadge">วันนี้</span>
+            </div>
+            <div class="bell-list" id="bellList"></div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </section>
+
+  <!-- ==================== VIEW 6: CONTACT ==================== -->
+  <section id="view-contact" class="page-view hidden">
+    <div class="page-banner">
+      <div class="container">
+        <span class="section-eyebrow">CONTACT US</span>
+        <h1 class="page-banner-title" data-i18n="contactPageTitle">ติดต่อโรงเรียน</h1>
+        <p class="page-banner-sub" data-i18n="contactPageSub">ช่องทางการติดต่อ แผนที่ และโซเชียลมีเดียอย่างเป็นทางการ</p>
+      </div>
+    </div>
+    <div class="container page-body" id="contactContent"></div>
+  </section>
+
+  <!-- Modern Charcoal Footer -->
   <footer class="site-footer">
-    <div class="container footer-inner">
-      <p data-i18n="footerCopy">© 2569 โรงเรียนสาธิตนวัตกรรม — งานเทคโนโลยีสารสนเทศเพื่อการศึกษา</p>
-      <div class="footer-links">
-        <a href="#help" data-modal-info="helpdesk" data-i18n="footerHelp">แจ้งปัญหาการใช้งาน</a>
-        <a href="#privacy" data-modal-info="privacy" data-i18n="footerPrivacy">นโยบายความเป็นส่วนตัว</a>
-        <a href="#contact" data-modal-info="contact" data-i18n="footerContact">ติดต่อโรงเรียน</a>
+    <div class="container footer-grid">
+      <div>
+        <div class="footer-brand">
+          <span class="footer-dot"></span>
+          <strong data-i18n="schoolName">โรงเรียนวัฒนศึกษา</strong>
+        </div>
+        <p class="footer-tagline" data-i18n="heroMotto">วิชาการเด่น เน้นคุณธรรม ก้าวล้ำเทคโนโลยี</p>
+      </div>
+      <div class="footer-col">
+        <div class="footer-col-title" data-i18n="footerMenu">เมนูหลัก</div>
+        <div class="footer-links-col">
+          <a href="#home" data-nav="home" data-i18n="navHome">หน้าแรก</a>
+          <a href="#about" data-nav="about" data-i18n="navAbout">เกี่ยวกับโรงเรียน</a>
+          <a href="#news" data-nav="news" data-i18n="navNews">ข่าวและแกลเลอรี</a>
+          <a href="#staff" data-nav="staff" data-i18n="navStaff">บุคลากร</a>
+          <a href="#portal" data-nav="portal" data-i18n="navPortal">ระบบบริการ</a>
+        </div>
+      </div>
+      <div class="footer-col">
+        <div class="footer-col-title" data-i18n="footerSupport">ช่วยเหลือ & นโยบาย</div>
+        <div class="footer-links-col">
+          <a href="#help" data-modal-info="helpdesk" data-i18n="footerHelp">แจ้งปัญหาการใช้งาน</a>
+          <a href="#privacy" data-modal-info="privacy" data-i18n="footerPrivacy">นโยบายความเป็นส่วนตัว</a>
+          <a href="#contact" data-nav="contact" data-i18n="footerContact">ติดต่อโรงเรียน</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="container footer-bottom-inner">
+        <p data-i18n="footerCopy">© 2569 โรงเรียนวัฒนศึกษา — งานเทคโนโลยีสารสนเทศเพื่อการศึกษา</p>
+        <p>Powered by Cloudflare Pages &amp; school-db</p>
       </div>
     </div>
   </footer>
 
-  <!-- Login Modal (Unified Style with School / HR / Timetable Systems) -->
+  <!-- Login Modal (Unified Style) -->
   <div id="loginModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
     <div class="modal-card login-card-unified">
       <button type="button" class="icon-btn-sm modal-close login-close-btn" data-close-modal="loginModal" aria-label="Close">✕</button>
@@ -324,16 +537,16 @@
     </div>
   </div>
 
-  <!-- Detail / Preview Modal -->
+  <!-- Detail / News Modal -->
   <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
-    <div class="modal-card">
+    <div class="modal-card modal-detail">
       <div class="modal-header">
         <div class="detail-badge-wrap">
           <span id="detailModalBadge" class="badge">Info</span>
         </div>
         <button type="button" class="icon-btn-sm modal-close" data-close-modal="detailModal" aria-label="Close">✕</button>
       </div>
-      <div class="modal-body">
+      <div class="modal-body detail-scroll-body">
         <h3 id="detailModalTitle" class="detail-title">Title</h3>
         <p id="detailModalMeta" class="detail-meta"></p>
         <div id="detailModalBody" class="detail-content"></div>
@@ -342,13 +555,24 @@
     </div>
   </div>
 
-  <!-- Admin Console Modal -->
+  <!-- Photo Lightbox Modal -->
+  <div id="lightboxModal" class="modal-backdrop lightbox-backdrop hidden" role="dialog" aria-modal="true" aria-label="Photo viewer">
+    <button type="button" class="lightbox-close" data-close-modal="lightboxModal" aria-label="Close">✕</button>
+    <button type="button" class="lightbox-nav prev" id="lightboxPrev" aria-label="Previous photo">‹</button>
+    <div class="lightbox-stage">
+      <img id="lightboxImg" src="" alt="Gallery Photo" />
+      <p id="lightboxCaption" class="lightbox-caption"></p>
+    </div>
+    <button type="button" class="lightbox-nav next" id="lightboxNext" aria-label="Next photo">›</button>
+  </div>
+
+  <!-- Admin Console Modal (6 Tabs CMS) -->
   <div id="adminModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
     <div class="modal-card modal-wide">
       <div class="modal-header">
         <div>
-          <h3 id="adminModalTitle" data-i18n="adminConsoleTitle">จัดการระบบพอร์ทัล (Admin Console)</h3>
-          <p class="panel-desc" data-i18n="adminConsoleSub">แก้ไขลิงก์ระบบ ประกาศ และปฏิทินลงฐานข้อมูล school-db</p>
+          <h3 id="adminModalTitle" data-i18n="adminConsoleTitle">จัดการเว็บไซต์และพอร์ทัล (Admin Console)</h3>
+          <p class="panel-desc" data-i18n="adminConsoleSub">เพิ่มรูปภาพ ข่าวสาร สไลด์หน้าแรก ลิงก์ระบบ และข้อมูลโรงเรียนลง school-db</p>
         </div>
         <button type="button" class="icon-btn-sm modal-close" data-close-modal="adminModal" aria-label="Close">✕</button>
       </div>
@@ -357,10 +581,12 @@
           กำลังใช้รหัสผ่านเริ่มต้น (admin1234) — แนะนำให้ตั้งตัวแปร ADMIN_PASSCODE ใน Cloudflare Pages Settings
         </div>
         <div class="admin-tabs" role="tablist">
-          <button type="button" class="admin-tab active" data-admin-tab="services" data-i18n="adminTabServices">ระบบและลิงก์</button>
-          <button type="button" class="admin-tab" data-admin-tab="announcements" data-i18n="adminTabNews">ประกาศข่าวสาร</button>
+          <button type="button" class="admin-tab active" data-admin-tab="slides" data-i18n="adminTabSlides">สไลด์หน้าแรก</button>
+          <button type="button" class="admin-tab" data-admin-tab="announcements" data-i18n="adminTabNews">ข่าวและรูปปก</button>
+          <button type="button" class="admin-tab" data-admin-tab="gallery" data-i18n="adminTabGallery">คลังภาพกิจกรรม</button>
+          <button type="button" class="admin-tab" data-admin-tab="services" data-i18n="adminTabServices">ระบบและลิงก์</button>
           <button type="button" class="admin-tab" data-admin-tab="events" data-i18n="adminTabEvents">ปฏิทินกิจกรรม</button>
-          <button type="button" class="admin-tab" data-admin-tab="settings" data-i18n="adminTabSettings">ตั้งค่าเว็บไซต์</button>
+          <button type="button" class="admin-tab" data-admin-tab="settings" data-i18n="adminTabSettings">ข้อมูลโรงเรียน &amp; ธีม</button>
         </div>
         <div id="adminStatusMsg" class="form-status hidden"></div>
         <div id="adminTabContent"></div>
@@ -368,6 +594,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261213d"></script>
+  <script src="app.js?v=20261221a"></script>
 </body>
 </html>
