@@ -11,7 +11,8 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261221b" />
+  <link rel="stylesheet" href="styles.css?v=20261221c" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
   <!-- Top Announcement / Motto Strip -->
@@ -522,13 +523,15 @@
           <small class="field-hint" data-i18n="studentPassHint">
             💡 นักเรียน: เกิดวันที่ 7 มกราคม 2560 ให้ป้อนเลข 07012560
           </small>
-          <small id="adminPassHint" class="field-hint hidden" data-i18n="adminPassHint">
-            รหัสเริ่มต้นของ Admin คือ admin1234 (ตั้งค่าใหม่ได้ใน Cloudflare Environment Variable: ADMIN_PASSCODE)
-          </small>
         </div>
         <p id="loginError" class="form-error hidden"></p>
         <button type="submit" class="btn btn-primary btn-full login-submit-btn" data-i18n="signIn">เข้าสู่ระบบพอร์ทัล</button>
       </form>
+
+      <div class="auth-divider"><span data-i18n="orDivider">หรือเข้าสู่ระบบสำหรับครู/ผู้ดูแลด้วย Google</span></div>
+      <div id="googleSignInWrap" class="google-signin-wrap">
+        <div id="googleSignInBtn"></div>
+      </div>
 
       <div class="login-footer-credit">
         <p>Copyright © 2026. พัฒนาและออกแบบระบบโดย</p>
@@ -594,6 +597,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261221b"></script>
+  <script src="app.js?v=20261221c"></script>
 </body>
 </html>

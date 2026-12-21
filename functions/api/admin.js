@@ -14,6 +14,52 @@ function convertDriveUrl(url, size = "w1200") {
   return str;
 }
 
+async function ensurePortalSchema(db) {
+  const ddl = [
+    `CREATE TABLE IF NOT EXISTS portal_services (
+      id TEXT PRIMARY KEY, icon TEXT NOT NULL, category TEXT NOT NULL, roles TEXT NOT NULL,
+      th_title TEXT NOT NULL, en_title TEXT NOT NULL, th_desc TEXT NOT NULL, en_desc TEXT NOT NULL,
+      url TEXT NOT NULL, color TEXT NOT NULL DEFAULT '#eab308', sort_order INTEGER NOT NULL DEFAULT 0, is_active INTEGER NOT NULL DEFAULT 1
+    )`,
+    `CREATE TABLE IF NOT EXISTS portal_announcements (
+      id TEXT PRIMARY KEY, cat TEXT NOT NULL, th_date TEXT NOT NULL, en_date TEXT NOT NULL,
+      th_title TEXT NOT NULL, en_title TEXT NOT NULL, th_summary TEXT NOT NULL, en_summary TEXT NOT NULL,
+      th_body TEXT NOT NULL, en_body TEXT NOT NULL, cover_image TEXT NOT NULL DEFAULT '',
+      gallery_json TEXT NOT NULL DEFAULT '[]', created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`,
+    `CREATE TABLE IF NOT EXISTS portal_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, event_date TEXT NOT NULL, event_time TEXT NOT NULL,
+      th_title TEXT NOT NULL, en_title TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS portal_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
+    `CREATE TABLE IF NOT EXISTS portal_slides (
+      id TEXT PRIMARY KEY, image_url TEXT NOT NULL, th_title TEXT NOT NULL, en_title TEXT NOT NULL,
+      th_subtitle TEXT NOT NULL, en_subtitle TEXT NOT NULL, cta_label_th TEXT NOT NULL DEFAULT 'เข้าสู่ระบบบริการ',
+      cta_label_en TEXT NOT NULL DEFAULT 'Online Services', cta_target TEXT NOT NULL DEFAULT 'portal',
+      sort_order INTEGER NOT NULL DEFAULT 0, is_active INTEGER NOT NULL DEFAULT 1
+    )`,
+    `CREATE TABLE IF NOT EXISTS portal_gallery (
+      id TEXT PRIMARY KEY, album TEXT NOT NULL, image_url TEXT NOT NULL, th_caption TEXT NOT NULL,
+      en_caption TEXT NOT NULL, event_date TEXT NOT NULL DEFAULT '', sort_order INTEGER NOT NULL DEFAULT 0
+    )`,
+  ];
+  for (const sql of ddl) {
+    await db.prepare(sql).run();
+  }
+  const alters = [
+    "ALTER TABLE portal_services ADD COLUMN color TEXT NOT NULL DEFAULT '#eab308'",
+    "ALTER TABLE portal_announcements ADD COLUMN cover_image TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE portal_announcements ADD COLUMN gallery_json TEXT NOT NULL DEFAULT '[]'",
+  ];
+  for (const sql of alters) {
+    try {
+      await db.prepare(sql).run();
+    } catch {
+      // Column already exists
+    }
+  }
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
@@ -37,6 +83,7 @@ export async function onRequestPost(context) {
   const data = body?.data || {};
 
   try {
+    await ensurePortalSchema(env.DB);
     if (action === "upsert_service") {
       const id = String(data.id || "").trim() || `svc-${Date.now()}`;
       const icon = String(data.icon || "book");

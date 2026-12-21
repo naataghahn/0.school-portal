@@ -1,6 +1,6 @@
 // Cloudflare Pages Function: POST /api/auth
-// Aligned with 1.school-system, 2.hr-system, and 3.timetable-system on school-db (Teachers & Students).
-import { getAdminPasscode, signAdminToken } from "../../lib/auth.js";
+// Aligned with 1.school-system checkLogin on school-db (Teachers & Students)
+import { getAdminPasscode, isAdminRole, signAdminToken } from "../../lib/auth.js";
 
 function convertDriveUrl(url) {
   if (!url) return "";
@@ -23,9 +23,9 @@ async function digestHex(algo, text) {
 }
 
 async function matchPassword(stored, input) {
-  if (stored === null || stored === undefined || stored === "") return true;
-  const s = String(stored).trim();
-  const inp = String(input || "").trim();
+  const s = String(stored ?? "").trim();
+  const inp = String(input ?? "").trim();
+  if (!s) return false;
   if (s === inp) return true;
   if (/^[0-9a-f]{40}$/i.test(s)) {
     const sha1 = await digestHex("SHA-1", inp);
@@ -38,15 +38,16 @@ async function matchPassword(stored, input) {
   return false;
 }
 
-function normalizeRole(rawRole, defaultRole) {
-  const r = String(rawRole || "").trim().toLowerCase();
-  if (r.includes("admin") || r === "ผู้ดูแลระบบ" || r.includes("ผู้อำนวยการ") || r.includes("director")) {
-    return "admin";
+function isStudentActive(s) {
+  const status = String(s.Status || "กำลังศึกษา").trim();
+  if (status && status !== "กำลังศึกษา" && status !== "ปกติ" && status !== "Active") {
+    return false;
   }
-  if (r.includes("teacher") || r.includes("staff") || r === "ครู") return "teacher";
-  if (r.includes("parent") || r === "ผู้ปกครอง") return "parent";
-  if (r.includes("student") || r === "นักเรียน") return "student";
-  return defaultRole;
+  if (s.Resign_Date && String(s.Resign_Date).trim()) {
+    const resignMs = Date.parse(String(s.Resign_Date).trim());
+    if (!Number.isNaN(resignMs) && Date.now() >= resignMs) return false;
+  }
+  return true;
 }
 
 export async function onRequestPost(context) {
@@ -54,83 +55,81 @@ export async function onRequestPost(context) {
 
   try {
     const body = await request.json();
-    const identifier = String(body?.identifier || body?.username || "").trim();
-    const password = String(body?.password || "").trim();
+    const inputUser = String(body?.identifier || body?.username || "").trim();
+    const inputPass = String(body?.password || "").trim();
 
-    if (!identifier || !password) {
+    if (!inputUser || !inputPass) {
       return Response.json({ ok: false, error: "กรุณากรอกรหัสประจำตัว / ชื่อผู้ใช้ และรหัสผ่าน" }, { status: 400 });
     }
 
-    const lower = identifier.toLowerCase();
+    const lower = inputUser.toLowerCase();
     const adminPass = getAdminPasscode(env);
-    const adminEmail = String(env?.ADMIN_EMAIL || "").trim().toLowerCase();
 
     if (env.DB) {
-      // 1. Check Teachers (TeacherID or Username)
+      // 1. Check Teachers (matching 1.school-system: TeacherID or Username)
       try {
-        const t = await env.DB.prepare(
-          "SELECT * FROM Teachers WHERE LOWER(TeacherID) = ? OR LOWER(Username) = ? LIMIT 1"
-        )
-          .bind(lower, lower)
-          .first();
+        const { results: teachers } = await env.DB.prepare("SELECT * FROM Teachers").all();
+        for (const t of teachers || []) {
+          const rowID = String(t.TeacherID || "").trim();
+          const rowEmail = String(t.Username || "").trim().toLowerCase();
+          if (!rowID && !rowEmail) continue;
 
-        if (t) {
-          const valid = (await matchPassword(t.Password, password)) || password === adminPass;
-          if (!valid) {
-            return Response.json({ ok: false, error: "รหัสผ่านไม่ถูกต้อง" }, { status: 401 });
-          }
+          if (inputUser === rowID || lower === rowID.toLowerCase() || lower === rowEmail) {
+            const valid = await matchPassword(t.Password, inputPass);
+            if (!valid) {
+              return Response.json({ ok: false, error: "รหัสประจำตัว หรือ รหัสผ่าน ไม่ถูกต้อง" }, { status: 401 });
+            }
 
-          const role = normalizeRole(t.Role, "teacher");
-          const subParts = [];
-          if (t.Role) subParts.push(String(t.Role));
-          if (t.Assigned_Class && t.Assigned_Class !== "-") subParts.push(`ที่ปรึกษา ${t.Assigned_Class}`);
-          if (t.TeacherID) subParts.push(String(t.TeacherID));
-          const sub = subParts.join(" • ") || "Teacher";
+            const adminFlag = isAdminRole(t.Role);
+            const role = adminFlag ? "admin" : "teacher";
+            const subParts = [];
+            if (t.Role) subParts.push(String(t.Role));
+            if (t.Assigned_Class && t.Assigned_Class !== "-") subParts.push(`ที่ปรึกษา ${t.Assigned_Class}`);
+            if (rowID) subParts.push(rowID);
+            const sub = subParts.join(" • ") || "Teacher";
 
-          const token = role === "admin" ? await signAdminToken(env) : undefined;
-          return Response.json({
-            ok: true,
-            role,
-            token,
-            usingDefaultPasscode: role === "admin" && !(env && env.ADMIN_PASSCODE),
-            user: {
-              id: t.TeacherID,
+            const token = adminFlag ? await signAdminToken(env, { teacherId: rowID, role: t.Role }) : undefined;
+            return Response.json({
+              ok: true,
               role,
-              thName: t.Name || identifier,
-              enName: t.Name || identifier,
-              thSub: sub,
-              enSub: sub,
-              pic: convertDriveUrl(t.Pic || ""),
-            },
-          });
+              token,
+              user: {
+                id: rowID,
+                role,
+                dbRole: t.Role || "Teacher",
+                thName: t.Name || rowID,
+                enName: t.Name || rowID,
+                thSub: sub,
+                enSub: sub,
+                pic: convertDriveUrl(t.Pic || ""),
+              },
+            });
+          }
         }
       } catch {
         // Ignore if Teachers table doesn't exist
       }
 
-      // 2. Check Students (Student_ID)
+      // 2. Check Students (matching 1.school-system: Student_ID + Password + Status)
       try {
-        const s = await env.DB.prepare(
-          "SELECT * FROM Students WHERE LOWER(Student_ID) = ? LIMIT 1"
-        )
-          .bind(lower)
+        const s = await env.DB.prepare("SELECT * FROM Students WHERE Student_ID = ? OR LOWER(Student_ID) = ? LIMIT 1")
+          .bind(inputUser, lower)
           .first();
 
         if (s) {
-          const valid = await matchPassword(s.Password, password);
+          const valid = await matchPassword(s.Password, inputPass);
           if (!valid) {
-            return Response.json({ ok: false, error: "รหัสผ่านไม่ถูกต้อง" }, { status: 401 });
+            return Response.json({ ok: false, error: "รหัสประจำตัว หรือ รหัสผ่าน ไม่ถูกต้อง" }, { status: 401 });
           }
 
-          const status = String(s.Status || "กำลังศึกษา").trim();
-          if (status && status !== "กำลังศึกษา" && status !== "ปกติ" && status !== "Active") {
+          if (!isStudentActive(s)) {
             return Response.json(
-              { ok: false, error: `บัญชีนักเรียนนี้พ้นสภาพการศึกษาแล้ว (${status})` },
+              { ok: false, error: `บัญชีนักเรียนนี้พ้นสภาพการศึกษาแล้ว (${s.Status || "ลาออก"})` },
               { status: 403 }
             );
           }
 
-          const fullName = `${s.Prefix || ""}${s.First_Name || ""} ${s.Last_Name || ""}`.trim() || identifier;
+          const fullName = `${s.Prefix || ""}${s.First_Name || ""} ${s.Last_Name || ""}`.trim() || inputUser;
           const classStr = [s.Grade, s.Room].filter(Boolean).join("/");
           const sub = [classStr, s.Student_ID].filter(Boolean).join(" • ") || "Student";
 
@@ -140,6 +139,7 @@ export async function onRequestPost(context) {
             user: {
               id: s.Student_ID,
               role: "student",
+              dbRole: "Student",
               thName: fullName,
               enName: fullName,
               thSub: sub,
@@ -153,19 +153,18 @@ export async function onRequestPost(context) {
       }
     }
 
-    // 3. Fallback Admin Passcode login
-    const isAdminTarget = lower === "admin" || (adminEmail && lower === adminEmail);
-    if (password === adminPass && (isAdminTarget || (!adminEmail && identifier.includes("@")))) {
-      const token = await signAdminToken(env);
+    // 3. Emergency fallback ONLY when ADMIN_PASSCODE env var is explicitly configured
+    if (adminPass && lower === "admin" && inputPass === adminPass) {
+      const token = await signAdminToken(env, { teacherId: "", role: "Admin" });
       return Response.json({
         ok: true,
         role: "admin",
         token,
-        usingDefaultPasscode: !(env && env.ADMIN_PASSCODE),
         user: {
           role: "admin",
-          thName: identifier === "admin" ? "ผู้ดูแลระบบพอร์ทัล" : identifier,
-          enName: identifier === "admin" ? "Portal Administrator" : identifier,
+          dbRole: "Admin",
+          thName: "ผู้ดูแลระบบพอร์ทัล",
+          enName: "Portal Administrator",
           thSub: "สิทธิ์จัดการข้อมูล school-db",
           enSub: "school-db Administrator",
           pic: "",
@@ -173,11 +172,8 @@ export async function onRequestPost(context) {
       });
     }
 
-    return Response.json(
-      { ok: false, error: "ชื่อผู้ใช้งาน รหัสประจำตัว หรือรหัสผ่านไม่ถูกต้อง" },
-      { status: 401 }
-    );
+    return Response.json({ ok: false, error: "รหัสประจำตัว หรือ รหัสผ่าน ไม่ถูกต้อง" }, { status: 401 });
   } catch (err) {
-    return Response.json({ ok: false, error: err.message || "Invalid request" }, { status: 400 });
+    return Response.json({ ok: false, error: err.message || "เกิดข้อผิดพลาดระบบล็อกอิน" }, { status: 400 });
   }
 }

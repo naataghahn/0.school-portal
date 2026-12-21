@@ -2304,3 +2304,28 @@ textarea {
     margin-top: 16px;
   }
 }
+
+/* Google Sign-In Divider & Container */
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 12px;
+  color: var(--text-soft);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.google-signin-wrap {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}

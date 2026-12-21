@@ -84,6 +84,7 @@
       loginUserLabel: "บัญชีผู้ใช้งาน",
       loginPassLabel: "รหัสผ่าน",
       studentPassHint: "💡 นักเรียน: เกิดวันที่ 7 มกราคม 2560 ให้ป้อนเลข 07012560",
+      orDivider: "หรือเข้าสู่ระบบสำหรับครู/ผู้ดูแลด้วย Google",
       adminPassHint: "รหัสเริ่มต้นของ Admin คือ admin1234 (ตั้งค่าใหม่ได้ใน Cloudflare Environment Variable: ADMIN_PASSCODE)",
       close: "ปิด",
       launchDemoNotice: "คลิกปุ่มด้านล่างเพื่อเปิดระบบในแท็บใหม่",
@@ -184,6 +185,7 @@
       loginUserLabel: "Account / ID",
       loginPassLabel: "Password",
       studentPassHint: "💡 Students: Birth date DDMMYYYY (BE), e.g. 07012560",
+      orDivider: "Or sign in for Staff/Admin with Google",
       adminPassHint: "Default Admin passcode is admin1234 (configure ADMIN_PASSCODE in Cloudflare Environment Variables)",
       close: "Close",
       launchDemoNotice: "Click below to open this system in a new tab",
@@ -1337,18 +1339,20 @@
   }
 
   // ==================== ADMIN CMS ====================
+  const GOOGLE_CLIENT_ID = "369001727441-qtqh8v5mm0964b3niuaphh6pgtn5kdae.apps.googleusercontent.com";
+
   function showAdminStatus(msg, isError = false) {
     const el = $("#adminStatusMsg");
     if (!el) return;
     el.textContent = msg;
     el.className = isError ? "form-error" : "form-status";
     el.classList.remove("hidden");
-    setTimeout(() => el.classList.add("hidden"), 3500);
+    setTimeout(() => el.classList.add("hidden"), isError ? 8000 : 3500);
   }
 
   async function callAdminApi(action, data) {
     if (!state.adminToken) {
-      showAdminStatus("Admin session expired. Please sign in again.", true);
+      showAdminStatus("กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่ด้วยบัญชี Admin เพื่อรับสิทธิ์แก้ไขข้อมูล", true);
       return null;
     }
     try {
@@ -2086,9 +2090,18 @@
     $("#newsFilters")?.addEventListener("click", (e) => handleNewsFilterClick(e, "#newsFilters"));
     $("#newsPageFilters")?.addEventListener("click", (e) => handleNewsFilterClick(e, "#newsPageFilters"));
 
-    $("#headerAuthBtn")?.addEventListener("click", () => openModal("loginModal"));
-    $("#openLoginCardBtn")?.addEventListener("click", () => openModal("loginModal"));
-    $("#switchRoleBtn")?.addEventListener("click", () => openModal("loginModal"));
+    $("#headerAuthBtn")?.addEventListener("click", () => {
+      initGoogleSignIn();
+      openModal("loginModal");
+    });
+    $("#openLoginCardBtn")?.addEventListener("click", () => {
+      initGoogleSignIn();
+      openModal("loginModal");
+    });
+    $("#switchRoleBtn")?.addEventListener("click", () => {
+      initGoogleSignIn();
+      openModal("loginModal");
+    });
     $("#logoutBtn")?.addEventListener("click", signOut);
 
     $("#openAdminBtn")?.addEventListener("click", () => {
@@ -2212,6 +2225,74 @@
     }
   }
 
+  let googleGisInitialized = false;
+
+  async function handleGoogleCredentialResponse(response) {
+    const errEl = $("#loginError");
+    if (errEl) errEl.classList.add("hidden");
+    if (!response || !response.credential) return;
+
+    try {
+      const res = await fetch("/api/auth/google", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ credential: response.credential }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        if (errEl) {
+          errEl.textContent = data.error || "ไม่สามารถเข้าสู่ระบบด้วย Google ได้";
+          errEl.classList.remove("hidden");
+        }
+        return;
+      }
+
+      const detectedRole = data.role || "teacher";
+      if (detectedRole === "admin" && data.token) {
+        state.adminToken = data.token;
+        localStorage.setItem("portal_admin_token", data.token);
+      } else {
+        state.adminToken = "";
+        localStorage.removeItem("portal_admin_token");
+      }
+
+      const displayName = (state.lang === "th" ? data.user?.thName : data.user?.enName) || "Teacher";
+      signInDemo(detectedRole, displayName, data.user || null);
+      closeModal("loginModal");
+
+      if (detectedRole === "admin") {
+        renderAdminConsole();
+        openModal("adminModal");
+      }
+    } catch {
+      if (errEl) {
+        errEl.textContent = "ไม่สามารถเชื่อมต่อ /api/auth/google ได้";
+        errEl.classList.remove("hidden");
+      }
+    }
+  }
+
+  function initGoogleSignIn() {
+    const btnWrap = $("#googleSignInBtn");
+    if (!btnWrap || !window.google?.accounts?.id) return;
+    if (!googleGisInitialized) {
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleGoogleCredentialResponse,
+      });
+      googleGisInitialized = true;
+    }
+    btnWrap.innerHTML = "";
+    window.google.accounts.id.renderButton(btnWrap, {
+      theme: "outline",
+      size: "large",
+      width: 340,
+      text: "signin_with",
+      shape: "pill",
+      locale: state.lang === "th" ? "th" : "en",
+    });
+  }
+
   // Init
   applySiteSettings();
   applyTheme();
@@ -2220,4 +2301,5 @@
   applyLanguage();
   startSlideAutoPlay();
   hydrateFromD1();
+  window.addEventListener("load", initGoogleSignIn);
 })();
