@@ -691,7 +691,7 @@
               </div>
             </div>
             <div class="form-group"><label>Google Maps Embed URL &amp; Social (Facebook / LINE / YouTube)</label>
-              <input type="url" name="mapEmbedUrl" value="${esc(s.mapEmbedUrl)}" placeholder="https://www.google.com/maps/embed?..." style="margin-bottom:6px" />
+              <input type="text" name="mapEmbedUrl" value="${esc(s.mapEmbedUrl)}" placeholder="วางโค้ด <iframe> หรือลิงก์ https://www.google.com/maps/embed?..." style="margin-bottom:6px" />
               <div class="admin-grid-2">
                 <input type="url" name="facebookUrl" value="${esc(s.facebookUrl)}" placeholder="Facebook URL" />
                 <input type="url" name="lineUrl" value="${esc(s.lineUrl)}" placeholder="LINE URL" />
