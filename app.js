@@ -594,6 +594,7 @@
       }
     });
     $("#mobileNavDrawer")?.classList.add("hidden");
+    $("#accountDropdown")?.classList.add("hidden");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -1074,6 +1075,7 @@
       $("#headerAdminBtn")?.classList.add("hidden");
       $("#navAdminConfig")?.classList.add("hidden");
       $("#mobileNavAdminConfig")?.classList.add("hidden");
+    $("#accountDropdown")?.classList.add("hidden");
       headerBtn.querySelector("span").textContent = t("signIn");
       return;
     }
@@ -1112,6 +1114,9 @@
     $("#headerAdminBtn")?.classList.toggle("hidden", !isAdmin);
     $("#navAdminConfig")?.classList.toggle("hidden", !isAdmin);
     $("#mobileNavAdminConfig")?.classList.toggle("hidden", !isAdmin);
+    $("#dropdownAdminLink")?.classList.toggle("hidden", !isAdmin);
+    if ($("#dropdownUserName")) $("#dropdownUserName").textContent = state.lang === "th" ? state.user.thName : state.user.enName;
+    if ($("#dropdownUserSub")) $("#dropdownUserSub").textContent = state.lang === "th" ? state.user.thSub : state.user.enSub;
     $("#userName").textContent = state.lang === "th" ? state.user.thName : state.user.enName;
     $("#userSub").textContent = state.lang === "th" ? state.user.thSub : state.user.enSub;
 
@@ -1342,6 +1347,7 @@
     $("#headerAdminBtn")?.classList.add("hidden");
     $("#navAdminConfig")?.classList.add("hidden");
     $("#mobileNavAdminConfig")?.classList.add("hidden");
+    $("#accountDropdown")?.classList.add("hidden");
     $$(".role-tab").forEach((b) => b.classList.toggle("active", b.dataset.role === "all"));
     renderAll();
   }
@@ -2098,9 +2104,28 @@
     $("#newsFilters")?.addEventListener("click", (e) => handleNewsFilterClick(e, "#newsFilters"));
     $("#newsPageFilters")?.addEventListener("click", (e) => handleNewsFilterClick(e, "#newsPageFilters"));
 
-    $("#headerAuthBtn")?.addEventListener("click", () => {
+    $("#headerAuthBtn")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!state.user) {
+        initGoogleSignIn();
+        openModal("loginModal");
+      } else {
+        $("#accountDropdown")?.classList.toggle("hidden");
+      }
+    });
+    $("#dropdownSwitchBtn")?.addEventListener("click", () => {
+      $("#accountDropdown")?.classList.add("hidden");
       initGoogleSignIn();
       openModal("loginModal");
+    });
+    $("#dropdownLogoutBtn")?.addEventListener("click", () => {
+      $("#accountDropdown")?.classList.add("hidden");
+      signOut();
+    });
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".auth-menu-wrap")) {
+        $("#accountDropdown")?.classList.add("hidden");
+      }
     });
     $("#openLoginCardBtn")?.addEventListener("click", () => {
       initGoogleSignIn();

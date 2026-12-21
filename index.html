@@ -11,7 +11,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261221d" />
+  <link rel="stylesheet" href="styles.css?v=20261221e" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -83,14 +83,35 @@
           ⚙️ หลังบ้าน
         </a>
 
-        <button type="button" id="headerAuthBtn" class="btn btn-primary btn-sm">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
-            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
-            <polyline points="10 17 15 12 10 7" />
-            <line x1="15" y1="12" x2="3" y2="12" />
-          </svg>
-          <span data-i18n="signIn">เข้าสู่ระบบ</span>
-        </button>
+        <div class="auth-menu-wrap">
+          <button type="button" id="headerAuthBtn" class="btn btn-primary btn-sm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+              <polyline points="10 17 15 12 10 7" />
+              <line x1="15" y1="12" x2="3" y2="12" />
+            </svg>
+            <span data-i18n="signIn">เข้าสู่ระบบ</span>
+          </button>
+
+          <div id="accountDropdown" class="account-dropdown hidden" role="menu">
+            <div class="account-dropdown-head">
+              <div class="account-dropdown-name" id="dropdownUserName">-</div>
+              <div class="account-dropdown-sub" id="dropdownUserSub">-</div>
+            </div>
+            <a href="admin.html" id="dropdownAdminLink" class="account-dropdown-item hidden" data-i18n="navConfig">
+              ⚙️ จัดการหลังบ้าน
+            </a>
+            <a href="#portal" class="account-dropdown-item" data-nav="portal" data-i18n="navPortal">
+              🧭 ระบบบริการ
+            </a>
+            <button type="button" id="dropdownSwitchBtn" class="account-dropdown-item" data-i18n="switchAccount">
+              🔄 สลับบัญชี
+            </button>
+            <button type="button" id="dropdownLogoutBtn" class="account-dropdown-item danger" data-i18n="signOut">
+              🚪 ออกจากระบบ
+            </button>
+          </div>
+        </div>
 
         <button type="button" id="mobileMenuBtn" class="icon-btn mobile-only" aria-label="Menu">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -599,6 +620,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261221d"></script>
+  <script src="app.js?v=20261221e"></script>
 </body>
 </html>
