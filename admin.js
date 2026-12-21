@@ -645,14 +645,14 @@
         <div class="admin-split-wide">
           <div>
             <div class="form-group"><label>ชื่อโรงเรียน (ไทย / EN)</label>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <div class="admin-grid-2">
                 <input type="text" name="schoolNameTh" required value="${esc(s.schoolNameTh)}" />
                 <input type="text" name="schoolNameEn" required value="${esc(s.schoolNameEn)}" />
               </div>
             </div>
             <div class="form-group"><label>คำขวัญโรงเรียน (แถบบนสุด)</label><input type="text" name="heroMottoTh" value="${esc(s.heroMottoTh)}" /></div>
             <div class="form-group"><label>คำโปรย &amp; ภาคเรียน</label>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <div class="admin-grid-2">
                 <input type="text" name="taglineTh" value="${esc(s.taglineTh)}" />
                 <input type="text" name="semesterTh" value="${esc(s.semesterTh)}" />
               </div>
@@ -664,7 +664,7 @@
               </div>
             </div>
             <div class="form-group"><label>ตัวเลขเด่นหน้าแรก (นักเรียน / ครู / รางวัล / ปีก่อตั้ง)</label>
-              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+              <div class="admin-grid-4">
                 <input type="text" name="statStudents" value="${esc(s.statStudents)}" />
                 <input type="text" name="statTeachers" value="${esc(s.statTeachers)}" />
                 <input type="text" name="statAwards" value="${esc(s.statAwards)}" />
@@ -684,14 +684,14 @@
             <div class="form-group"><label>พันธกิจ (Mission)</label><textarea name="missionTh" rows="3">${esc(s.missionTh)}</textarea></div>
             <div class="form-group"><label>ติดต่อ (ที่อยู่ / โทร / อีเมล)</label>
               <input type="text" name="contactAddressTh" value="${esc(s.contactAddressTh)}" style="margin-bottom:6px" />
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <div class="admin-grid-2">
                 <input type="text" name="contactPhone" value="${esc(s.contactPhone)}" />
                 <input type="email" name="contactEmail" value="${esc(s.contactEmail)}" />
               </div>
             </div>
             <div class="form-group"><label>Google Maps Embed URL &amp; Social</label>
               <input type="url" name="mapEmbedUrl" value="${esc(s.mapEmbedUrl)}" placeholder="https://www.google.com/maps/embed?..." style="margin-bottom:6px" />
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <div class="admin-grid-2">
                 <input type="url" name="facebookUrl" value="${esc(s.facebookUrl)}" placeholder="Facebook URL" />
                 <input type="url" name="lineUrl" value="${esc(s.lineUrl)}" placeholder="LINE URL" />
               </div>

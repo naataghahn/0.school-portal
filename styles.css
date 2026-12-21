@@ -2686,3 +2686,137 @@ textarea {
 .account-dropdown-item.danger:hover {
   background: var(--danger-soft);
 }
+
+/* ==================== ADMIN THEME MATCHING 1.school-system & GRID OVERFLOW FIX ==================== */
+body.admin-page-body {
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --surface-alt: #f8fafc;
+  --border: #e2e8f0;
+  --primary: #0062ff;
+  --primary-hover: #0050d4;
+  --primary-soft: #eff6ff;
+  --accent: #0062ff;
+}
+
+body.admin-page-body .btn-primary {
+  background: #0062ff;
+  color: #ffffff;
+}
+
+body.admin-page-body .btn-primary:hover {
+  background: #0050d4;
+}
+
+body.admin-page-body .admin-login-gate {
+  background: #f1f5f9;
+}
+
+body.admin-page-body .admin-sidebar {
+  background: linear-gradient(180deg, #0062ff 0%, #1d4ed8 100%);
+  border-right: none;
+  color: #ffffff;
+}
+
+body.admin-page-body .admin-sidebar-brand {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+body.admin-page-body .admin-sidebar-sub {
+  color: #dbeafe;
+}
+
+body.admin-page-body .admin-sidebar-user {
+  background: rgba(29, 78, 216, 0.45);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+body.admin-page-body .admin-user-name {
+  color: #fde047;
+}
+
+body.admin-page-body .user-role-badge {
+  background: #1e3a8a;
+  color: #ffffff;
+}
+
+body.admin-page-body .admin-nav-group {
+  color: #bfdbfe;
+}
+
+body.admin-page-body .admin-side-btn {
+  color: #eff6ff;
+}
+
+body.admin-page-body .admin-side-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+body.admin-page-body .admin-side-btn.active {
+  background: #ffffff;
+  color: #0062ff;
+}
+
+body.admin-page-body .admin-sidebar-footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+body.admin-page-body .admin-sidebar-footer .btn-ghost {
+  color: #fecaca;
+}
+
+body.admin-page-body .admin-sidebar-footer .btn-ghost:hover {
+  background: rgba(239, 68, 68, 0.2);
+  color: #ffffff;
+}
+
+body.admin-page-body .admin-top-tab.active {
+  background: #0062ff;
+  border-color: #0062ff;
+  color: #ffffff;
+}
+
+body.admin-page-body .admin-stat-card {
+  border-top-color: #0062ff;
+}
+
+/* Prevent input boxes from overlapping inside CSS Grids */
+.admin-split-wide > *,
+.admin-split > *,
+.form-group {
+  min-width: 0;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  min-width: 0;
+}
+
+.color-row input[type="color"] {
+  width: 46px;
+  flex-shrink: 0;
+}
+
+.admin-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.admin-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .admin-grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .admin-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
