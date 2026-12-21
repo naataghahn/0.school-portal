@@ -259,7 +259,7 @@
     contactPhone: "02-123-4567",
     contactAddressTh: "โรงเรียนวัฒนศึกษา",
     contactAddressEn: "Watthanashuksa School",
-    mapEmbedUrl: "https://maps.google.com/maps?q=19.5468332,99.7414325&z=17&output=embed",
+    mapEmbedUrl: "https://maps.google.com/maps?q=%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B8%A7%E0%B8%B1%E0%B8%92%E0%B8%99%E0%B8%A8%E0%B8%B6%E0%B8%81%E0%B8%A9%E0%B8%B2&ll=19.5468332,99.7414325&z=17&output=embed",
     facebookUrl: "https://facebook.com",
     lineUrl: "https://line.me",
     youtubeUrl: "https://youtube.com",
