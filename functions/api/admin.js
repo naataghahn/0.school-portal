@@ -340,9 +340,22 @@ export async function onRequestPost(context) {
           } else if (k === "mapEmbedUrl" && val) {
             const iframeMatch = val.match(/src=["']([^"']+)["']/i);
             if (iframeMatch && iframeMatch[1]) val = iframeMatch[1];
+            if (val.includes("maps.app.goo.gl") || val.includes("goo.gl/maps")) {
+              try {
+                const resolved = await fetch(val, { method: "GET", redirect: "follow" });
+                if (resolved && resolved.url) val = resolved.url;
+              } catch {
+                // ignore redirect failure
+              }
+            }
             if (!val.includes("/maps/embed") && !val.includes("output=embed")) {
               const pinMatch = val.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || val.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
-              if (pinMatch) val = `https://maps.google.com/maps?q=${pinMatch[1]},${pinMatch[2]}&z=17&output=embed`;
+              const placeMatch = val.match(/\/maps\/place\/([^/@]+)/);
+              if (pinMatch && placeMatch) {
+                val = `https://maps.google.com/maps?q=${placeMatch[1]}&ll=${pinMatch[1]},${pinMatch[2]}&z=17&output=embed`;
+              } else if (pinMatch) {
+                val = `https://maps.google.com/maps?q=${pinMatch[1]},${pinMatch[2]}&z=17&output=embed`;
+              }
             }
           }
           stmts.push(
