@@ -11,7 +11,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261221c" />
+  <link rel="stylesheet" href="styles.css?v=20261221d" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -60,6 +60,7 @@
         <a href="#staff" class="nav-link" data-nav="staff" data-i18n="navStaff">บุคลากร</a>
         <a href="#portal" class="nav-link nav-link-portal" data-nav="portal" data-i18n="navPortal">ระบบบริการ</a>
         <a href="#contact" class="nav-link" data-nav="contact" data-i18n="navContact">ติดต่อเรา</a>
+        <a href="admin.html" id="navAdminConfig" class="nav-link nav-link-admin hidden" data-i18n="navConfig">⚙️ จัดการหลังบ้าน</a>
       </nav>
 
       <div class="topbar-actions">
@@ -78,9 +79,9 @@
           </svg>
         </button>
 
-        <button type="button" id="headerAdminBtn" class="btn btn-dark btn-sm hidden" data-i18n="adminShortBtn">
-          ⚙️ จัดการเว็บ
-        </button>
+        <a href="admin.html" id="headerAdminBtn" class="btn btn-dark btn-sm hidden" data-i18n="adminShortBtn">
+          ⚙️ หลังบ้าน
+        </a>
 
         <button type="button" id="headerAuthBtn" class="btn btn-primary btn-sm">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
@@ -109,6 +110,7 @@
       <a href="#staff" class="mobile-nav-link" data-nav="staff" data-i18n="navStaff">บุคลากร</a>
       <a href="#portal" class="mobile-nav-link" data-nav="portal" data-i18n="navPortal">ระบบบริการ</a>
       <a href="#contact" class="mobile-nav-link" data-nav="contact" data-i18n="navContact">ติดต่อเรา</a>
+      <a href="admin.html" id="mobileNavAdminConfig" class="mobile-nav-link hidden" data-i18n="navConfig">⚙️ จัดการหลังบ้าน</a>
     </div>
   </header>
 
@@ -597,6 +599,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261221c"></script>
+  <script src="app.js?v=20261221d"></script>
 </body>
 </html>

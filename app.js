@@ -14,6 +14,7 @@
       navStaff: "บุคลากร",
       navPortal: "ระบบบริการ",
       navContact: "ติดต่อเรา",
+      navConfig: "⚙️ จัดการหลังบ้าน",
       signIn: "เข้าสู่ระบบ",
       signOut: "ออกจากระบบ",
       switchAccount: "สลับบัญชี",
@@ -115,6 +116,7 @@
       navStaff: "Staff",
       navPortal: "Services Portal",
       navContact: "Contact",
+      navConfig: "⚙️ Admin CMS",
       signIn: "Sign In",
       signOut: "Sign Out",
       switchAccount: "Switch Account",
@@ -1070,6 +1072,8 @@
       loggedOut.classList.remove("hidden");
       loggedIn.classList.add("hidden");
       $("#headerAdminBtn")?.classList.add("hidden");
+      $("#navAdminConfig")?.classList.add("hidden");
+      $("#mobileNavAdminConfig")?.classList.add("hidden");
       headerBtn.querySelector("span").textContent = t("signIn");
       return;
     }
@@ -1106,6 +1110,8 @@
     const isAdmin = state.user.role === "admin";
     $("#openAdminBtn")?.classList.toggle("hidden", !isAdmin);
     $("#headerAdminBtn")?.classList.toggle("hidden", !isAdmin);
+    $("#navAdminConfig")?.classList.toggle("hidden", !isAdmin);
+    $("#mobileNavAdminConfig")?.classList.toggle("hidden", !isAdmin);
     $("#userName").textContent = state.lang === "th" ? state.user.thName : state.user.enName;
     $("#userSub").textContent = state.lang === "th" ? state.user.thSub : state.user.enSub;
 
@@ -1334,6 +1340,8 @@
     localStorage.removeItem("portal_admin_token");
     $("#openAdminBtn")?.classList.add("hidden");
     $("#headerAdminBtn")?.classList.add("hidden");
+    $("#navAdminConfig")?.classList.add("hidden");
+    $("#mobileNavAdminConfig")?.classList.add("hidden");
     $$(".role-tab").forEach((b) => b.classList.toggle("active", b.dataset.role === "all"));
     renderAll();
   }
@@ -2105,12 +2113,7 @@
     $("#logoutBtn")?.addEventListener("click", signOut);
 
     $("#openAdminBtn")?.addEventListener("click", () => {
-      renderAdminConsole();
-      openModal("adminModal");
-    });
-    $("#headerAdminBtn")?.addEventListener("click", () => {
-      renderAdminConsole();
-      openModal("adminModal");
+      window.location.href = "admin.html";
     });
 
     $$(".admin-tab").forEach((tab) =>
@@ -2151,11 +2154,6 @@
         const displayName = (state.lang === "th" ? data.user?.thName : data.user?.enName) || username;
         signInDemo(detectedRole, displayName, data.user || null);
         closeModal("loginModal");
-
-        if (detectedRole === "admin") {
-          renderAdminConsole();
-          openModal("adminModal");
-        }
       } catch {
         errEl.textContent = "Cannot reach /api/auth";
         errEl.classList.remove("hidden");
@@ -2259,11 +2257,6 @@
       const displayName = (state.lang === "th" ? data.user?.thName : data.user?.enName) || "Teacher";
       signInDemo(detectedRole, displayName, data.user || null);
       closeModal("loginModal");
-
-      if (detectedRole === "admin") {
-        renderAdminConsole();
-        openModal("adminModal");
-      }
     } catch {
       if (errEl) {
         errEl.textContent = "ไม่สามารถเชื่อมต่อ /api/auth/google ได้";

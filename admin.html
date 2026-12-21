@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบจัดการหลังบ้าน (Admin CMS) — โรงเรียนวัฒนศึกษา</title>
+  <link id="site-favicon" rel="icon" type="image/png" href="https://drive.google.com/thumbnail?id=1I9gfOYHPcNMftZabvUzLgbctmOvkTbVt&sz=w128" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css?v=20261221d" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body class="admin-page-body">
+  <!-- Auth Gate (shown if not logged in as Admin) -->
+  <div id="adminLoginGate" class="admin-login-gate hidden">
+    <div class="modal-card login-card-unified">
+      <div class="login-brand-head">
+        <div class="login-logo-wrap">
+          <img
+            id="adminGateLogo"
+            src="https://drive.google.com/thumbnail?id=1I9gfOYHPcNMftZabvUzLgbctmOvkTbVt&sz=w500"
+            alt="School Logo"
+          />
+        </div>
+        <h2 class="login-title">เข้าสู่ระบบหลังบ้าน (Admin CMS)</h2>
+        <p class="login-school-sub" id="adminGateSchool">โรงเรียนวัฒนศึกษา — ตรวจสอบสิทธิ์จากตาราง Teachers</p>
+      </div>
+
+      <form id="adminGateForm" class="login-form-unified">
+        <div class="form-group">
+          <label for="gateUsername" class="login-label">บัญชีผู้ดูแล (TeacherID / Username)</label>
+          <div class="input-icon-wrap">
+            <span class="input-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            </span>
+            <input type="text" id="gateUsername" required placeholder="TeacherID หรือ Username" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="gatePassword" class="login-label">รหัสผ่าน</label>
+          <div class="input-icon-wrap">
+            <span class="input-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17">
+                <rect x="3" y="11" width="18" height="11" rx="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+            </span>
+            <input type="password" id="gatePassword" required placeholder="รหัสผ่าน" />
+          </div>
+        </div>
+        <p id="gateError" class="form-error hidden"></p>
+        <button type="submit" class="btn btn-primary btn-full login-submit-btn">เข้าสู่ระบบหลังบ้าน</button>
+      </form>
+
+      <div class="auth-divider"><span>หรือเข้าสู่ระบบด้วย Google</span></div>
+      <div class="google-signin-wrap">
+        <div id="gateGoogleBtn"></div>
+      </div>
+
+      <div style="margin-top:18px;text-align:center">
+        <a href="index.html" class="btn btn-secondary btn-sm">← กลับหน้าเว็บไซต์โรงเรียน</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Admin Dashboard (1.school-system Layout) -->
+  <div id="adminWorkspace" class="admin-shell hidden">
+    <div id="adminSidebarBackdrop" class="admin-sidebar-backdrop hidden"></div>
+
+    <!-- Left Sidebar -->
+    <aside id="adminSidebar" class="admin-sidebar">
+      <div class="admin-sidebar-brand">
+        <img
+          id="adminSidebarLogo"
+          src="https://drive.google.com/thumbnail?id=1I9gfOYHPcNMftZabvUzLgbctmOvkTbVt&sz=w500"
+          alt="Logo"
+        />
+        <div>
+          <div class="admin-sidebar-title" id="adminSidebarSchool">โรงเรียนวัฒนศึกษา</div>
+          <div class="admin-sidebar-sub">ระบบจัดการเว็บไซต์ (CMS)</div>
+        </div>
+      </div>
+
+      <div class="admin-sidebar-user">
+        <div class="avatar avatar-user" id="adminUserAvatar">AD</div>
+        <div class="admin-user-meta">
+          <div class="admin-user-name" id="adminUserName">-</div>
+          <span class="user-role-badge" id="adminUserRole">Admin</span>
+        </div>
+      </div>
+
+      <nav class="admin-sidebar-nav" aria-label="Admin menu">
+        <div class="admin-nav-group">ภาพรวมและหน้าแรก</div>
+        <button type="button" class="admin-side-btn active" data-tab="overview">
+          <span>📊</span> ภาพรวมระบบ (Dashboard)
+        </button>
+        <button type="button" class="admin-side-btn" data-tab="slides">
+          <span>🖼️</span> สไลด์แบนเนอร์หน้าแรก
+        </button>
+        <button type="button" class="admin-side-btn" data-tab="announcements">
+          <span>📰</span> ข่าวสารและรูปปก
+        </button>
+        <button type="button" class="admin-side-btn" data-tab="gallery">
+          <span>📷</span> คลังภาพกิจกรรม
+        </button>
+
+        <div class="admin-nav-group">พอร์ทัลและตั้งค่าเว็บ</div>
+        <button type="button" class="admin-side-btn" data-tab="services">
+          <span>🔗</span> ระบบบริการและลิงก์
+        </button>
+        <button type="button" class="admin-side-btn" data-tab="events">
+          <span>📅</span> ปฏิทินการศึกษา
+        </button>
+        <button type="button" class="admin-side-btn" data-tab="settings">
+          <span>⚙️</span> ตั้งค่าเว็บ &amp; ข้อมูลโรงเรียน
+        </button>
+      </nav>
+
+      <div class="admin-sidebar-footer">
+        <a href="index.html" class="btn btn-secondary btn-sm btn-full">🌐 กลับหน้าเว็บไซต์โรงเรียน</a>
+        <button type="button" id="adminLogoutBtn" class="btn btn-ghost btn-sm btn-full">ออกจากระบบ</button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="admin-main-col">
+      <header class="admin-topbar">
+        <div class="admin-topbar-left">
+          <button type="button" id="adminMobileToggle" class="icon-btn mobile-only" aria-label="Toggle Menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
+          <div>
+            <h1 id="adminPageTitle" class="admin-page-title">ภาพรวมระบบ (Dashboard)</h1>
+            <p id="adminPageDesc" class="admin-page-desc">จัดการเนื้อหาเว็บไซต์โรงเรียนวัฒนศึกษา (เชื่อมต่อ school-db)</p>
+          </div>
+        </div>
+        <div class="admin-topbar-right">
+          <a href="index.html" class="btn btn-secondary btn-sm">ดูหน้าเว็บจริง ↗</a>
+        </div>
+      </header>
+
+      <!-- Top Quick Tab Bar (mirrors top tabs requested by user) -->
+      <div class="admin-top-tabs">
+        <button type="button" class="admin-top-tab active" data-tab="overview">📊 ภาพรวม</button>
+        <button type="button" class="admin-top-tab" data-tab="slides">🖼️ สไลด์หน้าแรก</button>
+        <button type="button" class="admin-top-tab" data-tab="announcements">📰 ข่าวสาร</button>
+        <button type="button" class="admin-top-tab" data-tab="gallery">📷 คลังภาพ</button>
+        <button type="button" class="admin-top-tab" data-tab="services">🔗 ระบบบริการ</button>
+        <button type="button" class="admin-top-tab" data-tab="events">📅 ปฏิทิน</button>
+        <button type="button" class="admin-top-tab" data-tab="settings">⚙️ Config เว็บ</button>
+      </div>
+
+      <main class="admin-content-wrap">
+        <div id="adminStatusBanner" class="form-status hidden"></div>
+        <div id="adminContentArea"></div>
+      </main>
+    </div>
+  </div>
+
+  <script src="admin.js?v=20261221d"></script>
+</body>
+</html>

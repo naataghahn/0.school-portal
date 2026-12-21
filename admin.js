@@ -1,0 +1,846 @@
+// Dedicated Full-Screen Admin CMS (admin.html)
+(function () {
+  "use strict";
+
+  const GOOGLE_CLIENT_ID = "369001727441-qtqh8v5mm0964b3niuaphh6pgtn5kdae.apps.googleusercontent.com";
+  const SERVICE_COLORS = ["#ca8a04", "#18181b", "#d97706", "#0f766e", "#059669", "#2563eb", "#dc2626", "#7c3aed", "#52525b"];
+  const ICON_LIST = ["book", "award", "calendar", "library", "mail", "shield", "wallet", "users", "clipboard", "lifeBuoy", "bus", "utensils"];
+
+  const TAB_META = {
+    overview: { title: "ภาพรวมระบบ (Dashboard)", desc: "สรุปข้อมูลหน้าเว็บไซต์โรงเรียนและทางลัดเข้าจัดการแต่ละส่วน" },
+    slides: { title: "สไลด์แบนเนอร์หน้าแรก", desc: "เพิ่ม แก้ไข หรือจัดลำดับภาพสไลด์ขนาดใหญ่บนหน้าแรก" },
+    announcements: { title: "ข่าวสารและรูปปก", desc: "โพสต์ข่าวประชาสัมพันธ์ พร้อมรูปหน้าปกและแกลเลอรีรูปภาพในข่าว" },
+    gallery: { title: "คลังภาพกิจกรรม (Gallery)", desc: "เพิ่มและจัดหมวดหมู่ภาพกิจกรรมโรงเรียน (รองรับลิงก์ Google Drive)" },
+    services: { title: "ระบบบริการและลิงก์พอร์ทัล", desc: "จัดการการ์ดบริการ สีประจำการ์ด และลิงก์ไปยังระบบย่อยทั้ง 3 โปรแกรม" },
+    events: { title: "ปฏิทินการศึกษา", desc: "เพิ่มหรือลบกำหนดการและวันสำคัญบนปฏิทินโรงเรียน" },
+    settings: { title: "ตั้งค่าเว็บไซต์ & ข้อมูลโรงเรียน", desc: "แก้ไขชื่อโรงเรียน โลโก้ สีหลัก คำขวัญ ประวัติ วิสัยทัศน์ ผู้บริหาร และแผนที่" },
+  };
+
+  const state = {
+    user: JSON.parse(localStorage.getItem("portal_user") || "null"),
+    token: localStorage.getItem("portal_admin_token") || "",
+    tab: new URLSearchParams(window.location.search).get("tab") || "overview",
+    slides: [],
+    announcements: [],
+    gallery: [],
+    services: [],
+    events: [],
+    teachersCount: 0,
+    settings: {
+      schoolNameTh: "โรงเรียนวัฒนศึกษา",
+      schoolNameEn: "Watthanashuksa School",
+      taglineTh: "ศูนย์รวมระบบบริการการศึกษา",
+      semesterTh: "ภาคเรียนที่ 1 / 2569",
+      primaryColor: "#eab308",
+      logoUrl: "https://drive.google.com/thumbnail?id=1I9gfOYHPcNMftZabvUzLgbctmOvkTbVt&sz=w500",
+      heroMottoTh: "วิชาการเด่น เน้นคุณธรรม ก้าวล้ำเทคโนโลยี",
+      visionTh: "",
+      missionTh: "",
+      historyTh: "",
+      principalNameTh: "",
+      principalTitleTh: "",
+      principalPhoto: "",
+      principalQuoteTh: "",
+      statStudents: "850+",
+      statTeachers: "65+",
+      statAwards: "120+",
+      statFounded: "2535",
+      contactAddressTh: "",
+      contactPhone: "",
+      contactEmail: "",
+      mapEmbedUrl: "",
+      facebookUrl: "",
+      lineUrl: "",
+    },
+    editingSlideId: null,
+    editingNewsId: null,
+    editingGalleryId: null,
+    editingServiceId: null,
+  };
+
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+  function esc(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function convertDriveUrlClient(url, size = "w1200") {
+    if (!url) return "";
+    const str = String(url).trim();
+    if (str.includes("drive.google.com") || str.includes("docs.google.com")) {
+      const m = str.match(/(?:id=|\/d\/)([a-zA-Z0-9_-]{25,45})/);
+      if (m && m[1]) return `https://drive.google.com/thumbnail?id=${m[1]}&sz=${size}`;
+    }
+    return str;
+  }
+
+  function todayISO() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function showStatus(msg, isError = false) {
+    const el = $("#adminStatusBanner");
+    if (!el) return;
+    el.textContent = msg;
+    el.className = isError ? "form-error" : "form-status";
+    el.classList.remove("hidden");
+    setTimeout(() => el.classList.add("hidden"), isError ? 8000 : 3500);
+  }
+
+  function isAuthenticatedAdmin() {
+    return Boolean(state.user && state.user.role === "admin" && state.token);
+  }
+
+  function updateShellVisibility() {
+    const ok = isAuthenticatedAdmin();
+    $("#adminLoginGate").classList.toggle("hidden", ok);
+    $("#adminWorkspace").classList.toggle("hidden", !ok);
+
+    if (!ok) {
+      initGoogleGate();
+      return;
+    }
+
+    $("#adminUserName").textContent = state.user.thName || state.user.enName || "Admin";
+    $("#adminUserRole").textContent = state.user.dbRole || "Admin";
+    const av = $("#adminUserAvatar");
+    if (state.user.pic) {
+      av.classList.add("has-img");
+      av.innerHTML = `<img src="${esc(state.user.pic)}" alt="Avatar" />`;
+      av.querySelector("img")?.addEventListener("error", () => {
+        av.classList.remove("has-img");
+        av.textContent = (state.user.thName || "AD").slice(0, 2);
+      });
+    } else {
+      av.classList.remove("has-img");
+      av.textContent = (state.user.thName || "AD").slice(0, 2);
+    }
+  }
+
+  async function loadPortalData() {
+    try {
+      const res = await fetch("/api/portal", { headers: { Accept: "application/json" } });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.source !== "d1") return;
+      state.slides = data.slides || [];
+      state.announcements = data.announcements || [];
+      state.gallery = data.gallery || [];
+      state.services = data.services || [];
+      state.events = data.events || [];
+      state.teachersCount = Array.isArray(data.teachers) ? data.teachers.length : 0;
+      if (data.settings) Object.assign(state.settings, data.settings);
+
+      if (state.settings.schoolNameTh) {
+        $("#adminSidebarSchool").textContent = state.settings.schoolNameTh;
+        $("#adminGateSchool").textContent = `${state.settings.schoolNameTh} — ตรวจสอบสิทธิ์จากตาราง Teachers`;
+      }
+      if (state.settings.logoUrl) {
+        $("#adminSidebarLogo").src = state.settings.logoUrl;
+        $("#adminGateLogo").src = state.settings.logoUrl;
+      }
+      renderTab();
+    } catch {
+      // ignore offline
+    }
+  }
+
+  async function callAdminApi(action, data) {
+    try {
+      const res = await fetch("/api/admin", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${state.token}`,
+        },
+        body: JSON.stringify({ action, data }),
+      });
+      const out = await res.json();
+      if (!res.ok || !out.ok) {
+        if (res.status === 401) {
+          showStatus("เซสชันหมดอายุหรือไม่มีสิทธิ์ Admin กรุณาเข้าสู่ระบบใหม่", true);
+        } else {
+          showStatus(out.error || "บันทึกข้อมูลไม่สำเร็จ", true);
+        }
+        return null;
+      }
+      await loadPortalData();
+      return out;
+    } catch (err) {
+      showStatus(err.message || "เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์", true);
+      return null;
+    }
+  }
+
+  function switchTab(tabName) {
+    if (!TAB_META[tabName]) tabName = "overview";
+    state.tab = tabName;
+    $$("[data-tab]").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tabName));
+    $("#adminPageTitle").textContent = TAB_META[tabName].title;
+    $("#adminPageDesc").textContent = TAB_META[tabName].desc;
+    $("#adminSidebar")?.classList.remove("open");
+    $("#adminSidebarBackdrop")?.classList.add("hidden");
+    renderTab();
+  }
+
+  function renderTab() {
+    if (!isAuthenticatedAdmin()) return;
+    const area = $("#adminContentArea");
+    if (!area) return;
+
+    if (state.tab === "overview") {
+      area.innerHTML = `
+        <div class="admin-overview-grid">
+          <div class="admin-stat-card" data-jump-tab="slides">
+            <div class="admin-stat-num">${state.slides.length}</div>
+            <div class="admin-stat-lbl">🖼️ สไลด์หน้าแรก</div>
+          </div>
+          <div class="admin-stat-card" data-jump-tab="announcements">
+            <div class="admin-stat-num">${state.announcements.length}</div>
+            <div class="admin-stat-lbl">📰 ข่าวสารและประกาศ</div>
+          </div>
+          <div class="admin-stat-card" data-jump-tab="gallery">
+            <div class="admin-stat-num">${state.gallery.length}</div>
+            <div class="admin-stat-lbl">📷 ภาพกิจกรรมในคลัง</div>
+          </div>
+          <div class="admin-stat-card" data-jump-tab="services">
+            <div class="admin-stat-num">${state.services.length}</div>
+            <div class="admin-stat-lbl">🔗 ระบบบริการในพอร์ทัล</div>
+          </div>
+          <div class="admin-stat-card" data-jump-tab="events">
+            <div class="admin-stat-num">${state.events.length}</div>
+            <div class="admin-stat-lbl">📅 กำหนดการปฏิทิน</div>
+          </div>
+          <div class="admin-stat-card" data-jump-tab="settings">
+            <div class="admin-stat-num">${state.teachersCount}</div>
+            <div class="admin-stat-lbl">👩‍🏫 บุคลากร (Teachers)</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2 class="panel-title" style="margin-bottom:8px">ทางลัดการจัดการหน้าเว็บไซต์</h2>
+          <p class="panel-desc" style="margin-bottom:16px">เลือกหัวข้อที่ต้องการแก้ไข หรือกลับไปชมหน้าเว็บจริงได้ตลอดโดยไม่หลุดออกจากระบบ</p>
+          <div style="display:flex;flex-wrap:wrap;gap:10px">
+            <button type="button" class="btn btn-primary btn-sm" data-jump-tab="announcements">+ โพสต์ข่าวใหม่พร้อมรูป</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-jump-tab="gallery">+ เพิ่มรูปภาพกิจกรรม</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-jump-tab="slides">จัดการสไลด์หน้าแรก</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-jump-tab="services">แก้ลิงก์ 3 ระบบหลัก</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-jump-tab="settings">⚙️ ตั้งค่าข้อมูลโรงเรียน</button>
+          </div>
+        </div>
+      `;
+      area.querySelectorAll("[data-jump-tab]").forEach((el) =>
+        el.addEventListener("click", () => switchTab(el.dataset.jumpTab))
+      );
+      return;
+    }
+
+    if (state.tab === "slides") {
+      const editing = state.slides.find((s) => s.id === state.editingSlideId) || null;
+      area.innerHTML = `
+        <div class="admin-split-wide">
+          <div class="panel">
+            <div class="sub-heading">รายการสไลด์ทั้งหมด (${state.slides.length})</div>
+            <div class="admin-list">
+              ${state.slides
+                .map(
+                  (s) => `
+                <div class="admin-item">
+                  <img class="admin-item-thumb" src="${esc(s.imageUrl)}" alt="" />
+                  <div class="admin-item-info">
+                    <div class="admin-item-title">${esc(s.thTitle)}</div>
+                    <div class="admin-item-sub">${esc(s.ctaTarget || "portal")} • ลำดับ ${s.sortOrder ?? 1}</div>
+                  </div>
+                  <div class="admin-item-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" data-edit-slide="${esc(s.id)}">แก้ไข</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-del-slide="${esc(s.id)}">ลบ</button>
+                  </div>
+                </div>`
+                )
+                .join("") || '<p class="panel-desc">ยังไม่มีสไลด์ใน school-db</p>'}
+            </div>
+          </div>
+          <form id="slideForm" class="admin-form panel">
+            <h4>${editing ? "แก้ไขสไลด์หน้าแรก" : "เพิ่มสไลด์หน้าแรก"}</h4>
+            <input type="hidden" name="id" value="${editing ? esc(editing.id) : ""}" />
+            <div class="form-group"><label>ลิงก์รูปภาพแบนเนอร์ (วางลิงก์ Google Drive หรือ URL รูป)</label>
+              <input type="url" name="imageUrl" required value="${editing ? esc(editing.imageUrl) : ""}" placeholder="https://drive.google.com/file/d/.../view" />
+            </div>
+            <div class="form-group"><label>หัวข้อสไลด์ (ไทย)</label><input type="text" name="thTitle" required value="${editing ? esc(editing.thTitle) : ""}" /></div>
+            <div class="form-group"><label>Headline (English)</label><input type="text" name="enTitle" value="${editing ? esc(editing.enTitle) : ""}" /></div>
+            <div class="form-group"><label>คำอธิบายสั้น (ไทย)</label><textarea name="thSubtitle" rows="2">${editing ? esc(editing.thSubtitle) : ""}</textarea></div>
+            <div class="form-group"><label>ปุ่มกด &amp; ปลายทาง</label>
+              <div style="display:grid;grid-template-columns:1fr 1fr 75px;gap:8px">
+                <input type="text" name="ctaLabelTh" value="${editing ? esc(editing.ctaLabelTh || "เข้าสู่ระบบบริการ") : "เข้าสู่ระบบบริการ"}" />
+                <select name="ctaTarget">
+                  <option value="portal" ${editing?.ctaTarget === "portal" ? "selected" : ""}>ระบบบริการ (Portal)</option>
+                  <option value="news" ${editing?.ctaTarget === "news" ? "selected" : ""}>ข่าวและแกลเลอรี</option>
+                  <option value="about" ${editing?.ctaTarget === "about" ? "selected" : ""}>เกี่ยวกับโรงเรียน</option>
+                  <option value="staff" ${editing?.ctaTarget === "staff" ? "selected" : ""}>บุคลากร</option>
+                  <option value="contact" ${editing?.ctaTarget === "contact" ? "selected" : ""}>ติดต่อเรา</option>
+                </select>
+                <input type="number" name="sortOrder" value="${editing?.sortOrder ?? state.slides.length + 1}" min="1" />
+              </div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button type="submit" class="btn btn-primary" style="flex:1">${editing ? "บันทึกสไลด์" : "เพิ่มสไลด์"}</button>
+              ${editing ? '<button type="button" id="cancelSlideEdit" class="btn btn-secondary">ยกเลิก</button>' : ""}
+            </div>
+          </form>
+        </div>
+      `;
+      area.querySelectorAll("[data-edit-slide]").forEach((b) =>
+        b.addEventListener("click", () => {
+          state.editingSlideId = b.dataset.editSlide;
+          renderTab();
+        })
+      );
+      area.querySelectorAll("[data-del-slide]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          if (!confirm("ยืนยันการลบสไลด์นี้?")) return;
+          if (await callAdminApi("delete_slide", { id: b.dataset.delSlide })) showStatus("ลบสไลด์เรียบร้อยแล้ว");
+        })
+      );
+      area.querySelector("#cancelSlideEdit")?.addEventListener("click", () => {
+        state.editingSlideId = null;
+        renderTab();
+      });
+      area.querySelector("#slideForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const payload = Object.fromEntries(new FormData(e.target).entries());
+        payload.imageUrl = convertDriveUrlClient(payload.imageUrl, "w1600");
+        if (await callAdminApi("upsert_slide", payload)) {
+          state.editingSlideId = null;
+          showStatus("บันทึกสไลด์ลง school-db เรียบร้อยแล้ว");
+        }
+      });
+      return;
+    }
+
+    if (state.tab === "announcements") {
+      const editing = state.announcements.find((a) => a.id === state.editingNewsId) || null;
+      area.innerHTML = `
+        <div class="admin-split-wide">
+          <div class="panel">
+            <div class="sub-heading">ข่าวและประกาศทั้งหมด (${state.announcements.length})</div>
+            <div class="admin-list">
+              ${state.announcements
+                .map(
+                  (a) => `
+                <div class="admin-item">
+                  ${a.coverImage ? `<img class="admin-item-thumb" src="${esc(a.coverImage)}" alt="" />` : ""}
+                  <div class="admin-item-info">
+                    <div class="admin-item-title">${esc(a.thTitle)}</div>
+                    <div class="admin-item-sub">${esc(a.cat)} • ${esc(a.thDate)}</div>
+                  </div>
+                  <div class="admin-item-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" data-edit-news="${esc(a.id)}">แก้ไข</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-del-news="${esc(a.id)}">ลบ</button>
+                  </div>
+                </div>`
+                )
+                .join("") || '<p class="panel-desc">ยังไม่มีข่าวใน school-db</p>'}
+            </div>
+          </div>
+          <form id="newsForm" class="admin-form panel">
+            <h4>${editing ? "แก้ไขข่าว / ประกาศ" : "โพสต์ข่าว / ประกาศใหม่"}</h4>
+            <input type="hidden" name="id" value="${editing ? esc(editing.id) : ""}" />
+            <div class="form-group"><label>ประเภทข่าว</label>
+              <select name="cat">
+                <option value="urgent" ${editing?.cat === "urgent" ? "selected" : ""}>สำคัญ</option>
+                <option value="academic" ${editing?.cat === "academic" ? "selected" : ""}>วิชาการ</option>
+                <option value="activity" ${editing?.cat === "activity" ? "selected" : ""}>กิจกรรม</option>
+              </select>
+            </div>
+            <div class="form-group"><label>หัวข้อข่าว (ไทย)</label><input type="text" name="thTitle" required value="${editing ? esc(editing.thTitle) : ""}" /></div>
+            <div class="form-group"><label>Title (English)</label><input type="text" name="enTitle" value="${editing ? esc(editing.enTitle) : ""}" /></div>
+            <div class="form-group"><label>ลิงก์รูปหน้าปกข่าว (Google Drive หรือ URL)</label><input type="url" name="coverImage" value="${editing ? esc(editing.coverImage || "") : ""}" placeholder="https://drive.google.com/file/d/.../view" /></div>
+            <div class="form-group"><label>รูปภาพเพิ่มเติมในข่าว (บรรทัดละ 1 ลิงก์)</label><textarea name="gallery" rows="2">${editing && editing.gallery ? esc(editing.gallery.join("\n")) : ""}</textarea></div>
+            <div class="form-group"><label>สรุปสั้น</label><input type="text" name="thSummary" value="${editing ? esc(editing.thSummary) : ""}" /></div>
+            <div class="form-group"><label>รายละเอียดข่าว</label><textarea name="thBody" rows="4">${editing ? esc(editing.thBody) : ""}</textarea></div>
+            <div style="display:flex;gap:8px">
+              <button type="submit" class="btn btn-primary" style="flex:1">${editing ? "บันทึกข่าว" : "โพสต์ข่าว"}</button>
+              ${editing ? '<button type="button" id="cancelNewsEdit" class="btn btn-secondary">ยกเลิก</button>' : ""}
+            </div>
+          </form>
+        </div>
+      `;
+      area.querySelectorAll("[data-edit-news]").forEach((b) =>
+        b.addEventListener("click", () => {
+          state.editingNewsId = b.dataset.editNews;
+          renderTab();
+        })
+      );
+      area.querySelectorAll("[data-del-news]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          if (!confirm("ยืนยันการลบข่าวนี้?")) return;
+          if (await callAdminApi("delete_announcement", { id: b.dataset.delNews })) showStatus("ลบข่าวเรียบร้อยแล้ว");
+        })
+      );
+      area.querySelector("#cancelNewsEdit")?.addEventListener("click", () => {
+        state.editingNewsId = null;
+        renderTab();
+      });
+      area.querySelector("#newsForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const payload = {
+          id: fd.get("id"),
+          cat: fd.get("cat"),
+          thTitle: fd.get("thTitle"),
+          enTitle: fd.get("enTitle") || fd.get("thTitle"),
+          coverImage: fd.get("coverImage"),
+          gallery: fd.get("gallery"),
+          thSummary: fd.get("thSummary"),
+          enSummary: fd.get("thSummary"),
+          thBody: fd.get("thBody") || fd.get("thSummary"),
+          enBody: fd.get("thBody") || fd.get("thSummary"),
+        };
+        if (await callAdminApi("upsert_announcement", payload)) {
+          state.editingNewsId = null;
+          showStatus("บันทึกข่าวสารลง school-db เรียบร้อยแล้ว");
+        }
+      });
+      return;
+    }
+
+    if (state.tab === "gallery") {
+      const editing = state.gallery.find((g) => g.id === state.editingGalleryId) || null;
+      area.innerHTML = `
+        <div class="admin-split-wide">
+          <div class="panel">
+            <div class="sub-heading">คลังภาพทั้งหมด (${state.gallery.length})</div>
+            <div class="admin-list">
+              ${state.gallery
+                .map(
+                  (g) => `
+                <div class="admin-item">
+                  <img class="admin-item-thumb" src="${esc(g.imageUrl)}" alt="" />
+                  <div class="admin-item-info">
+                    <div class="admin-item-title">${esc(g.thCaption)}</div>
+                    <div class="admin-item-sub">${esc(g.album)} • ${esc(g.eventDate || "")}</div>
+                  </div>
+                  <div class="admin-item-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" data-edit-gal="${esc(g.id)}">แก้ไข</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-del-gal="${esc(g.id)}">ลบ</button>
+                  </div>
+                </div>`
+                )
+                .join("") || '<p class="panel-desc">ยังไม่มีภาพในคลัง</p>'}
+            </div>
+          </div>
+          <form id="galForm" class="admin-form panel">
+            <h4>${editing ? "แก้ไขภาพกิจกรรม" : "เพิ่มภาพกิจกรรมใหม่"}</h4>
+            <input type="hidden" name="id" value="${editing ? esc(editing.id) : ""}" />
+            <div class="form-group"><label>หมวดหมู่ / อัลบั้ม</label><input type="text" name="album" required value="${editing ? esc(editing.album) : "กิจกรรม"}" /></div>
+            <div class="form-group"><label>ลิงก์รูปภาพ (Google Drive หรือ URL)</label><input type="url" name="imageUrl" required value="${editing ? esc(editing.imageUrl) : ""}" placeholder="https://drive.google.com/file/d/.../view" /></div>
+            <div class="form-group"><label>คำบรรยายภาพ (ไทย)</label><input type="text" name="thCaption" required value="${editing ? esc(editing.thCaption) : ""}" /></div>
+            <div class="form-group"><label>Caption (English)</label><input type="text" name="enCaption" value="${editing ? esc(editing.enCaption) : ""}" /></div>
+            <div class="form-group"><label>วันที่กิจกรรม</label><input type="date" name="eventDate" value="${editing ? esc(editing.eventDate) : todayISO()}" /></div>
+            <div style="display:flex;gap:8px">
+              <button type="submit" class="btn btn-primary" style="flex:1">${editing ? "บันทึกภาพ" : "เพิ่มภาพเข้าคลัง"}</button>
+              ${editing ? '<button type="button" id="cancelGalEdit" class="btn btn-secondary">ยกเลิก</button>' : ""}
+            </div>
+          </form>
+        </div>
+      `;
+      area.querySelectorAll("[data-edit-gal]").forEach((b) =>
+        b.addEventListener("click", () => {
+          state.editingGalleryId = b.dataset.editGal;
+          renderTab();
+        })
+      );
+      area.querySelectorAll("[data-del-gal]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          if (!confirm("ยืนยันการลบภาพนี้?")) return;
+          if (await callAdminApi("delete_gallery", { id: b.dataset.delGal })) showStatus("ลบภาพเรียบร้อยแล้ว");
+        })
+      );
+      area.querySelector("#cancelGalEdit")?.addEventListener("click", () => {
+        state.editingGalleryId = null;
+        renderTab();
+      });
+      area.querySelector("#galForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const payload = Object.fromEntries(new FormData(e.target).entries());
+        payload.imageUrl = convertDriveUrlClient(payload.imageUrl, "w1200");
+        if (await callAdminApi("upsert_gallery", payload)) {
+          state.editingGalleryId = null;
+          showStatus("บันทึกภาพกิจกรรมเรียบร้อยแล้ว");
+        }
+      });
+      return;
+    }
+
+    if (state.tab === "services") {
+      const editing = state.services.find((s) => s.id === state.editingServiceId) || null;
+      const roles = editing ? editing.roles : ["student", "teacher", "parent"];
+      const iconOptions = ICON_LIST.map((k) => `<option value="${k}" ${editing && editing.icon === k ? "selected" : ""}>${k}</option>`).join("");
+
+      area.innerHTML = `
+        <div class="admin-split-wide">
+          <div class="panel">
+            <div class="sub-heading">ระบบบริการทั้งหมด (${state.services.length})</div>
+            <div class="admin-list">
+              ${state.services
+                .map(
+                  (s) => `
+                <div class="admin-item" style="border-left:4px solid ${esc(s.color || "#eab308")}">
+                  <div class="admin-item-info">
+                    <div class="admin-item-title">${esc(s.thTitle)}${s.isActive === 0 ? '<span class="admin-badge-hidden">ซ่อนอยู่</span>' : ""}</div>
+                    <div class="admin-item-sub">${esc(s.url)}</div>
+                  </div>
+                  <div class="admin-item-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" data-edit-svc="${esc(s.id)}">แก้ไข</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-del-svc="${esc(s.id)}">ลบ</button>
+                  </div>
+                </div>`
+                )
+                .join("") || '<p class="panel-desc">ยังไม่มีรายการระบบบริการใน school-db</p>'}
+            </div>
+          </div>
+          <form id="svcForm" class="admin-form panel">
+            <h4>${editing ? "แก้ไขระบบ / ลิงก์" : "เพิ่มระบบใหม่"}</h4>
+            <input type="hidden" name="id" value="${editing ? esc(editing.id) : ""}" />
+            <div class="form-group"><label>ชื่อระบบ (ไทย)</label><input type="text" name="thTitle" required value="${editing ? esc(editing.thTitle) : ""}" /></div>
+            <div class="form-group"><label>Title (English)</label><input type="text" name="enTitle" value="${editing ? esc(editing.enTitle) : ""}" /></div>
+            <div class="form-group"><label>ลิงก์ URL จริง</label><input type="url" name="url" required value="${editing ? esc(editing.url) : "https://"}" /></div>
+            <div class="form-group"><label>คำอธิบาย (ไทย)</label><textarea name="thDesc" rows="2">${editing ? esc(editing.thDesc) : ""}</textarea></div>
+            <div class="form-group"><label>สีการ์ดระบบ</label>
+              <div class="color-row">
+                <input type="color" name="color" id="svcColorInput" value="${esc(editing?.color || "#eab308")}" />
+                <div class="color-presets">
+                  ${SERVICE_COLORS.map((c) => `<button type="button" class="color-swatch" style="background:${c}" data-pick-color="${c}"></button>`).join("")}
+                </div>
+              </div>
+            </div>
+            <div class="form-group"><label>หมวดหมู่, ไอคอน &amp; ลำดับ</label>
+              <div style="display:grid;grid-template-columns:1fr 1fr 75px;gap:8px">
+                <select name="category">
+                  <option value="academic" ${editing?.category === "academic" ? "selected" : ""}>การเรียนการสอน</option>
+                  <option value="admin" ${editing?.category === "admin" ? "selected" : ""}>งานทะเบียนและธุรการ</option>
+                  <option value="campus" ${editing?.category === "campus" ? "selected" : ""}>ชีวิตในโรงเรียน</option>
+                  <option value="support" ${editing?.category === "support" ? "selected" : ""}>ช่วยเหลือ &amp; ไอที</option>
+                </select>
+                <select name="icon">${iconOptions}</select>
+                <input type="number" name="sortOrder" value="${editing?.sortOrder ?? state.services.length + 1}" min="0" />
+              </div>
+            </div>
+            <div class="form-group"><label>สิทธิ์การมองเห็น &amp; สถานะ</label>
+              <div class="role-checks">
+                <label><input type="checkbox" name="roles" value="student" ${roles.includes("student") ? "checked" : ""}/> นักเรียน</label>
+                <label><input type="checkbox" name="roles" value="teacher" ${roles.includes("teacher") ? "checked" : ""}/> ครู/บุคลากร</label>
+                <label><input type="checkbox" name="roles" value="parent" ${roles.includes("parent") ? "checked" : ""}/> ผู้ปกครอง</label>
+                <label><input type="checkbox" name="isActive" value="1" ${editing?.isActive !== 0 ? "checked" : ""}/> เปิดใช้งาน</label>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button type="submit" class="btn btn-primary" style="flex:1">${editing ? "บันทึกการแก้ไข" : "เพิ่มระบบ"}</button>
+              ${editing ? '<button type="button" id="cancelSvcEdit" class="btn btn-secondary">ยกเลิก</button>' : ""}
+            </div>
+          </form>
+        </div>
+      `;
+      area.querySelectorAll("[data-pick-color]").forEach((sw) => sw.addEventListener("click", () => ($("#svcColorInput").value = sw.dataset.pickColor)));
+      area.querySelectorAll("[data-edit-svc]").forEach((b) =>
+        b.addEventListener("click", () => {
+          state.editingServiceId = b.dataset.editSvc;
+          renderTab();
+        })
+      );
+      area.querySelectorAll("[data-del-svc]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          if (!confirm("ยืนยันการลบระบบนี้?")) return;
+          if (await callAdminApi("delete_service", { id: b.dataset.delSvc })) showStatus("ลบระบบเรียบร้อยแล้ว");
+        })
+      );
+      area.querySelector("#cancelSvcEdit")?.addEventListener("click", () => {
+        state.editingServiceId = null;
+        renderTab();
+      });
+      area.querySelector("#svcForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const checkedRoles = fd.getAll("roles");
+        const payload = {
+          id: fd.get("id"),
+          thTitle: fd.get("thTitle"),
+          enTitle: fd.get("enTitle") || fd.get("thTitle"),
+          thDesc: fd.get("thDesc"),
+          enDesc: fd.get("thDesc"),
+          url: fd.get("url"),
+          color: fd.get("color") || "#eab308",
+          category: fd.get("category"),
+          icon: fd.get("icon"),
+          sortOrder: Number(fd.get("sortOrder") || 1),
+          isActive: fd.get("isActive") === "1" ? 1 : 0,
+          roles: checkedRoles.length ? checkedRoles : ["student", "teacher", "parent"],
+        };
+        if (await callAdminApi("upsert_service", payload)) {
+          state.editingServiceId = null;
+          showStatus("บันทึกระบบบริการเรียบร้อยแล้ว");
+        }
+      });
+      return;
+    }
+
+    if (state.tab === "events") {
+      area.innerHTML = `
+        <div class="admin-split-wide">
+          <div class="panel">
+            <div class="sub-heading">กำหนดการทั้งหมด (${state.events.length})</div>
+            <div class="admin-list">
+              ${state.events
+                .map(
+                  (ev) => `
+                <div class="admin-item">
+                  <div class="admin-item-info">
+                    <div class="admin-item-title">${esc(ev.th)}</div>
+                    <div class="admin-item-sub">${esc(ev.date)} • ${esc(ev.time)}</div>
+                  </div>
+                  <div class="admin-item-actions">
+                    ${ev.id ? `<button type="button" class="btn btn-ghost btn-sm" data-del-ev="${ev.id}">ลบ</button>` : ""}
+                  </div>
+                </div>`
+                )
+                .join("") || '<p class="panel-desc">ยังไม่มีกำหนดการใน school-db</p>'}
+            </div>
+          </div>
+          <form id="evForm" class="admin-form panel">
+            <h4>เพิ่มกำหนดการในปฏิทิน</h4>
+            <div class="form-group"><label>วันที่ (YYYY-MM-DD)</label><input type="date" name="date" required value="${todayISO()}" /></div>
+            <div class="form-group"><label>เวลา</label><input type="text" name="time" required value="08:30 - 15:30" /></div>
+            <div class="form-group"><label>ชื่อกิจกรรม (ไทย)</label><input type="text" name="th" required /></div>
+            <div class="form-group"><label>Event Title (English)</label><input type="text" name="en" /></div>
+            <button type="submit" class="btn btn-primary btn-full">เพิ่มกำหนดการ</button>
+          </form>
+        </div>
+      `;
+      area.querySelectorAll("[data-del-ev]").forEach((btn) =>
+        btn.addEventListener("click", async () => {
+          if (!confirm("ยืนยันการลบกำหนดการนี้?")) return;
+          if (await callAdminApi("delete_event", { id: Number(btn.dataset.delEv) })) showStatus("ลบกำหนดการเรียบร้อยแล้ว");
+        })
+      );
+      area.querySelector("#evForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        if (await callAdminApi("create_event", { date: fd.get("date"), time: fd.get("time"), th: fd.get("th"), en: fd.get("en") || fd.get("th") })) {
+          showStatus("เพิ่มกำหนดการเรียบร้อยแล้ว");
+        }
+      });
+      return;
+    }
+
+    // settings
+    const s = state.settings;
+    area.innerHTML = `
+      <form id="settingsForm" class="admin-form panel">
+        <h4>ตั้งค่าเว็บไซต์ &amp; ข้อมูลโรงเรียน (Site Config)</h4>
+        <div class="admin-split-wide">
+          <div>
+            <div class="form-group"><label>ชื่อโรงเรียน (ไทย / EN)</label>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                <input type="text" name="schoolNameTh" required value="${esc(s.schoolNameTh)}" />
+                <input type="text" name="schoolNameEn" required value="${esc(s.schoolNameEn)}" />
+              </div>
+            </div>
+            <div class="form-group"><label>คำขวัญโรงเรียน (แถบบนสุด)</label><input type="text" name="heroMottoTh" value="${esc(s.heroMottoTh)}" /></div>
+            <div class="form-group"><label>คำโปรย &amp; ภาคเรียน</label>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                <input type="text" name="taglineTh" value="${esc(s.taglineTh)}" />
+                <input type="text" name="semesterTh" value="${esc(s.semesterTh)}" />
+              </div>
+            </div>
+            <div class="form-group"><label>URL โลโก้โรงเรียน &amp; สีหลักเว็บ</label>
+              <div class="color-row">
+                <input type="color" name="primaryColor" value="${esc(s.primaryColor || "#eab308")}" />
+                <input type="url" name="logoUrl" style="flex:1" value="${esc(s.logoUrl)}" placeholder="https://drive.google.com/..." />
+              </div>
+            </div>
+            <div class="form-group"><label>ตัวเลขเด่นหน้าแรก (นักเรียน / ครู / รางวัล / ปีก่อตั้ง)</label>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+                <input type="text" name="statStudents" value="${esc(s.statStudents)}" />
+                <input type="text" name="statTeachers" value="${esc(s.statTeachers)}" />
+                <input type="text" name="statAwards" value="${esc(s.statAwards)}" />
+                <input type="text" name="statFounded" value="${esc(s.statFounded)}" />
+              </div>
+            </div>
+            <div class="form-group"><label>ผู้บริหาร (ชื่อ / ตำแหน่ง / URL รูป)</label>
+              <input type="text" name="principalNameTh" value="${esc(s.principalNameTh)}" placeholder="ชื่อผู้อำนวยการ" style="margin-bottom:6px" />
+              <input type="text" name="principalTitleTh" value="${esc(s.principalTitleTh)}" placeholder="ตำแหน่ง" style="margin-bottom:6px" />
+              <input type="url" name="principalPhoto" value="${esc(s.principalPhoto)}" placeholder="URL รูปผู้บริหาร" />
+            </div>
+          </div>
+          <div>
+            <div class="form-group"><label>สารจากผู้บริหาร</label><textarea name="principalQuoteTh" rows="2">${esc(s.principalQuoteTh)}</textarea></div>
+            <div class="form-group"><label>ประวัติโรงเรียน (หน้าเกี่ยวกับ)</label><textarea name="historyTh" rows="2">${esc(s.historyTh)}</textarea></div>
+            <div class="form-group"><label>วิสัยทัศน์ (Vision)</label><textarea name="visionTh" rows="2">${esc(s.visionTh)}</textarea></div>
+            <div class="form-group"><label>พันธกิจ (Mission)</label><textarea name="missionTh" rows="3">${esc(s.missionTh)}</textarea></div>
+            <div class="form-group"><label>ติดต่อ (ที่อยู่ / โทร / อีเมล)</label>
+              <input type="text" name="contactAddressTh" value="${esc(s.contactAddressTh)}" style="margin-bottom:6px" />
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                <input type="text" name="contactPhone" value="${esc(s.contactPhone)}" />
+                <input type="email" name="contactEmail" value="${esc(s.contactEmail)}" />
+              </div>
+            </div>
+            <div class="form-group"><label>Google Maps Embed URL &amp; Social</label>
+              <input type="url" name="mapEmbedUrl" value="${esc(s.mapEmbedUrl)}" placeholder="https://www.google.com/maps/embed?..." style="margin-bottom:6px" />
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                <input type="url" name="facebookUrl" value="${esc(s.facebookUrl)}" placeholder="Facebook URL" />
+                <input type="url" name="lineUrl" value="${esc(s.lineUrl)}" placeholder="LINE URL" />
+              </div>
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">บันทึกการตั้งค่าเว็บไซต์ลง school-db</button>
+      </form>
+    `;
+    area.querySelector("#settingsForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = Object.fromEntries(new FormData(e.target).entries());
+      if (await callAdminApi("upsert_settings", payload)) {
+        showStatus("บันทึกการตั้งค่าเว็บไซต์ลง school-db เรียบร้อยแล้ว");
+      }
+    });
+  }
+
+  // Gate Auth (Standard + Google OAuth)
+  function completeAdminLogin(data) {
+    if (data.role !== "admin" || !data.token) {
+      return false;
+    }
+    const u = data.user || {};
+    state.user = {
+      id: u.id,
+      role: "admin",
+      dbRole: u.dbRole || "Admin",
+      thName: u.thName || "Admin",
+      enName: u.enName || "Admin",
+      thSub: u.thSub || "",
+      enSub: u.enSub || "",
+      pic: u.pic || "",
+      avatar: (u.thName || "AD").slice(0, 2).toUpperCase(),
+      stats: [
+        { thLabel: "บทบาท", enLabel: "Role", value: "ADMIN" },
+        { thLabel: "ฐานข้อมูล", enLabel: "Database", value: "school-db" },
+      ],
+    };
+    state.token = data.token;
+    localStorage.setItem("portal_user", JSON.stringify(state.user));
+    localStorage.setItem("portal_admin_token", data.token);
+    updateShellVisibility();
+    loadPortalData();
+    switchTab(state.tab);
+    return true;
+  }
+
+  let gisReady = false;
+  function initGoogleGate() {
+    const el = $("#gateGoogleBtn");
+    if (!el || !window.google?.accounts?.id) return;
+    if (!gisReady) {
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: async (resp) => {
+          const errEl = $("#gateError");
+          errEl.classList.add("hidden");
+          try {
+            const res = await fetch("/api/auth/google", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ credential: resp.credential }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+              errEl.textContent = data.error || "ไม่สามารถเข้าสู่ระบบด้วย Google ได้";
+              errEl.classList.remove("hidden");
+              return;
+            }
+            if (!completeAdminLogin(data)) {
+              errEl.textContent = `บัญชีนี้มีสิทธิ์เป็น ${data.user?.dbRole || data.role} (เฉพาะ Admin ในตาราง Teachers จึงจะเข้าหลังบ้านได้)`;
+              errEl.classList.remove("hidden");
+            }
+          } catch {
+            errEl.textContent = "ไม่สามารถเชื่อมต่อ /api/auth/google";
+            errEl.classList.remove("hidden");
+          }
+        },
+      });
+      gisReady = true;
+    }
+    el.innerHTML = "";
+    window.google.accounts.id.renderButton(el, {
+      theme: "outline",
+      size: "large",
+      width: 340,
+      text: "signin_with",
+      shape: "pill",
+      locale: "th",
+    });
+  }
+
+  function bindEvents() {
+    $$("[data-tab]").forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+
+    $("#adminMobileToggle")?.addEventListener("click", () => {
+      $("#adminSidebar")?.classList.toggle("open");
+      $("#adminSidebarBackdrop")?.classList.toggle("hidden");
+    });
+    $("#adminSidebarBackdrop")?.addEventListener("click", () => {
+      $("#adminSidebar")?.classList.remove("open");
+      $("#adminSidebarBackdrop")?.classList.add("hidden");
+    });
+
+    $("#adminLogoutBtn")?.addEventListener("click", () => {
+      localStorage.removeItem("portal_user");
+      localStorage.removeItem("portal_admin_token");
+      state.user = null;
+      state.token = "";
+      updateShellVisibility();
+    });
+
+    $("#adminGateForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errEl = $("#gateError");
+      errEl.classList.add("hidden");
+      const identifier = $("#gateUsername").value.trim();
+      const password = $("#gatePassword").value;
+
+      try {
+        const res = await fetch("/api/auth", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ identifier, password }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          errEl.textContent = data.error || "เข้าสู่ระบบไม่สำเร็จ";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        if (!completeAdminLogin(data)) {
+          errEl.textContent = `บัญชีนี้มีสิทธิ์เป็น ${data.user?.dbRole || data.role} ไม่ใช่ผู้ดูแลระบบ (Admin)`;
+          errEl.classList.remove("hidden");
+        }
+      } catch {
+        errEl.textContent = "ไม่สามารถเชื่อมต่อ /api/auth";
+        errEl.classList.remove("hidden");
+      }
+    });
+  }
+
+  // Init
+  bindEvents();
+  updateShellVisibility();
+  loadPortalData();
+  if (isAuthenticatedAdmin()) {
+    switchTab(state.tab);
+  }
+  window.addEventListener("load", initGoogleGate);
+})();
