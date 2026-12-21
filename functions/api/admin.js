@@ -337,6 +337,13 @@ export async function onRequestPost(context) {
           let val = String(data[k] ?? "");
           if (k === "logoUrl" || k === "principalPhoto") {
             val = convertDriveUrl(val, "w800");
+          } else if (k === "mapEmbedUrl" && val) {
+            const iframeMatch = val.match(/src=["']([^"']+)["']/i);
+            if (iframeMatch && iframeMatch[1]) val = iframeMatch[1];
+            if (!val.includes("/maps/embed") && !val.includes("output=embed")) {
+              const pinMatch = val.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || val.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+              if (pinMatch) val = `https://maps.google.com/maps?q=${pinMatch[1]},${pinMatch[2]}&z=17&output=embed`;
+            }
           }
           stmts.push(
             env.DB.prepare(

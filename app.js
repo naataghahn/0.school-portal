@@ -259,7 +259,7 @@
     contactPhone: "02-123-4567",
     contactAddressTh: "โรงเรียนวัฒนศึกษา",
     contactAddressEn: "Watthanashuksa School",
-    mapEmbedUrl: "",
+    mapEmbedUrl: "https://maps.google.com/maps?q=19.5468332,99.7414325&z=17&output=embed",
     facebookUrl: "https://facebook.com",
     lineUrl: "https://line.me",
     youtubeUrl: "https://youtube.com",
@@ -896,10 +896,24 @@
       .join("");
   }
 
+  function normalizeMapEmbedUrl(raw) {
+    if (!raw) return "";
+    let str = String(raw).trim();
+    const iframeMatch = str.match(/src=["']([^"']+)["']/i);
+    if (iframeMatch && iframeMatch[1]) str = iframeMatch[1];
+    if (str.includes("/maps/embed") || str.includes("output=embed")) return str;
+    const pinMatch = str.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+    if (pinMatch) return `https://maps.google.com/maps?q=${pinMatch[1]},${pinMatch[2]}&z=17&output=embed`;
+    const atMatch = str.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+    if (atMatch) return `https://maps.google.com/maps?q=${atMatch[1]},${atMatch[2]}&z=17&output=embed`;
+    return str;
+  }
+
   // ==================== CONTACT PAGE ====================
   function renderContactPage() {
-    const mapHtml = SITE_SETTINGS.mapEmbedUrl
-      ? `<iframe class="map-frame" src="${escapeHtml(SITE_SETTINGS.mapEmbedUrl)}" allowfullscreen loading="lazy"></iframe>`
+    const mapSrc = normalizeMapEmbedUrl(SITE_SETTINGS.mapEmbedUrl);
+    const mapHtml = mapSrc
+      ? `<iframe class="map-frame" src="${escapeHtml(mapSrc)}" allowfullscreen loading="lazy"></iframe>`
       : `<div class="map-frame" style="display:grid;place-items:center;padding:24px;text-align:center;color:var(--text-soft)">
            <div>
              <strong>${escapeHtml(state.lang === "th" ? SITE_SETTINGS.schoolNameTh : SITE_SETTINGS.schoolNameEn)}</strong>
