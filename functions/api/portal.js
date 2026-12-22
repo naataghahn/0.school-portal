@@ -54,6 +54,7 @@ export async function onRequestGet(context) {
       slidesRows,
       galleryRows,
       extraStaffRows,
+      documentsRows,
     ] = await Promise.all([
       safeAll(env.DB, "SELECT Key, Value FROM Config"),
       safeAll(env.DB, "SELECT Key, Value FROM TT_Config"),
@@ -66,6 +67,7 @@ export async function onRequestGet(context) {
       safeAll(env.DB, "SELECT id, image_url, th_title, en_title, th_subtitle, en_subtitle, cta_label_th, cta_label_en, cta_target, sort_order, is_active FROM portal_slides ORDER BY sort_order ASC"),
       safeAll(env.DB, "SELECT id, album, image_url, th_caption, en_caption, event_date, sort_order FROM portal_gallery ORDER BY sort_order ASC, event_date DESC"),
       safeAll(env.DB, "SELECT id, group_name, name, position, department, photo_url, sort_order FROM portal_staff_extra ORDER BY sort_order ASC, name ASC"),
+      safeAll(env.DB, "SELECT id, category, ita_code, title, description, file_url, doc_date, sort_order FROM portal_documents ORDER BY sort_order ASC, doc_date DESC"),
     ]);
 
     // Fallback query if portal_announcements doesn't have cover_image/gallery_json yet
@@ -143,6 +145,17 @@ export async function onRequestGet(context) {
       sortOrder: r.sort_order ?? 0,
     }));
 
+    const documents = (documentsRows || []).map((d) => ({
+      id: d.id,
+      category: d.category || "เอกสารทั่วไป",
+      itaCode: d.ita_code || "",
+      title: d.title || "",
+      description: d.description || "",
+      fileUrl: d.file_url || "",
+      docDate: d.doc_date || "",
+      sortOrder: d.sort_order ?? 0,
+    }));
+
     return Response.json({
       source: "d1",
       services: mapServices(servicesRows || []),
@@ -152,6 +165,7 @@ export async function onRequestGet(context) {
       gallery: mapGallery(galleryRows || []),
       teachers,
       extraStaff,
+      documents,
       bellSchedule,
       settings,
     });

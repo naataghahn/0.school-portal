@@ -2915,3 +2915,62 @@ body.admin-page-body .admin-stat-card {
   font-weight: 800;
   color: var(--text);
 }
+
+/* Documents & ITA List */
+.docs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.doc-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  flex-wrap: wrap;
+}
+
+.doc-row:hover {
+  border-color: var(--primary);
+  background: var(--surface);
+}
+
+.doc-ita-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--primary);
+  color: #18181b;
+  font-size: 0.72rem;
+  font-weight: 800;
+  margin-right: 6px;
+}
+
+.doc-title {
+  font-size: 0.96rem;
+  font-weight: 800;
+}
+
+.doc-desc {
+  font-size: 0.82rem;
+  color: var(--text-soft);
+  margin-top: 2px;
+}
+
+.feedback-banner-card {
+  margin-top: 22px;
+  padding: 20px 22px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef08a 100%);
+  border: 1px solid var(--primary);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}

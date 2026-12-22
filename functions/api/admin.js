@@ -53,6 +53,17 @@ async function ensurePortalSchema(db) {
       note TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'รอตรวจสอบ',
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     )`,
+    `CREATE TABLE IF NOT EXISTS portal_documents (
+      id TEXT PRIMARY KEY, category TEXT NOT NULL DEFAULT 'เอกสารทั่วไป', ita_code TEXT NOT NULL DEFAULT '',
+      title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', file_url TEXT NOT NULL,
+      doc_date TEXT NOT NULL DEFAULT '', sort_order INTEGER NOT NULL DEFAULT 0
+    )`,
+    `CREATE TABLE IF NOT EXISTS portal_feedback (
+      id TEXT PRIMARY KEY, topic_type TEXT NOT NULL DEFAULT 'ข้อเสนอแนะ',
+      sender_name TEXT NOT NULL DEFAULT 'ไม่ประสงค์ออกนาม', contact TEXT NOT NULL DEFAULT '',
+      subject TEXT NOT NULL, message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'รับเรื่องแล้ว',
+      reply_note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`,
   ];
   for (const sql of ddl) {
     await db.prepare(sql).run();
@@ -359,6 +370,70 @@ export async function onRequestPost(context) {
       const id = String(data.id || "").trim();
       if (!id) return Response.json({ ok: false, error: "Missing admission id" }, { status: 400 });
       await env.DB.prepare("DELETE FROM portal_admissions WHERE id = ?").bind(id).run();
+      return Response.json({ ok: true });
+    }
+
+    if (action === "upsert_document") {
+      const id = String(data.id || "").trim() || `doc-${Date.now()}`;
+      const category = String(data.category || "เอกสารทั่วไป").trim();
+      const itaCode = String(data.itaCode || "").trim().toUpperCase();
+      const title = String(data.title || "").trim();
+      const description = String(data.description || "").trim();
+      const fileUrl = String(data.fileUrl || "").trim();
+      const docDate = String(data.docDate || "").trim();
+      const sortOrder = Number.isFinite(Number(data.sortOrder)) ? Number(data.sortOrder) : 1;
+
+      if (!title || !fileUrl) {
+        return Response.json({ ok: false, error: "กรุณากรอกชื่อเอกสารและลิงก์ไฟล์" }, { status: 400 });
+      }
+
+      await env.DB.prepare(
+        `INSERT INTO portal_documents (id, category, ita_code, title, description, file_url, doc_date, sort_order)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           category = excluded.category,
+           ita_code = excluded.ita_code,
+           title = excluded.title,
+           description = excluded.description,
+           file_url = excluded.file_url,
+           doc_date = excluded.doc_date,
+           sort_order = excluded.sort_order`
+      )
+        .bind(id, category, itaCode, title, description, fileUrl, docDate, sortOrder)
+        .run();
+
+      return Response.json({ ok: true, id });
+    }
+
+    if (action === "delete_document") {
+      const id = String(data.id || "").trim();
+      if (!id) return Response.json({ ok: false, error: "Missing document id" }, { status: 400 });
+      await env.DB.prepare("DELETE FROM portal_documents WHERE id = ?").bind(id).run();
+      return Response.json({ ok: true });
+    }
+
+    if (action === "list_feedback") {
+      const { results } = await env.DB.prepare(
+        "SELECT id, topic_type, sender_name, contact, subject, message, status, reply_note, created_at FROM portal_feedback ORDER BY created_at DESC LIMIT 200"
+      ).all();
+      return Response.json({ ok: true, feedback: results || [] });
+    }
+
+    if (action === "update_feedback") {
+      const id = String(data.id || "").trim();
+      const status = String(data.status || "รับเรื่องแล้ว").trim();
+      const replyNote = String(data.replyNote || "").trim();
+      if (!id) return Response.json({ ok: false, error: "Missing feedback id" }, { status: 400 });
+      await env.DB.prepare("UPDATE portal_feedback SET status = ?, reply_note = ? WHERE id = ?")
+        .bind(status, replyNote, id)
+        .run();
+      return Response.json({ ok: true });
+    }
+
+    if (action === "delete_feedback") {
+      const id = String(data.id || "").trim();
+      if (!id) return Response.json({ ok: false, error: "Missing feedback id" }, { status: 400 });
+      await env.DB.prepare("DELETE FROM portal_feedback WHERE id = ?").bind(id).run();
       return Response.json({ ok: true });
     }
 

@@ -12,6 +12,7 @@
       navAbout: "เกี่ยวกับโรงเรียน",
       navNews: "ข่าวและแกลเลอรี",
       navStaff: "บุคลากร",
+      navDocs: "เอกสาร & ITA",
       navPortal: "ระบบบริการ",
       navContact: "ติดต่อเรา",
       navConfig: "⚙️ จัดการหลังบ้าน",
@@ -114,6 +115,7 @@
       navAbout: "About",
       navNews: "News & Gallery",
       navStaff: "Staff",
+      navDocs: "Docs & ITA",
       navPortal: "Services Portal",
       navContact: "Contact",
       navConfig: "⚙️ Admin CMS",
@@ -330,6 +332,12 @@
 
   let TEACHERS = [];
   let EXTRA_STAFF = [];
+  let DOCUMENTS = [
+    { id: "doc-ita-o1", category: "ITA / ข้อมูลสาธารณะ", itaCode: "O1", title: "โครงสร้างและอำนาจหน้าที่ของสถานศึกษา", description: "เอกสารแสดงโครงสร้างการบริหารงานและอำนาจหน้าที่โรงเรียนวัฒนศึกษา", fileUrl: "https://drive.google.com", docDate: "2026-12-01" },
+    { id: "doc-ita-o2", category: "ITA / ข้อมูลสาธารณะ", itaCode: "O2", title: "ข้อมูลผู้บริหารและช่องทางการติดต่อสถานศึกษา", description: "รายละเอียดผู้บริหาร เบอร์โทรศัพท์ อีเมล และแผนที่สถานศึกษา", fileUrl: "https://drive.google.com", docDate: "2026-12-01" },
+    { id: "doc-cal-2569", category: "วิชาการ", itaCode: "", title: "ปฏิทินการศึกษา ประจำปีการศึกษา 2569 (PDF)", description: "กำหนดการเปิด-ปิดภาคเรียน วันสอบ และกิจกรรมสำคัญตลอดปีการศึกษา", fileUrl: "https://drive.google.com", docDate: "2026-11-15" },
+    { id: "doc-handbook", category: "การรับสมัคร", itaCode: "", title: "ระเบียบการรับสมัครนักเรียนและคู่มือนักเรียน", description: "คุณสมบัติ เอกสารประกอบการสมัคร และแนวปฏิบัติสำหรับนักเรียนและผู้ปกครอง", fileUrl: "https://drive.google.com", docDate: "2026-12-10" },
+  ];
 
   const QUICK_LINKS = [
     { id: "lms", icon: "book", th: "ระบบฐานข้อมูลกลาง", en: "Academic System" },
@@ -525,7 +533,7 @@
     { date: offsetDateStr(7), time: "ตลอดวัน / All Day", th: "กำหนดส่งบทคัดย่อโครงงานวิทยาศาสตร์", en: "Science Project Deadline" },
   ];
 
-  const VALID_PAGES = ["home", "about", "news", "staff", "portal", "contact"];
+  const VALID_PAGES = ["home", "about", "news", "staff", "docs", "portal", "contact"];
   const initialHash = (window.location.hash || "").replace(/^#/, "");
 
   const state = {
@@ -539,6 +547,8 @@
     newsFilter: "all",
     newsSearch: "",
     galleryAlbum: "all",
+    docCategory: "all",
+    docSearch: "",
     staffSearch: "",
     searchQuery: "",
     pinned: JSON.parse(localStorage.getItem("portal_pinned") || '["lms","hr-staff","timetable"]'),
@@ -1038,6 +1048,58 @@
     return str;
   }
 
+  // ==================== DOCUMENTS & ITA PAGE ====================
+  function renderDocsPage() {
+    const cats = ["all", ...new Set(DOCUMENTS.map((d) => d.category).filter(Boolean))];
+    const catEl = $("#docCategories");
+    if (catEl) {
+      catEl.innerHTML = cats
+        .map(
+          (c) =>
+            `<button type="button" class="chip ${state.docCategory === c ? "active" : ""}" data-doc-cat="${escapeHtml(c)}">${
+              c === "all" ? t("catAll") : escapeHtml(c)
+            }</button>`
+        )
+        .join("");
+    }
+
+    const q = state.docSearch.trim().toLowerCase();
+    const list = DOCUMENTS.filter((d) => {
+      const matchCat = state.docCategory === "all" || d.category === state.docCategory;
+      const matchQ =
+        !q ||
+        d.title.toLowerCase().includes(q) ||
+        (d.description || "").toLowerCase().includes(q) ||
+        (d.itaCode || "").toLowerCase().includes(q);
+      return matchCat && matchQ;
+    });
+
+    const listEl = $("#docsList");
+    if (!listEl) return;
+    if (list.length === 0) {
+      listEl.innerHTML = `<p class="panel-desc">${t("noServicesFound")}</p>`;
+      return;
+    }
+
+    listEl.innerHTML = list
+      .map(
+        (d) => `
+      <div class="doc-row">
+        <div style="flex:1;min-width:220px">
+          <div class="doc-title">
+            ${d.itaCode ? `<span class="doc-ita-badge">${escapeHtml(d.itaCode)}</span>` : ""}
+            ${escapeHtml(d.title)}
+          </div>
+          <div class="doc-desc">${escapeHtml(d.category)}${d.docDate ? ` • ${escapeHtml(d.docDate)}` : ""}${d.description ? ` — ${escapeHtml(d.description)}` : ""}</div>
+        </div>
+        <a href="${escapeHtml(d.fileUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+          ดาวน์โหลด / เปิดดู ↗
+        </a>
+      </div>`
+      )
+      .join("");
+  }
+
   // ==================== CONTACT PAGE ====================
   function renderContactPage() {
     const mapSrc = normalizeMapEmbedUrl(SITE_SETTINGS.mapEmbedUrl);
@@ -1075,6 +1137,13 @@
           </div>
         </div>
         <div>${mapHtml}</div>
+      </div>
+      <div class="feedback-banner-card">
+        <div>
+          <h3 style="margin:0 0 4px;font-size:1.08rem">📢 ${state.lang === "th" ? "สายตรงผู้อำนวยการ / ข้อเสนอแนะและร้องเรียน" : "Direct Line to School Director"}</h3>
+          <p style="margin:0;font-size:0.88rem;color:#52525b">${state.lang === "th" ? "ส่งข้อเสนอแนะ คำติชม หรือแจ้งเบาะแสถึงผู้บริหารโดยตรง (รองรับการไม่ประสงค์ออกนามและติดตามสถานะ)" : "Submit suggestions or feedback directly to school leadership (anonymous supported)."}</p>
+        </div>
+        <button type="button" class="btn btn-primary" data-open-feedback="1">${state.lang === "th" ? "ส่งเรื่อง / ติดตามสถานะ →" : "Open Feedback →"}</button>
       </div>
     `;
   }
@@ -1338,6 +1407,7 @@
     renderAboutPage();
     renderNewsPage();
     renderStaffPage();
+    renderDocsPage();
     renderContactPage();
     renderGreeting();
     renderQuickLinks();
@@ -2100,6 +2170,19 @@
         return;
       }
 
+      const docCatBtn = e.target.closest("[data-doc-cat]");
+      if (docCatBtn) {
+        state.docCategory = docCatBtn.dataset.docCat;
+        renderDocsPage();
+        return;
+      }
+
+      if (e.target.closest("[data-open-feedback]")) {
+        e.preventDefault();
+        openModal("feedbackModal");
+        return;
+      }
+
       const lbEl = e.target.closest("[data-lightbox-list]");
       if (lbEl) {
         const list = lbEl.dataset.lightboxList === "home" ? GALLERY.slice(0, 4) : getFilteredGallery();
@@ -2210,6 +2293,11 @@
       renderStaffPage();
     });
 
+    $("#docSearchInput")?.addEventListener("input", (e) => {
+      state.docSearch = e.target.value;
+      renderDocsPage();
+    });
+
     document.addEventListener("keydown", (e) => {
       if (e.key === "/" && document.activeElement?.tagName !== "INPUT" && state.page === "portal") {
         e.preventDefault();
@@ -2220,6 +2308,7 @@
         closeModal("adminModal");
         closeModal("lightboxModal");
         closeModal("admissionModal");
+        closeModal("feedbackModal");
       } else if (!$("#lightboxModal")?.classList.contains("hidden")) {
         if (e.key === "ArrowLeft") $("#lightboxPrev")?.click();
         if (e.key === "ArrowRight") $("#lightboxNext")?.click();
@@ -2436,6 +2525,72 @@
       }
     });
 
+    $$("[data-fb-mode]").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.fbMode;
+        $$("[data-fb-mode]").forEach((b) => b.classList.toggle("active", b === btn));
+        $("#feedbackSubmitForm")?.classList.toggle("hidden", mode !== "send");
+        $("#feedbackTrackForm")?.classList.toggle("hidden", mode !== "track");
+      })
+    );
+
+    $("#feedbackSubmitForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msgEl = $("#feedbackSubmitMsg");
+      msgEl.classList.add("hidden");
+      const payload = Object.fromEntries(new FormData(e.target).entries());
+      try {
+        const res = await fetch("/api/feedback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const out = await res.json();
+        if (!res.ok || !out.ok) {
+          msgEl.className = "form-error";
+          msgEl.textContent = out.error || "ส่งเรื่องไม่สำเร็จ";
+          msgEl.classList.remove("hidden");
+          return;
+        }
+        msgEl.className = "form-status";
+        msgEl.textContent = `ส่งเรื่องถึงผู้อำนวยการเรียบร้อยแล้ว! เลขที่อ้างอิงของคุณคือ ${out.id}`;
+        msgEl.classList.remove("hidden");
+        e.target.reset();
+      } catch {
+        msgEl.className = "form-error";
+        msgEl.textContent = "ไม่สามารถเชื่อมต่อระบบสายตรงได้";
+        msgEl.classList.remove("hidden");
+      }
+    });
+
+    $("#feedbackTrackForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const q = $("#fbTrackQuery").value.trim();
+      const box = $("#feedbackTrackResult");
+      box.innerHTML = `<p class="panel-desc">กำลังค้นหา...</p>`;
+      try {
+        const res = await fetch(`/api/feedback?q=${encodeURIComponent(q)}`);
+        const out = await res.json();
+        if (!res.ok || !out.ok || !out.item) {
+          box.innerHTML = `<p class="form-error">${escapeHtml(out.error || "ไม่พบเลขที่อ้างอิงนี้")}</p>`;
+          return;
+        }
+        const it = out.item;
+        box.innerHTML = `
+          <div class="admin-item" style="flex-direction:column;align-items:stretch;gap:6px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <strong>${escapeHtml(it.id)} — ${escapeHtml(it.subject)}</strong>
+              <span class="badge badge-semester">${escapeHtml(it.status)}</span>
+            </div>
+            <div class="admin-item-sub">ประเภท: ${escapeHtml(it.topic_type)}</div>
+            ${it.reply_note ? `<div style="margin-top:4px;padding:8px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--border);font-size:0.85rem"><strong>คำชี้แจงจากโรงเรียน:</strong> ${escapeHtml(it.reply_note)}</div>` : ""}
+          </div>
+        `;
+      } catch {
+        box.innerHTML = `<p class="form-error">ไม่สามารถเชื่อมต่อระบบตรวจสอบสถานะได้</p>`;
+      }
+    });
+
     $$(".modal-backdrop").forEach((backdrop) =>
       backdrop.addEventListener("click", (e) => {
         if (e.target === backdrop) backdrop.classList.add("hidden");
@@ -2463,6 +2618,7 @@
       if (Array.isArray(data.gallery) && data.gallery.length > 0) GALLERY = data.gallery;
       if (Array.isArray(data.teachers) && data.teachers.length > 0) TEACHERS = data.teachers;
       if (Array.isArray(data.extraStaff)) EXTRA_STAFF = data.extraStaff;
+      if (Array.isArray(data.documents) && data.documents.length > 0) DOCUMENTS = data.documents;
       if (Array.isArray(data.bellSchedule) && data.bellSchedule.length > 0) BELL_SCHEDULE = data.bellSchedule;
       if (data.settings && Object.keys(data.settings).length > 0) {
         Object.assign(SITE_SETTINGS, data.settings);

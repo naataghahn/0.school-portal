@@ -15,6 +15,8 @@
     services: { title: "ระบบบริการและลิงก์พอร์ทัล", desc: "จัดการการ์ดบริการ สีประจำการ์ด และลิงก์ไปยังระบบย่อยทั้ง 3 โปรแกรม" },
     events: { title: "ปฏิทินการศึกษา", desc: "เพิ่มหรือลบกำหนดการและวันสำคัญบนปฏิทินโรงเรียน" },
     admissions: { title: "ใบสมัครเรียนออนไลน์ (Admissions)", desc: "ตรวจสอบรายชื่อผู้สมัครเรียนใหม่และอัปเดตสถานะการคัดเลือก" },
+    documents: { title: "ศูนย์ดาวน์โหลดเอกสาร & งาน ITA", desc: "เพิ่มไฟล์เอกสาร PDF / Google Drive และรหัสตัวชี้วัด ITA (O1–O37)" },
+    feedback: { title: "สายตรงผู้อำนวยการ & ข้อเสนอแนะ", desc: "รับเรื่องร้องเรียน ข้อเสนอแนะ และบันทึกคำชี้แจงตอบกลับ" },
     settings: { title: "ตั้งค่าเว็บไซต์ & ข้อมูลโรงเรียน", desc: "แก้ไขชื่อโรงเรียน โลโก้ สีหลัก คำขวัญ ประวัติ วิสัยทัศน์ ผู้บริหาร และแผนที่" },
   };
 
@@ -29,6 +31,8 @@
     events: [],
     extraStaff: [],
     admissions: [],
+    documents: [],
+    feedback: [],
     teachersCount: 0,
     settings: {
       schoolNameTh: "โรงเรียนวัฒนศึกษา",
@@ -62,6 +66,7 @@
     editingNewsId: null,
     editingGalleryId: null,
     editingStaffId: null,
+    editingDocId: null,
     editingServiceId: null,
   };
 
@@ -142,6 +147,7 @@
       state.services = data.services || [];
       state.events = data.events || [];
       state.extraStaff = data.extraStaff || [];
+      state.documents = data.documents || [];
       state.teachersCount = Array.isArray(data.teachers) ? data.teachers.length : 0;
       if (data.settings) Object.assign(state.settings, data.settings);
 
@@ -196,8 +202,30 @@
     $("#adminSidebarBackdrop")?.classList.add("hidden");
     if (tabName === "admissions") {
       loadAdmissions();
+    } else if (tabName === "feedback") {
+      loadFeedback();
     }
     renderTab();
+  }
+
+  async function loadFeedback() {
+    try {
+      const res = await fetch("/api/admin", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${state.token}`,
+        },
+        body: JSON.stringify({ action: "list_feedback", data: {} }),
+      });
+      const out = await res.json();
+      if (out.ok) {
+        state.feedback = out.feedback || [];
+        renderTab();
+      }
+    } catch {
+      // ignore
+    }
   }
 
   async function loadAdmissions() {
@@ -817,6 +845,149 @@
           if (await callAdminApi("delete_admission", { id: btn.dataset.delAdm })) {
             await loadAdmissions();
             showStatus("ลบใบสมัครเรียบร้อยแล้ว");
+          }
+        })
+      );
+      return;
+    }
+
+    if (state.tab === "documents") {
+      const editing = state.documents.find((d) => d.id === state.editingDocId) || null;
+      area.innerHTML = `
+        <div class="admin-split-wide">
+          <div class="panel">
+            <div class="sub-heading">เอกสารและข้อมูล ITA ทั้งหมด (${state.documents.length})</div>
+            <div class="admin-list">
+              ${state.documents
+                .map(
+                  (d) => `
+                <div class="admin-item">
+                  <div class="admin-item-info">
+                    <div class="admin-item-title">${d.itaCode ? `[${esc(d.itaCode)}] ` : ""}${esc(d.title)}</div>
+                    <div class="admin-item-sub">${esc(d.category)}${d.docDate ? ` • ${esc(d.docDate)}` : ""}</div>
+                  </div>
+                  <div class="admin-item-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" data-edit-doc="${esc(d.id)}">แก้ไข</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-del-doc="${esc(d.id)}">ลบ</button>
+                  </div>
+                </div>`
+                )
+                .join("") || '<p class="panel-desc">ยังไม่มีเอกสารในระบบ</p>'}
+            </div>
+          </div>
+          <form id="docForm" class="admin-form panel">
+            <h4>${editing ? "แก้ไขเอกสาร / ลิงก์ ITA" : "เพิ่มเอกสาร / ข้อมูล ITA ใหม่"}</h4>
+            <input type="hidden" name="id" value="${editing ? esc(editing.id) : ""}" />
+            <div class="admin-grid-2">
+              <div class="form-group"><label>หมวดหมู่</label>
+                <select name="category">
+                  <option value="ITA / ข้อมูลสาธารณะ" ${editing?.category === "ITA / ข้อมูลสาธารณะ" ? "selected" : ""}>ITA / ข้อมูลสาธารณะ</option>
+                  <option value="วิชาการ" ${editing?.category === "วิชาการ" ? "selected" : ""}>วิชาการ</option>
+                  <option value="การรับสมัคร" ${editing?.category === "การรับสมัคร" ? "selected" : ""}>การรับสมัคร</option>
+                  <option value="จัดซื้อจัดจ้าง" ${editing?.category === "จัดซื้อจัดจ้าง" ? "selected" : ""}>จัดซื้อจัดจ้าง</option>
+                  <option value="เอกสารทั่วไป" ${editing?.category === "เอกสารทั่วไป" ? "selected" : ""}>เอกสารทั่วไป</option>
+                </select>
+              </div>
+              <div class="form-group"><label>รหัส ITA (ถ้ามี เช่น O1, O7)</label>
+                <input type="text" name="itaCode" value="${editing ? esc(editing.itaCode) : ""}" placeholder="O1" />
+              </div>
+            </div>
+            <div class="form-group"><label>ชื่อเอกสาร / หัวข้อ</label><input type="text" name="title" required value="${editing ? esc(editing.title) : ""}" /></div>
+            <div class="form-group"><label>คำอธิบายสั้น</label><textarea name="description" rows="2">${editing ? esc(editing.description) : ""}</textarea></div>
+            <div class="form-group"><label>ลิงก์ไฟล์ (Google Drive / PDF / เว็บปลายทาง)</label><input type="url" name="fileUrl" required value="${editing ? esc(editing.fileUrl) : ""}" placeholder="https://drive.google.com/..." /></div>
+            <div class="admin-grid-2">
+              <div class="form-group"><label>วันที่เอกสาร</label><input type="date" name="docDate" value="${editing ? esc(editing.docDate) : todayISO()}" /></div>
+              <div class="form-group"><label>ลำดับการแสดง</label><input type="number" name="sortOrder" value="${editing?.sortOrder ?? state.documents.length + 1}" min="1" /></div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button type="submit" class="btn btn-primary" style="flex:1">${editing ? "บันทึกเอกสาร" : "เพิ่มเอกสาร"}</button>
+              ${editing ? '<button type="button" id="cancelDocEdit" class="btn btn-secondary">ยกเลิก</button>' : ""}
+            </div>
+          </form>
+        </div>
+      `;
+      area.querySelectorAll("[data-edit-doc]").forEach((b) =>
+        b.addEventListener("click", () => {
+          state.editingDocId = b.dataset.editDoc;
+          renderTab();
+        })
+      );
+      area.querySelectorAll("[data-del-doc]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          if (!confirm("ยืนยันการลบเอกสารนี้?")) return;
+          if (await callAdminApi("delete_document", { id: b.dataset.delDoc })) showStatus("ลบเอกสารเรียบร้อยแล้ว");
+        })
+      );
+      area.querySelector("#cancelDocEdit")?.addEventListener("click", () => {
+        state.editingDocId = null;
+        renderTab();
+      });
+      area.querySelector("#docForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const payload = Object.fromEntries(new FormData(e.target).entries());
+        if (await callAdminApi("upsert_document", payload)) {
+          state.editingDocId = null;
+          showStatus("บันทึกเอกสารลง school-db เรียบร้อยแล้ว");
+        }
+      });
+      return;
+    }
+
+    if (state.tab === "feedback") {
+      area.innerHTML = `
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px">
+            <div>
+              <h4 style="margin:0">กล่องสายตรงผู้อำนวยการ &amp; ข้อเสนอแนะ (${state.feedback.length} เรื่อง)</h4>
+              <p class="panel-desc">อัปเดตสถานะและเขียนคำชี้แจงเพื่อให้ผู้แจ้งตรวจสอบผ่านเลขที่อ้างอิง (FB-...) ได้ทันที</p>
+            </div>
+            <button type="button" id="refreshFeedbackBtn" class="btn btn-secondary btn-sm">รีเฟรชข้อมูล</button>
+          </div>
+          <div class="admin-list" style="max-height:640px">
+            ${state.feedback
+              .map(
+                (fb) => `
+              <div class="admin-item" style="flex-direction:column;align-items:stretch;gap:8px">
+                <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+                  <div>
+                    <div class="admin-item-title">${esc(fb.id)} [${esc(fb.topic_type)}] — ${esc(fb.subject)}</div>
+                    <div class="admin-item-sub">ผู้ส่ง: ${esc(fb.sender_name)}${fb.contact ? ` • ติดต่อ: ${esc(fb.contact)}` : ""} • ${esc(fb.created_at || "")}</div>
+                  </div>
+                  <button type="button" class="btn btn-ghost btn-sm" data-del-fb="${esc(fb.id)}">ลบ</button>
+                </div>
+                <p style="margin:0;font-size:0.86rem;color:var(--text-muted);white-space:pre-line">${esc(fb.message)}</p>
+                <form class="fb-reply-form" data-fb-id="${esc(fb.id)}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:6px;border-top:1px dashed var(--border)">
+                  <select name="status" style="padding:6px 10px;border-radius:8px;border:1px solid var(--border);font-size:0.82rem">
+                    <option value="รับเรื่องแล้ว" ${fb.status === "รับเรื่องแล้ว" ? "selected" : ""}>รับเรื่องแล้ว</option>
+                    <option value="กำลังดำเนินการ" ${fb.status === "กำลังดำเนินการ" ? "selected" : ""}>กำลังดำเนินการ</option>
+                    <option value="ดำเนินการเสร็จสิ้น" ${fb.status === "ดำเนินการเสร็จสิ้น" ? "selected" : ""}>ดำเนินการเสร็จสิ้น</option>
+                  </select>
+                  <input type="text" name="replyNote" value="${esc(fb.reply_note || "")}" placeholder="คำชี้แจง / ผลการดำเนินการตอบกลับ..." style="flex:1;min-width:200px;padding:6px 10px;border-radius:8px;border:1px solid var(--border);font-size:0.84rem" />
+                  <button type="submit" class="btn btn-primary btn-sm">บันทึกคำตอบ</button>
+                </form>
+              </div>`
+              )
+              .join("") || '<p class="panel-desc">ยังไม่มีเรื่องร้องเรียนหรือข้อเสนอแนะ</p>'}
+          </div>
+        </div>
+      `;
+      area.querySelector("#refreshFeedbackBtn")?.addEventListener("click", loadFeedback);
+      area.querySelectorAll("[data-del-fb]").forEach((btn) =>
+        btn.addEventListener("click", async () => {
+          if (!confirm("ยืนยันการลบเรื่องนี้?")) return;
+          if (await callAdminApi("delete_feedback", { id: btn.dataset.delFb })) {
+            await loadFeedback();
+            showStatus("ลบรายการเรียบร้อยแล้ว");
+          }
+        })
+      );
+      area.querySelectorAll(".fb-reply-form").forEach((form) =>
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const fd = new FormData(form);
+          if (await callAdminApi("update_feedback", { id: form.dataset.fbId, status: fd.get("status"), replyNote: fd.get("replyNote") })) {
+            await loadFeedback();
+            showStatus("บันทึกสถานะและคำชี้แจงเรียบร้อยแล้ว");
           }
         })
       );

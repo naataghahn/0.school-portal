@@ -91,6 +91,29 @@ CREATE TABLE IF NOT EXISTS portal_admissions (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS portal_documents (
+  id TEXT PRIMARY KEY,
+  category TEXT NOT NULL DEFAULT 'เอกสารทั่วไป',
+  ita_code TEXT NOT NULL DEFAULT '',
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  file_url TEXT NOT NULL,
+  doc_date TEXT NOT NULL DEFAULT '',
+  sort_order INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS portal_feedback (
+  id TEXT PRIMARY KEY,
+  topic_type TEXT NOT NULL DEFAULT 'ข้อเสนอแนะ',
+  sender_name TEXT NOT NULL DEFAULT 'ไม่ประสงค์ออกนาม',
+  contact TEXT NOT NULL DEFAULT '',
+  subject TEXT NOT NULL,
+  message TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'รับเรื่องแล้ว',
+  reply_note TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- Seed initial services
 INSERT OR IGNORE INTO portal_services (id, icon, category, roles, th_title, en_title, th_desc, en_desc, url, color, sort_order) VALUES
 ('lms', 'book', 'academic', '["student","teacher"]', 'ระบบฐานข้อมูลกลาง & วิชาการ', 'Central Academic System', 'เช็กชื่อเข้าเรียน ผลการเรียน ปพ.3 ชุมนุม และเยี่ยมบ้านนักเรียน', 'Attendance, grades, transcripts, clubs, and student home visits.', 'https://lms.school.ac.th', '#ca8a04', 1),

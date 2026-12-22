@@ -11,7 +11,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261222b" />
+  <link rel="stylesheet" href="styles.css?v=20261222c" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -58,6 +58,7 @@
         <a href="#about" class="nav-link" data-nav="about" data-i18n="navAbout">เกี่ยวกับโรงเรียน</a>
         <a href="#news" class="nav-link" data-nav="news" data-i18n="navNews">ข่าวและแกลเลอรี</a>
         <a href="#staff" class="nav-link" data-nav="staff" data-i18n="navStaff">บุคลากร</a>
+        <a href="#docs" class="nav-link" data-nav="docs" data-i18n="navDocs">เอกสาร &amp; ITA</a>
         <a href="#portal" class="nav-link nav-link-portal" data-nav="portal" data-i18n="navPortal">ระบบบริการ</a>
         <a href="#contact" class="nav-link" data-nav="contact" data-i18n="navContact">ติดต่อเรา</a>
         <a href="admin.html" id="navAdminConfig" class="nav-link nav-link-admin hidden" data-i18n="navConfig">⚙️ จัดการหลังบ้าน</a>
@@ -129,6 +130,7 @@
       <a href="#about" class="mobile-nav-link" data-nav="about" data-i18n="navAbout">เกี่ยวกับโรงเรียน</a>
       <a href="#news" class="mobile-nav-link" data-nav="news" data-i18n="navNews">ข่าวและแกลเลอรี</a>
       <a href="#staff" class="mobile-nav-link" data-nav="staff" data-i18n="navStaff">บุคลากร</a>
+      <a href="#docs" class="mobile-nav-link" data-nav="docs" data-i18n="navDocs">เอกสาร &amp; ITA</a>
       <a href="#portal" class="mobile-nav-link" data-nav="portal" data-i18n="navPortal">ระบบบริการ</a>
       <a href="#contact" class="mobile-nav-link" data-nav="contact" data-i18n="navContact">ติดต่อเรา</a>
       <a href="admin.html" id="mobileNavAdminConfig" class="mobile-nav-link hidden" data-i18n="navConfig">⚙️ จัดการหลังบ้าน</a>
@@ -454,6 +456,26 @@
     </main>
   </section>
 
+  <!-- ==================== VIEW 5B: DOCUMENTS & ITA ==================== -->
+  <section id="view-docs" class="page-view hidden">
+    <div class="page-banner">
+      <div class="container">
+        <span class="section-eyebrow">DOCUMENTS &amp; ITA</span>
+        <h1 class="page-banner-title" data-i18n="docsPageTitle">ศูนย์ดาวน์โหลดเอกสาร &amp; ข้อมูลสาธารณะ (ITA)</h1>
+        <p class="page-banner-sub" data-i18n="docsPageSub">รวมเอกสารดาวน์โหลด คู่มือนักเรียน ปฏิทินการศึกษา และข้อมูลความโปร่งใสสถานศึกษา (O1–O37)</p>
+      </div>
+    </div>
+    <div class="container page-body">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="category-chips" id="docCategories" style="margin-bottom:0"></div>
+          <input type="search" id="docSearchInput" class="inline-search" data-i18n-placeholder="searchDocsPlaceholder" placeholder="ค้นหาชื่อเอกสาร หรือรหัส O1..." />
+        </div>
+        <div class="docs-list" id="docsList"></div>
+      </div>
+    </div>
+  </section>
+
   <!-- ==================== VIEW 6: CONTACT ==================== -->
   <section id="view-contact" class="page-view hidden">
     <div class="page-banner">
@@ -483,6 +505,7 @@
           <a href="#about" data-nav="about" data-i18n="navAbout">เกี่ยวกับโรงเรียน</a>
           <a href="#news" data-nav="news" data-i18n="navNews">ข่าวและแกลเลอรี</a>
           <a href="#staff" data-nav="staff" data-i18n="navStaff">บุคลากร</a>
+          <a href="#docs" data-nav="docs" data-i18n="navDocs">เอกสาร &amp; ITA</a>
           <a href="#portal" data-nav="portal" data-i18n="navPortal">ระบบบริการ</a>
         </div>
       </div>
@@ -492,6 +515,7 @@
           <a href="#help" data-modal-info="helpdesk" data-i18n="footerHelp">แจ้งปัญหาการใช้งาน</a>
           <a href="#privacy" data-modal-info="privacy" data-i18n="footerPrivacy">นโยบายความเป็นส่วนตัว</a>
           <a href="#contact" data-nav="contact" data-i18n="footerContact">ติดต่อโรงเรียน</a>
+          <a href="#feedback" data-open-feedback="1" data-i18n="footerFeedback">📢 สายตรงผู้อำนวยการ</a>
         </div>
       </div>
     </div>
@@ -688,6 +712,65 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261222b"></script>
+  <!-- Direct Line to Director / Feedback Modal -->
+  <div id="feedbackModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="feedbackModalTitle">
+    <div class="modal-card modal-detail">
+      <div class="modal-header">
+        <h3 id="feedbackModalTitle" data-i18n="feedbackTitle">📢 สายตรงผู้อำนวยการ / ข้อเสนอแนะ-ร้องเรียน</h3>
+        <button type="button" class="icon-btn-sm modal-close" data-close-modal="feedbackModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body detail-scroll-body">
+        <div class="admin-tabs" style="margin-bottom:14px">
+          <button type="button" class="admin-tab active" data-fb-mode="send" data-i18n="fbSendTab">ส่งเรื่องถึงผู้อำนวยการ</button>
+          <button type="button" class="admin-tab" data-fb-mode="track" data-i18n="fbTrackTab">ติดตามสถานะเรื่อง</button>
+        </div>
+
+        <form id="feedbackSubmitForm">
+          <div class="admin-grid-2">
+            <div class="form-group">
+              <label>ประเภทเรื่อง</label>
+              <select name="topicType">
+                <option value="ข้อเสนอแนะ">ข้อเสนอแนะ</option>
+                <option value="ร้องเรียน">ร้องเรียน / แจ้งเบาะแส</option>
+                <option value="ชื่นชม">ชื่นชม / ให้กำลังใจ</option>
+                <option value="สอบถามข้อมูล">สอบถามข้อมูล</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>ชื่อผู้ส่ง (เว้นว่างได้หากไม่ประสงค์ออกนาม)</label>
+              <input type="text" name="senderName" placeholder="ไม่ประสงค์ออกนาม" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>ช่องทางติดต่อกลับ (เบอร์โทร / อีเมล — ไม่บังคับ)</label>
+            <input type="text" name="contact" placeholder="ไม่บังคับ" />
+          </div>
+          <div class="form-group">
+            <label>หัวข้อเรื่อง</label>
+            <input type="text" name="subject" required placeholder="ระบุหัวข้อสั้นๆ" />
+          </div>
+          <div class="form-group">
+            <label>รายละเอียด</label>
+            <textarea name="message" rows="4" required placeholder="พิมพ์รายละเอียดข้อเสนอแนะหรือเรื่องที่ต้องการแจ้ง..."></textarea>
+          </div>
+          <div id="feedbackSubmitMsg" class="form-status hidden"></div>
+          <button type="submit" class="btn btn-primary btn-full">ส่งเรื่องถึงผู้อำนวยการ</button>
+        </form>
+
+        <form id="feedbackTrackForm" class="hidden">
+          <div class="form-group">
+            <label>เลขที่อ้างอิง (FB-...)</label>
+            <div style="display:flex;gap:8px">
+              <input type="text" id="fbTrackQuery" required placeholder="เช่น FB-2569-1234" />
+              <button type="submit" class="btn btn-primary btn-sm" style="flex-shrink:0">ตรวจสอบ</button>
+            </div>
+          </div>
+          <div id="feedbackTrackResult"></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=20261222c"></script>
 </body>
 </html>
