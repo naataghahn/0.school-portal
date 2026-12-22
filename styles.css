@@ -2841,3 +2841,77 @@ body.admin-page-body .admin-stat-card {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Organization Chart */
+.org-chart-img-wrap {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.org-chart-img {
+  max-width: 100%;
+  max-height: 540px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  cursor: zoom-in;
+  box-shadow: var(--shadow-sm);
+}
+
+.org-tree {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 0;
+}
+
+.org-tier {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.org-connector {
+  width: 2px;
+  height: 22px;
+  background: var(--primary);
+}
+
+.org-node {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--primary);
+  border-radius: 12px;
+  padding: 12px 18px;
+  text-align: center;
+  min-width: 190px;
+  max-width: 260px;
+}
+
+.org-node-top {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  border-top-width: 4px;
+}
+
+.org-node-board {
+  border-top-color: #ca8a04;
+}
+
+.org-node-dept {
+  background: var(--surface);
+}
+
+.org-node-role {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #854d0e;
+  margin-bottom: 3px;
+}
+
+.org-node-name {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--text);
+}

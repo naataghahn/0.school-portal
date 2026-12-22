@@ -11,6 +11,7 @@
     slides: { title: "สไลด์แบนเนอร์หน้าแรก", desc: "เพิ่ม แก้ไข หรือจัดลำดับภาพสไลด์ขนาดใหญ่บนหน้าแรก" },
     announcements: { title: "ข่าวสารและรูปปก", desc: "โพสต์ข่าวประชาสัมพันธ์ พร้อมรูปหน้าปกและแกลเลอรีรูปภาพในข่าว" },
     gallery: { title: "คลังภาพกิจกรรม (Gallery)", desc: "เพิ่มและจัดหมวดหมู่ภาพกิจกรรมโรงเรียน (รองรับลิงก์ Google Drive)" },
+    staff: { title: "บุคลากรภายนอก & แผนผังองค์กร", desc: "เพิ่มรายชื่อคณะกรรมการ/บุคคลภายนอก และอัปโหลดลิงก์รูปแผนผังองค์กร" },
     services: { title: "ระบบบริการและลิงก์พอร์ทัล", desc: "จัดการการ์ดบริการ สีประจำการ์ด และลิงก์ไปยังระบบย่อยทั้ง 3 โปรแกรม" },
     events: { title: "ปฏิทินการศึกษา", desc: "เพิ่มหรือลบกำหนดการและวันสำคัญบนปฏิทินโรงเรียน" },
     settings: { title: "ตั้งค่าเว็บไซต์ & ข้อมูลโรงเรียน", desc: "แก้ไขชื่อโรงเรียน โลโก้ สีหลัก คำขวัญ ประวัติ วิสัยทัศน์ ผู้บริหาร และแผนที่" },
@@ -25,6 +26,7 @@
     gallery: [],
     services: [],
     events: [],
+    extraStaff: [],
     teachersCount: 0,
     settings: {
       schoolNameTh: "โรงเรียนวัฒนศึกษา",
@@ -49,6 +51,7 @@
       contactPhone: "",
       contactEmail: "",
       mapEmbedUrl: "",
+      orgChartImage: "",
       facebookUrl: "",
       lineUrl: "",
       youtubeUrl: "",
@@ -56,6 +59,7 @@
     editingSlideId: null,
     editingNewsId: null,
     editingGalleryId: null,
+    editingStaffId: null,
     editingServiceId: null,
   };
 
@@ -135,6 +139,7 @@
       state.gallery = data.gallery || [];
       state.services = data.services || [];
       state.events = data.events || [];
+      state.extraStaff = data.extraStaff || [];
       state.teachersCount = Array.isArray(data.teachers) ? data.teachers.length : 0;
       if (data.settings) Object.assign(state.settings, data.settings);
 
@@ -473,6 +478,105 @@
         if (await callAdminApi("upsert_gallery", payload)) {
           state.editingGalleryId = null;
           showStatus("บันทึกภาพกิจกรรมเรียบร้อยแล้ว");
+        }
+      });
+      return;
+    }
+
+    if (state.tab === "staff") {
+      const editing = state.extraStaff.find((x) => x.id === state.editingStaffId) || null;
+      const orgUrl = state.settings.orgChartImage || "";
+      area.innerHTML = `
+        <div class="panel" style="margin-bottom:20px">
+          <h4 style="margin:0 0 8px">🖼️ รูปแผนผังองค์กร (Organization Chart)</h4>
+          <p class="panel-desc" style="margin-bottom:12px">ทำแผนผังใน Canva / PowerPoint แล้วนำลิงก์รูปจาก Google Drive หรือ URL มาวาง (แสดงทั้งในหน้าเกี่ยวกับโรงเรียนและหน้าบุคลากร)</p>
+          <form id="orgChartForm" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+            <input type="url" name="orgChartImage" style="flex:1;min-width:240px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt)" value="${esc(orgUrl)}" placeholder="https://drive.google.com/file/d/.../view" />
+            <button type="submit" class="btn btn-primary btn-sm">บันทึกรูปผังองค์กร</button>
+          </form>
+          ${orgUrl ? `<div style="margin-top:12px"><img src="${esc(orgUrl)}" alt="Org Chart Preview" style="max-height:220px;border-radius:12px;border:1px solid var(--border)" /></div>` : ""}
+        </div>
+
+        <div class="admin-split-wide">
+          <div class="panel">
+            <div class="sub-heading">บุคลากรภายนอก / คณะกรรมการเพิ่มเติม (${state.extraStaff.length})</div>
+            <p class="panel-desc" style="margin-bottom:12px">รายชื่อครูในระบบหลักดึงจากตาราง Teachers อัตโนมัติ (${state.teachersCount} ท่าน) — ส่วนนี้สำหรับเพิ่มบุคคลภายนอกที่ไม่ได้ใช้ Login</p>
+            <div class="admin-list">
+              ${state.extraStaff
+                .map(
+                  (x) => `
+                <div class="admin-item">
+                  ${x.pic ? `<img class="admin-item-thumb" src="${esc(x.pic)}" alt="" style="border-radius:50%;width:40px;height:40px" />` : ""}
+                  <div class="admin-item-info">
+                    <div class="admin-item-title">${esc(x.name)}</div>
+                    <div class="admin-item-sub">${esc(x.position)} • ${esc(x.groupName)}</div>
+                  </div>
+                  <div class="admin-item-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" data-edit-ext="${esc(x.id)}">แก้ไข</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-del-ext="${esc(x.id)}">ลบ</button>
+                  </div>
+                </div>`
+                )
+                .join("") || '<p class="panel-desc">ยังไม่มีรายชื่อบุคคลภายนอกเพิ่มเติม</p>'}
+            </div>
+          </div>
+
+          <form id="extStaffForm" class="admin-form panel">
+            <h4>${editing ? "แก้ไขข้อมูลบุคคลภายนอก" : "เพิ่มบุคคลภายนอก / คณะกรรมการ"}</h4>
+            <input type="hidden" name="id" value="${editing ? esc(editing.id) : ""}" />
+            <div class="form-group"><label>กลุ่ม / หมวดหมู่</label>
+              <select name="groupName">
+                <option value="คณะกรรมการสถานศึกษา" ${editing?.groupName === "คณะกรรมการสถานศึกษา" ? "selected" : ""}>คณะกรรมการสถานศึกษา</option>
+                <option value="ผู้บริหารเพิ่มเติม" ${editing?.groupName === "ผู้บริหารเพิ่มเติม" ? "selected" : ""}>ผู้บริหารเพิ่มเติม</option>
+                <option value="ที่ปรึกษา / ผู้ทรงคุณวุฒิ" ${editing?.groupName === "ที่ปรึกษา / ผู้ทรงคุณวุฒิ" ? "selected" : ""}>ที่ปรึกษา / ผู้ทรงคุณวุฒิ</option>
+                <option value="บุคลากรสนับสนุน / ภายนอก" ${editing?.groupName === "บุคลากรสนับสนุน / ภายนอก" ? "selected" : ""}>บุคลากรสนับสนุน / ภายนอก</option>
+              </select>
+            </div>
+            <div class="form-group"><label>ชื่อ-นามสกุล</label><input type="text" name="name" required value="${editing ? esc(editing.name) : ""}" placeholder="เช่น นายสมชาย ใจดี" /></div>
+            <div class="form-group"><label>ตำแหน่ง</label><input type="text" name="position" required value="${editing ? esc(editing.position) : ""}" placeholder="เช่น ประธานคณะกรรมการสถานศึกษา" /></div>
+            <div class="admin-grid-2">
+              <div class="form-group"><label>สังกัด / ฝ่าย (ถ้ามี)</label><input type="text" name="department" value="${editing ? esc(editing.department) : ""}" /></div>
+              <div class="form-group"><label>ลำดับการแสดง</label><input type="number" name="sortOrder" value="${editing?.sortOrder ?? state.extraStaff.length + 1}" min="1" /></div>
+            </div>
+            <div class="form-group"><label>ลิงก์รูปภาพ (Google Drive หรือ URL)</label><input type="url" name="photoUrl" value="${editing ? esc(editing.pic || "") : ""}" placeholder="https://drive.google.com/file/d/.../view" /></div>
+            <div style="display:flex;gap:8px">
+              <button type="submit" class="btn btn-primary" style="flex:1">${editing ? "บันทึกการแก้ไข" : "เพิ่มรายชื่อ"}</button>
+              ${editing ? '<button type="button" id="cancelExtEdit" class="btn btn-secondary">ยกเลิก</button>' : ""}
+            </div>
+          </form>
+        </div>
+      `;
+
+      area.querySelector("#orgChartForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        if (await callAdminApi("upsert_settings", { orgChartImage: fd.get("orgChartImage") })) {
+          showStatus("บันทึกรูปแผนผังองค์กรลง school-db เรียบร้อยแล้ว");
+        }
+      });
+      area.querySelectorAll("[data-edit-ext]").forEach((b) =>
+        b.addEventListener("click", () => {
+          state.editingStaffId = b.dataset.editExt;
+          renderTab();
+        })
+      );
+      area.querySelectorAll("[data-del-ext]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          if (!confirm("ยืนยันการลบรายชื่อนี้?")) return;
+          if (await callAdminApi("delete_staff_extra", { id: b.dataset.delExt })) showStatus("ลบรายชื่อเรียบร้อยแล้ว");
+        })
+      );
+      area.querySelector("#cancelExtEdit")?.addEventListener("click", () => {
+        state.editingStaffId = null;
+        renderTab();
+      });
+      area.querySelector("#extStaffForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const payload = Object.fromEntries(new FormData(e.target).entries());
+        payload.photoUrl = convertDriveUrlClient(payload.photoUrl, "w500");
+        if (await callAdminApi("upsert_staff_extra", payload)) {
+          state.editingStaffId = null;
+          showStatus("บันทึกรายชื่อบุคคลภายนอกเรียบร้อยแล้ว");
         }
       });
       return;

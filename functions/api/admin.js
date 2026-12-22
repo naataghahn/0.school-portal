@@ -42,6 +42,11 @@ async function ensurePortalSchema(db) {
       id TEXT PRIMARY KEY, album TEXT NOT NULL, image_url TEXT NOT NULL, th_caption TEXT NOT NULL,
       en_caption TEXT NOT NULL, event_date TEXT NOT NULL DEFAULT '', sort_order INTEGER NOT NULL DEFAULT 0
     )`,
+    `CREATE TABLE IF NOT EXISTS portal_staff_extra (
+      id TEXT PRIMARY KEY, group_name TEXT NOT NULL DEFAULT 'คณะกรรมการสถานศึกษา',
+      name TEXT NOT NULL, position TEXT NOT NULL, department TEXT NOT NULL DEFAULT '',
+      photo_url TEXT NOT NULL DEFAULT '', sort_order INTEGER NOT NULL DEFAULT 0
+    )`,
   ];
   for (const sql of ddl) {
     await db.prepare(sql).run();
@@ -292,6 +297,43 @@ export async function onRequestPost(context) {
       return Response.json({ ok: true });
     }
 
+    if (action === "upsert_staff_extra") {
+      const id = String(data.id || "").trim() || `ext-${Date.now()}`;
+      const groupName = String(data.groupName || "คณะกรรมการสถานศึกษา").trim();
+      const name = String(data.name || "").trim();
+      const position = String(data.position || "").trim();
+      const department = String(data.department || "").trim();
+      const photoUrl = convertDriveUrl(data.photoUrl || "", "w500");
+      const sortOrder = Number.isFinite(Number(data.sortOrder)) ? Number(data.sortOrder) : 1;
+
+      if (!name || !position) {
+        return Response.json({ ok: false, error: "กรุณากรอกชื่อและตำแหน่ง" }, { status: 400 });
+      }
+
+      await env.DB.prepare(
+        `INSERT INTO portal_staff_extra (id, group_name, name, position, department, photo_url, sort_order)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           group_name = excluded.group_name,
+           name = excluded.name,
+           position = excluded.position,
+           department = excluded.department,
+           photo_url = excluded.photo_url,
+           sort_order = excluded.sort_order`
+      )
+        .bind(id, groupName, name, position, department, photoUrl, sortOrder)
+        .run();
+
+      return Response.json({ ok: true, id });
+    }
+
+    if (action === "delete_staff_extra") {
+      const id = String(data.id || "").trim();
+      if (!id) return Response.json({ ok: false, error: "Missing staff id" }, { status: 400 });
+      await env.DB.prepare("DELETE FROM portal_staff_extra WHERE id = ?").bind(id).run();
+      return Response.json({ ok: true });
+    }
+
     if (action === "upsert_settings") {
       const allowedKeys = [
         "schoolNameTh",
@@ -327,6 +369,7 @@ export async function onRequestPost(context) {
         "contactAddressTh",
         "contactAddressEn",
         "mapEmbedUrl",
+        "orgChartImage",
         "facebookUrl",
         "lineUrl",
         "youtubeUrl",
@@ -337,6 +380,8 @@ export async function onRequestPost(context) {
           let val = String(data[k] ?? "");
           if (k === "logoUrl" || k === "principalPhoto") {
             val = convertDriveUrl(val, "w800");
+          } else if (k === "orgChartImage") {
+            val = convertDriveUrl(val, "w1600");
           } else if (k === "mapEmbedUrl" && val) {
             const iframeMatch = val.match(/src=["']([^"']+)["']/i);
             if (iframeMatch && iframeMatch[1]) val = iframeMatch[1];

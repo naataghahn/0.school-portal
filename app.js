@@ -260,6 +260,7 @@
     contactAddressTh: "โรงเรียนวัฒนศึกษา",
     contactAddressEn: "Watthanashuksa School",
     mapEmbedUrl: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3759.843820742765!2d99.73816306584577!3d19.54831759903775!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x30d771cba49caf01%3A0x459d8847386e58b4!2z4LmC4Lij4LiH4LmA4Lij4Li14Lii4LiZ4Lin4Lix4LiS4LiZ4Lio4Li24LiB4Lip4Liy!5e0!3m2!1sth!2sth!4v1797869162196!5m2!1sth!2sth",
+    orgChartImage: "",
     facebookUrl: "https://facebook.com",
     lineUrl: "https://line.me",
     youtubeUrl: "https://youtube.com",
@@ -328,6 +329,7 @@
   ];
 
   let TEACHERS = [];
+  let EXTRA_STAFF = [];
 
   const QUICK_LINKS = [
     { id: "lms", icon: "book", th: "ระบบฐานข้อมูลกลาง", en: "Academic System" },
@@ -785,6 +787,83 @@
     $("#homeGalleryPreview").innerHTML = homeGal.map((g, idx) => galleryCardHTML(g, "home", idx)).join("");
   }
 
+  function renderOrgChartBlock() {
+    const imgUrl = SITE_SETTINGS.orgChartImage;
+    const leaders = TEACHERS.filter((tc) => {
+      const r = String(tc.role || "").toLowerCase();
+      return r.includes("director") || r.includes("ผู้อำนวยการ") || r.includes("รอง") || r.includes("admin");
+    });
+    const board = EXTRA_STAFF.filter((x) => x.groupName.includes("คณะกรรมการ") || x.groupName.includes("ที่ปรึกษา"));
+
+    return `
+      <div class="panel org-chart-panel" style="margin-top:24px">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">${state.lang === "th" ? "แผนผังโครงสร้างองค์กร (Organization Chart)" : "Organization Chart"}</h2>
+            <p class="panel-desc">${state.lang === "th" ? "โครงสร้างการบริหารงานสถานศึกษาและคณะกรรมการ" : "School governance and leadership structure"}</p>
+          </div>
+        </div>
+        ${
+          imgUrl
+            ? `<div class="org-chart-img-wrap">
+                 <img src="${escapeHtml(imgUrl)}" alt="Organization Chart" class="org-chart-img" data-org-zoom="1" />
+               </div>`
+            : ""
+        }
+        <div class="org-tree">
+          <div class="org-tier">
+            <div class="org-node org-node-top">
+              <div class="org-node-role">${escapeHtml(state.lang === "th" ? SITE_SETTINGS.principalTitleTh : SITE_SETTINGS.principalTitleEn)}</div>
+              <div class="org-node-name">${escapeHtml(state.lang === "th" ? SITE_SETTINGS.principalNameTh : SITE_SETTINGS.principalNameEn)}</div>
+            </div>
+          </div>
+          ${
+            leaders.length > 0 || board.length > 0
+              ? `<div class="org-connector"></div>
+                 <div class="org-tier">
+                   ${leaders
+                     .slice(0, 4)
+                     .map(
+                       (l) => `
+                     <div class="org-node">
+                       <div class="org-node-role">${escapeHtml(l.role)}</div>
+                       <div class="org-node-name">${escapeHtml(l.name)}</div>
+                     </div>`
+                     )
+                     .join("")}
+                   ${board
+                     .slice(0, 4)
+                     .map(
+                       (b) => `
+                     <div class="org-node org-node-board">
+                       <div class="org-node-role">${escapeHtml(b.position)}</div>
+                       <div class="org-node-name">${escapeHtml(b.name)}</div>
+                     </div>`
+                     )
+                     .join("")}
+                 </div>`
+              : ""
+          }
+          <div class="org-connector"></div>
+          <div class="org-tier">
+            <div class="org-node org-node-dept">
+              <div class="org-node-role">${state.lang === "th" ? "คณะครูและบุคลากร" : "Faculty & Staff"}</div>
+              <div class="org-node-name">${TEACHERS.length} ${state.lang === "th" ? "ท่าน" : "Members"}</div>
+            </div>
+            ${
+              EXTRA_STAFF.length > 0
+                ? `<div class="org-node org-node-dept">
+                     <div class="org-node-role">${state.lang === "th" ? "คณะกรรมการ & บุคลากรภายนอก" : "Board & External"}</div>
+                     <div class="org-node-name">${EXTRA_STAFF.length} ${state.lang === "th" ? "ท่าน" : "Members"}</div>
+                   </div>`
+                : ""
+            }
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   // ==================== ABOUT PAGE ====================
   function renderAboutPage() {
     $("#aboutContent").innerHTML = `
@@ -813,6 +892,7 @@
           <div class="director-role">${escapeHtml(state.lang === "th" ? SITE_SETTINGS.principalTitleTh : SITE_SETTINGS.principalTitleEn)}</div>
         </div>
       </div>
+      ${renderOrgChartBlock()}
     `;
   }
 
@@ -858,42 +938,89 @@
         tc.role.toLowerCase().includes(q) ||
         (tc.assignedClass || "").toLowerCase().includes(q)
     );
+    const extList = EXTRA_STAFF.filter(
+      (ex) =>
+        !q ||
+        ex.name.toLowerCase().includes(q) ||
+        ex.position.toLowerCase().includes(q) ||
+        ex.groupName.toLowerCase().includes(q) ||
+        (ex.department || "").toLowerCase().includes(q)
+    );
+
     $("#staffCountDesc").textContent =
-      state.lang === "th" ? `บุคลากรทั้งหมด ${list.length} ท่าน` : `Showing ${list.length} faculty & staff`;
+      state.lang === "th"
+        ? `บุคลากรในระบบ ${list.length} ท่าน • บุคลากรเพิ่มเติม/คณะกรรมการ ${extList.length} ท่าน`
+        : `${list.length} Faculty/Staff • ${extList.length} Board/External`;
 
-    if (list.length === 0) {
-      $("#staffGrid").innerHTML = `<p class="panel-desc">${
-        TEACHERS.length === 0
-          ? state.lang === "th"
-            ? "ข้อมูลบุคลากรจะโหลดจากตาราง Teachers ใน school-db โดยอัตโนมัติเมื่อเปิดผ่าน Cloudflare"
-            : "Staff directory syncs automatically from the Teachers table in school-db."
-          : t("noServicesFound")
-      }</p>`;
-      return;
+    const teacherCards =
+      list.length === 0
+        ? `<p class="panel-desc">${
+            TEACHERS.length === 0
+              ? state.lang === "th"
+                ? "ข้อมูลบุคลากรจะโหลดจากตาราง Teachers ใน school-db โดยอัตโนมัติเมื่อเปิดผ่าน Cloudflare"
+                : "Staff directory syncs automatically from the Teachers table in school-db."
+              : t("noServicesFound")
+          }</p>`
+        : list
+            .map((tc) => {
+              const initials = (tc.name || "TC").slice(0, 2);
+              return `
+              <article class="staff-card">
+                <div class="staff-avatar">
+                  ${
+                    tc.pic
+                      ? `<img src="${escapeHtml(tc.pic)}" alt="${escapeHtml(tc.name)}" loading="lazy" onerror="this.parentElement.textContent='${escapeHtml(initials)}'" />`
+                      : escapeHtml(initials)
+                  }
+                </div>
+                <h3 class="staff-name">${escapeHtml(tc.name)}</h3>
+                <span class="staff-role">${escapeHtml(tc.role || "Teacher")}</span>
+                <div class="staff-class">${
+                  tc.assignedClass && tc.assignedClass !== "-"
+                    ? `${state.lang === "th" ? "ที่ปรึกษา" : "Advisor"}: ${escapeHtml(tc.assignedClass)}`
+                    : escapeHtml(tc.id)
+                }</div>
+              </article>`;
+            })
+            .join("");
+
+    const extraSection =
+      extList.length > 0
+        ? `<div style="margin-top:28px;padding-top:22px;border-top:1px dashed var(--border)">
+             <h3 class="panel-title" style="margin-bottom:14px">${state.lang === "th" ? "คณะกรรมการสถานศึกษาและบุคลากรเพิ่มเติม" : "School Board & External Staff"}</h3>
+             <div class="staff-grid">
+               ${extList
+                 .map((ex) => {
+                   const initials = (ex.name || "EX").slice(0, 2);
+                   return `
+                   <article class="staff-card">
+                     <div class="staff-avatar">
+                       ${
+                         ex.pic
+                           ? `<img src="${escapeHtml(ex.pic)}" alt="${escapeHtml(ex.name)}" loading="lazy" onerror="this.parentElement.textContent='${escapeHtml(initials)}'" />`
+                           : escapeHtml(initials)
+                       }
+                     </div>
+                     <h3 class="staff-name">${escapeHtml(ex.name)}</h3>
+                     <span class="staff-role">${escapeHtml(ex.position)}</span>
+                     <div class="staff-class">${escapeHtml(ex.groupName)}${ex.department ? ` • ${escapeHtml(ex.department)}` : ""}</div>
+                   </article>`;
+                 })
+                 .join("")}
+             </div>
+           </div>`
+        : "";
+
+    const gridEl = $("#staffGrid");
+    gridEl.innerHTML = teacherCards;
+
+    let extraContainer = $("#staffExtraWrap");
+    if (!extraContainer) {
+      extraContainer = document.createElement("div");
+      extraContainer.id = "staffExtraWrap";
+      gridEl.parentElement.appendChild(extraContainer);
     }
-
-    $("#staffGrid").innerHTML = list
-      .map((tc) => {
-        const initials = (tc.name || "TC").slice(0, 2);
-        return `
-        <article class="staff-card">
-          <div class="staff-avatar">
-            ${
-              tc.pic
-                ? `<img src="${escapeHtml(tc.pic)}" alt="${escapeHtml(tc.name)}" loading="lazy" onerror="this.parentElement.textContent='${escapeHtml(initials)}'" />`
-                : escapeHtml(initials)
-            }
-          </div>
-          <h3 class="staff-name">${escapeHtml(tc.name)}</h3>
-          <span class="staff-role">${escapeHtml(tc.role || "Teacher")}</span>
-          <div class="staff-class">${
-            tc.assignedClass && tc.assignedClass !== "-"
-              ? `${state.lang === "th" ? "ที่ปรึกษา" : "Advisor"}: ${escapeHtml(tc.assignedClass)}`
-              : escapeHtml(tc.id)
-          }</div>
-        </article>`;
-      })
-      .join("");
+    extraContainer.innerHTML = extraSection + renderOrgChartBlock();
   }
 
   function normalizeMapEmbedUrl(raw) {
@@ -1980,6 +2107,16 @@
         return;
       }
 
+      if (e.target.closest("[data-org-zoom]")) {
+        if (SITE_SETTINGS.orgChartImage) {
+          openLightbox(
+            [{ imageUrl: SITE_SETTINGS.orgChartImage, caption: state.lang === "th" ? "แผนผังโครงสร้างองค์กร" : "Organization Chart" }],
+            0
+          );
+        }
+        return;
+      }
+
       const pinBtn = e.target.closest("[data-pin-id]");
       if (pinBtn) {
         e.stopPropagation();
@@ -2249,6 +2386,7 @@
       if (Array.isArray(data.slides) && data.slides.length > 0) SLIDES = data.slides;
       if (Array.isArray(data.gallery) && data.gallery.length > 0) GALLERY = data.gallery;
       if (Array.isArray(data.teachers) && data.teachers.length > 0) TEACHERS = data.teachers;
+      if (Array.isArray(data.extraStaff)) EXTRA_STAFF = data.extraStaff;
       if (Array.isArray(data.bellSchedule) && data.bellSchedule.length > 0) BELL_SCHEDULE = data.bellSchedule;
       if (data.settings && Object.keys(data.settings).length > 0) {
         Object.assign(SITE_SETTINGS, data.settings);
