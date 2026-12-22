@@ -1,7 +1,7 @@
 // Cloudflare Pages Function: POST /api/auth/google
 // Verifies Google ID Token via oauth2.googleapis.com/tokeninfo (checks aud & email_verified),
 // then matches email against the `Teachers` table in school-db and checks `Role` for admin permission.
-import { isAdminRole, signAdminToken } from "../../../lib/auth.js";
+import { buildSsoCookieHeader, isAdminRole, signAdminToken, signSsoToken } from "../../../lib/auth.js";
 
 const DEFAULT_GOOGLE_CLIENT_ID = "369001727441-qtqh8v5mm0964b3niuaphh6pgtn5kdae.apps.googleusercontent.com";
 
@@ -75,22 +75,27 @@ export async function onRequestPost(context) {
     const sub = subParts.join(" • ") || "Teacher";
 
     const token = adminFlag ? await signAdminToken(env, { teacherId: rowID, role: matched.Role }) : undefined;
+    const ssoToken = await signSsoToken(env, { id: rowID, teacherId: rowID, role, dbRole: matched.Role || "Teacher", name: matched.Name || info.name || email });
 
-    return Response.json({
-      ok: true,
-      role,
-      token,
-      user: {
-        id: rowID,
+    return Response.json(
+      {
+        ok: true,
         role,
-        dbRole: matched.Role || "Teacher",
-        thName: matched.Name || info.name || email,
-        enName: matched.Name || info.name || email,
-        thSub: sub,
-        enSub: sub,
-        pic: convertDriveUrl(matched.Pic || "") || info.picture || "",
+        token,
+        ssoToken,
+        user: {
+          id: rowID,
+          role,
+          dbRole: matched.Role || "Teacher",
+          thName: matched.Name || info.name || email,
+          enName: matched.Name || info.name || email,
+          thSub: sub,
+          enSub: sub,
+          pic: convertDriveUrl(matched.Pic || "") || info.picture || "",
+        },
       },
-    });
+      { headers: { "Set-Cookie": buildSsoCookieHeader(request, ssoToken) } }
+    );
   } catch (err) {
     return Response.json({ ok: false, error: err.message || "Google login failed" }, { status: 500 });
   }

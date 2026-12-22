@@ -47,6 +47,12 @@ async function ensurePortalSchema(db) {
       name TEXT NOT NULL, position TEXT NOT NULL, department TEXT NOT NULL DEFAULT '',
       photo_url TEXT NOT NULL DEFAULT '', sort_order INTEGER NOT NULL DEFAULT 0
     )`,
+    `CREATE TABLE IF NOT EXISTS portal_admissions (
+      id TEXT PRIMARY KEY, student_name TEXT NOT NULL, birth_date TEXT NOT NULL DEFAULT '',
+      level TEXT NOT NULL, parent_name TEXT NOT NULL, parent_phone TEXT NOT NULL,
+      note TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'รอตรวจสอบ',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`,
   ];
   for (const sql of ddl) {
     await db.prepare(sql).run();
@@ -331,6 +337,28 @@ export async function onRequestPost(context) {
       const id = String(data.id || "").trim();
       if (!id) return Response.json({ ok: false, error: "Missing staff id" }, { status: 400 });
       await env.DB.prepare("DELETE FROM portal_staff_extra WHERE id = ?").bind(id).run();
+      return Response.json({ ok: true });
+    }
+
+    if (action === "list_admissions") {
+      const { results } = await env.DB.prepare(
+        "SELECT id, student_name, birth_date, level, parent_name, parent_phone, note, status, created_at FROM portal_admissions ORDER BY created_at DESC LIMIT 200"
+      ).all();
+      return Response.json({ ok: true, admissions: results || [] });
+    }
+
+    if (action === "update_admission_status") {
+      const id = String(data.id || "").trim();
+      const status = String(data.status || "รอตรวจสอบ").trim();
+      if (!id) return Response.json({ ok: false, error: "Missing admission id" }, { status: 400 });
+      await env.DB.prepare("UPDATE portal_admissions SET status = ? WHERE id = ?").bind(status, id).run();
+      return Response.json({ ok: true });
+    }
+
+    if (action === "delete_admission") {
+      const id = String(data.id || "").trim();
+      if (!id) return Response.json({ ok: false, error: "Missing admission id" }, { status: 400 });
+      await env.DB.prepare("DELETE FROM portal_admissions WHERE id = ?").bind(id).run();
       return Response.json({ ok: true });
     }
 

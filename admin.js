@@ -14,6 +14,7 @@
     staff: { title: "บุคลากรภายนอก & แผนผังองค์กร", desc: "เพิ่มรายชื่อคณะกรรมการ/บุคคลภายนอก และอัปโหลดลิงก์รูปแผนผังองค์กร" },
     services: { title: "ระบบบริการและลิงก์พอร์ทัล", desc: "จัดการการ์ดบริการ สีประจำการ์ด และลิงก์ไปยังระบบย่อยทั้ง 3 โปรแกรม" },
     events: { title: "ปฏิทินการศึกษา", desc: "เพิ่มหรือลบกำหนดการและวันสำคัญบนปฏิทินโรงเรียน" },
+    admissions: { title: "ใบสมัครเรียนออนไลน์ (Admissions)", desc: "ตรวจสอบรายชื่อผู้สมัครเรียนใหม่และอัปเดตสถานะการคัดเลือก" },
     settings: { title: "ตั้งค่าเว็บไซต์ & ข้อมูลโรงเรียน", desc: "แก้ไขชื่อโรงเรียน โลโก้ สีหลัก คำขวัญ ประวัติ วิสัยทัศน์ ผู้บริหาร และแผนที่" },
   };
 
@@ -27,6 +28,7 @@
     services: [],
     events: [],
     extraStaff: [],
+    admissions: [],
     teachersCount: 0,
     settings: {
       schoolNameTh: "โรงเรียนวัฒนศึกษา",
@@ -192,7 +194,30 @@
     $("#adminPageDesc").textContent = TAB_META[tabName].desc;
     $("#adminSidebar")?.classList.remove("open");
     $("#adminSidebarBackdrop")?.classList.add("hidden");
+    if (tabName === "admissions") {
+      loadAdmissions();
+    }
     renderTab();
+  }
+
+  async function loadAdmissions() {
+    try {
+      const res = await fetch("/api/admin", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${state.token}`,
+        },
+        body: JSON.stringify({ action: "list_admissions", data: {} }),
+      });
+      const out = await res.json();
+      if (out.ok) {
+        state.admissions = out.admissions || [];
+        renderTab();
+      }
+    } catch {
+      // ignore
+    }
   }
 
   function renderTab() {
@@ -739,6 +764,62 @@
           showStatus("เพิ่มกำหนดการเรียบร้อยแล้ว");
         }
       });
+      return;
+    }
+
+    if (state.tab === "admissions") {
+      area.innerHTML = `
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px">
+            <div>
+              <h4 style="margin:0">รายชื่อผู้สมัครเรียนออนไลน์ (${state.admissions.length} รายการ)</h4>
+              <p class="panel-desc">เปลี่ยนสถานะเพื่อให้ผู้ปกครองนำไปตรวจสอบด้วยเลขที่ใบสมัครได้ทันที</p>
+            </div>
+            <button type="button" id="refreshAdmissionsBtn" class="btn btn-secondary btn-sm">รีเฟรชข้อมูล</button>
+          </div>
+          <div class="admin-list" style="max-height:600px">
+            ${state.admissions
+              .map(
+                (ad) => `
+              <div class="admin-item" style="align-items:flex-start">
+                <div class="admin-item-info">
+                  <div class="admin-item-title">${esc(ad.id)} — ${esc(ad.student_name)} (${esc(ad.level)})</div>
+                  <div class="admin-item-sub">ผู้ปกครอง: ${esc(ad.parent_name)} • โทร: ${esc(ad.parent_phone)}${ad.birth_date ? ` • วันเกิด: ${esc(ad.birth_date)}` : ""}</div>
+                  ${ad.note ? `<div class="admin-item-sub">หมายเหตุ: ${esc(ad.note)}</div>` : ""}
+                </div>
+                <div class="admin-item-actions" style="align-items:center">
+                  <select class="adm-status-sel" data-adm-id="${esc(ad.id)}" style="padding:5px 8px;border-radius:8px;border:1px solid var(--border);font-size:0.8rem">
+                    <option value="รอตรวจสอบ" ${ad.status === "รอตรวจสอบ" ? "selected" : ""}>รอตรวจสอบ</option>
+                    <option value="นัดสอบ-สัมภาษณ์" ${ad.status === "นัดสอบ-สัมภาษณ์" ? "selected" : ""}>นัดสอบ-สัมภาษณ์</option>
+                    <option value="ผ่านการคัดเลือก" ${ad.status === "ผ่านการคัดเลือก" ? "selected" : ""}>ผ่านการคัดเลือก</option>
+                    <option value="ไม่ผ่าน" ${ad.status === "ไม่ผ่าน" ? "selected" : ""}>ไม่ผ่าน</option>
+                  </select>
+                  <button type="button" class="btn btn-ghost btn-sm" data-del-adm="${esc(ad.id)}">ลบ</button>
+                </div>
+              </div>`
+              )
+              .join("") || '<p class="panel-desc">ยังไม่มีผู้สมัครเรียนออนไลน์</p>'}
+          </div>
+        </div>
+      `;
+      area.querySelector("#refreshAdmissionsBtn")?.addEventListener("click", loadAdmissions);
+      area.querySelectorAll(".adm-status-sel").forEach((sel) =>
+        sel.addEventListener("change", async () => {
+          if (await callAdminApi("update_admission_status", { id: sel.dataset.admId, status: sel.value })) {
+            await loadAdmissions();
+            showStatus("อัปเดตสถานะใบสมัครเรียบร้อยแล้ว");
+          }
+        })
+      );
+      area.querySelectorAll("[data-del-adm]").forEach((btn) =>
+        btn.addEventListener("click", async () => {
+          if (!confirm("ยืนยันการลบใบสมัครนี้?")) return;
+          if (await callAdminApi("delete_admission", { id: btn.dataset.delAdm })) {
+            await loadAdmissions();
+            showStatus("ลบใบสมัครเรียบร้อยแล้ว");
+          }
+        })
+      );
       return;
     }
 

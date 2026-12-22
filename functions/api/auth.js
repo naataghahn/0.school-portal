@@ -1,6 +1,6 @@
 // Cloudflare Pages Function: POST /api/auth
 // Aligned with 1.school-system checkLogin on school-db (Teachers & Students)
-import { getAdminPasscode, isAdminRole, signAdminToken } from "../../lib/auth.js";
+import { buildSsoCookieHeader, getAdminPasscode, isAdminRole, signAdminToken, signSsoToken } from "../../lib/auth.js";
 
 function convertDriveUrl(url) {
   if (!url) return "";
@@ -89,21 +89,26 @@ export async function onRequestPost(context) {
             const sub = subParts.join(" • ") || "Teacher";
 
             const token = adminFlag ? await signAdminToken(env, { teacherId: rowID, role: t.Role }) : undefined;
-            return Response.json({
-              ok: true,
-              role,
-              token,
-              user: {
-                id: rowID,
+            const ssoToken = await signSsoToken(env, { id: rowID, teacherId: rowID, role, dbRole: t.Role || "Teacher", name: t.Name || rowID });
+            return Response.json(
+              {
+                ok: true,
                 role,
-                dbRole: t.Role || "Teacher",
-                thName: t.Name || rowID,
-                enName: t.Name || rowID,
-                thSub: sub,
-                enSub: sub,
-                pic: convertDriveUrl(t.Pic || ""),
+                token,
+                ssoToken,
+                user: {
+                  id: rowID,
+                  role,
+                  dbRole: t.Role || "Teacher",
+                  thName: t.Name || rowID,
+                  enName: t.Name || rowID,
+                  thSub: sub,
+                  enSub: sub,
+                  pic: convertDriveUrl(t.Pic || ""),
+                },
               },
-            });
+              { headers: { "Set-Cookie": buildSsoCookieHeader(request, ssoToken) } }
+            );
           }
         }
       } catch {
@@ -133,20 +138,25 @@ export async function onRequestPost(context) {
           const classStr = [s.Grade, s.Room].filter(Boolean).join("/");
           const sub = [classStr, s.Student_ID].filter(Boolean).join(" • ") || "Student";
 
-          return Response.json({
-            ok: true,
-            role: "student",
-            user: {
-              id: s.Student_ID,
+          const ssoToken = await signSsoToken(env, { id: s.Student_ID, role: "student", dbRole: "Student", name: fullName });
+          return Response.json(
+            {
+              ok: true,
               role: "student",
-              dbRole: "Student",
-              thName: fullName,
-              enName: fullName,
-              thSub: sub,
-              enSub: sub,
-              pic: convertDriveUrl(s.Pic || s.Profile_Pic || ""),
+              ssoToken,
+              user: {
+                id: s.Student_ID,
+                role: "student",
+                dbRole: "Student",
+                thName: fullName,
+                enName: fullName,
+                thSub: sub,
+                enSub: sub,
+                pic: convertDriveUrl(s.Pic || s.Profile_Pic || ""),
+              },
             },
-          });
+            { headers: { "Set-Cookie": buildSsoCookieHeader(request, ssoToken) } }
+          );
         }
       } catch {
         // Ignore if Students table doesn't exist

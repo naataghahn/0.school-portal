@@ -689,7 +689,9 @@
               <button type="button" class="btn btn-primary" data-nav="${escapeHtml(s.ctaTarget || "portal")}">
                 ${escapeHtml(state.lang === "th" ? s.ctaLabelTh : s.ctaLabelEn)} →
               </button>
-              <button type="button" class="btn btn-secondary" data-nav="about">${t("navAbout")}</button>
+              <button type="button" class="btn btn-secondary" data-open-admission="1">
+                📝 ${state.lang === "th" ? "สมัครเรียนออนไลน์" : "Online Admissions"}
+              </button>
             </div>
           </div>
         </div>
@@ -1490,6 +1492,7 @@
     $("#mobileNavAdminConfig")?.classList.add("hidden");
     $("#accountDropdown")?.classList.add("hidden");
     $$(".role-tab").forEach((b) => b.classList.toggle("active", b.dataset.role === "all"));
+    fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
     renderAll();
   }
 
@@ -2117,6 +2120,11 @@
         return;
       }
 
+      if (e.target.closest("[data-open-admission]")) {
+        openModal("admissionModal");
+        return;
+      }
+
       const pinBtn = e.target.closest("[data-pin-id]");
       if (pinBtn) {
         e.stopPropagation();
@@ -2211,6 +2219,7 @@
         closeModal("detailModal");
         closeModal("adminModal");
         closeModal("lightboxModal");
+        closeModal("admissionModal");
       } else if (!$("#lightboxModal")?.classList.contains("hidden")) {
         if (e.key === "ArrowLeft") $("#lightboxPrev")?.click();
         if (e.key === "ArrowRight") $("#lightboxNext")?.click();
@@ -2358,6 +2367,73 @@
       const clicked = btn.dataset.date;
       state.selectedDate = state.selectedDate === clicked ? null : clicked;
       renderCalendar();
+    });
+
+    $$("[data-adm-mode]").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.admMode;
+        $$("[data-adm-mode]").forEach((b) => b.classList.toggle("active", b === btn));
+        $("#admissionApplyForm")?.classList.toggle("hidden", mode !== "apply");
+        $("#admissionCheckForm")?.classList.toggle("hidden", mode !== "check");
+      })
+    );
+
+    $("#admissionApplyForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msgEl = $("#admissionApplyMsg");
+      msgEl.classList.add("hidden");
+      const payload = Object.fromEntries(new FormData(e.target).entries());
+      try {
+        const res = await fetch("/api/admissions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const out = await res.json();
+        if (!res.ok || !out.ok) {
+          msgEl.className = "form-error";
+          msgEl.textContent = out.error || "ส่งใบสมัครไม่สำเร็จ";
+          msgEl.classList.remove("hidden");
+          return;
+        }
+        msgEl.className = "form-status";
+        msgEl.textContent = `ส่งใบสมัครสำเร็จ! เลขที่ใบสมัครของคุณคือ ${out.id} (กรุณาจดบันทึกไว้ตรวจสอบสถานะ)`;
+        msgEl.classList.remove("hidden");
+        e.target.reset();
+      } catch {
+        msgEl.className = "form-error";
+        msgEl.textContent = "ไม่สามารถเชื่อมต่อระบบรับสมัครได้";
+        msgEl.classList.remove("hidden");
+      }
+    });
+
+    $("#admissionCheckForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const q = $("#admCheckQuery").value.trim();
+      const box = $("#admissionCheckResult");
+      box.innerHTML = `<p class="panel-desc">กำลังค้นหา...</p>`;
+      try {
+        const res = await fetch(`/api/admissions?q=${encodeURIComponent(q)}`);
+        const out = await res.json();
+        if (!res.ok || !out.ok || !out.results || out.results.length === 0) {
+          box.innerHTML = `<p class="form-error">ไม่พบใบสมัครที่ตรงกับ "${escapeHtml(q)}"</p>`;
+          return;
+        }
+        box.innerHTML = out.results
+          .map(
+            (r) => `
+          <div class="admin-item" style="margin-bottom:8px">
+            <div class="admin-item-info">
+              <div class="admin-item-title">${escapeHtml(r.id)} — ${escapeHtml(r.student_name)}</div>
+              <div class="admin-item-sub">${escapeHtml(r.level)}</div>
+            </div>
+            <span class="badge badge-semester">${escapeHtml(r.status)}</span>
+          </div>`
+          )
+          .join("");
+      } catch {
+        box.innerHTML = `<p class="form-error">ไม่สามารถเชื่อมต่อระบบตรวจสอบสถานะได้</p>`;
+      }
     });
 
     $$(".modal-backdrop").forEach((backdrop) =>

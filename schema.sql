@@ -79,6 +79,18 @@ CREATE TABLE IF NOT EXISTS portal_staff_extra (
   sort_order INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS portal_admissions (
+  id TEXT PRIMARY KEY,
+  student_name TEXT NOT NULL,
+  birth_date TEXT NOT NULL DEFAULT '',
+  level TEXT NOT NULL,
+  parent_name TEXT NOT NULL,
+  parent_phone TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'รอตรวจสอบ',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- Seed initial services
 INSERT OR IGNORE INTO portal_services (id, icon, category, roles, th_title, en_title, th_desc, en_desc, url, color, sort_order) VALUES
 ('lms', 'book', 'academic', '["student","teacher"]', 'ระบบฐานข้อมูลกลาง & วิชาการ', 'Central Academic System', 'เช็กชื่อเข้าเรียน ผลการเรียน ปพ.3 ชุมนุม และเยี่ยมบ้านนักเรียน', 'Attendance, grades, transcripts, clubs, and student home visits.', 'https://lms.school.ac.th', '#ca8a04', 1),

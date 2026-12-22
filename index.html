@@ -11,7 +11,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261222a" />
+  <link rel="stylesheet" href="styles.css?v=20261222b" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -620,6 +620,74 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261222a"></script>
+  <!-- Online Student Admission Modal -->
+  <div id="admissionModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admissionModalTitle">
+    <div class="modal-card modal-detail">
+      <div class="modal-header">
+        <h3 id="admissionModalTitle" data-i18n="admissionTitle">📝 สมัครเรียนออนไลน์ / ตรวจสอบสถานะ</h3>
+        <button type="button" class="icon-btn-sm modal-close" data-close-modal="admissionModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body detail-scroll-body">
+        <div class="admin-tabs" style="margin-bottom:14px">
+          <button type="button" class="admin-tab active" data-adm-mode="apply" data-i18n="admissionApplyTab">สมัครเรียนใหม่</button>
+          <button type="button" class="admin-tab" data-adm-mode="check" data-i18n="admissionCheckTab">ตรวจสอบสถานะใบสมัคร</button>
+        </div>
+
+        <form id="admissionApplyForm">
+          <div class="form-group">
+            <label data-i18n="admStudentName">ชื่อ-นามสกุล นักเรียน</label>
+            <input type="text" name="studentName" required placeholder="เช่น ด.ช. กิตติพงษ์ ใจดี" />
+          </div>
+          <div class="admin-grid-2">
+            <div class="form-group">
+              <label data-i18n="admLevel">ระดับชั้นที่สมัคร</label>
+              <select name="level" required>
+                <option value="อนุบาล 1">อนุบาล 1</option>
+                <option value="อนุบาล 2">อนุบาล 2</option>
+                <option value="อนุบาล 3">อนุบาล 3</option>
+                <option value="ประถมศึกษาปีที่ 1">ประถมศึกษาปีที่ 1</option>
+                <option value="มัธยมศึกษาปีที่ 1">มัธยมศึกษาปีที่ 1</option>
+                <option value="มัธยมศึกษาปีที่ 4">มัธยมศึกษาปีที่ 4</option>
+                <option value="ย้ายเข้า / ระดับอื่น">ย้ายเข้า / ระดับอื่น</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label data-i18n="admBirth">วัน/เดือน/ปีเกิด (พ.ศ.)</label>
+              <input type="text" name="birthDate" placeholder="เช่น 07/01/2560" />
+            </div>
+          </div>
+          <div class="admin-grid-2">
+            <div class="form-group">
+              <label data-i18n="admParentName">ชื่อ-นามสกุล ผู้ปกครอง</label>
+              <input type="text" name="parentName" required />
+            </div>
+            <div class="form-group">
+              <label data-i18n="admParentPhone">เบอร์โทรติดต่อ</label>
+              <input type="tel" name="parentPhone" required placeholder="08X-XXX-XXXX" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label data-i18n="admNote">หมายเหตุ / โรงเรียนเดิม (ถ้ามี)</label>
+            <textarea name="note" rows="2"></textarea>
+          </div>
+          <div id="admissionApplyMsg" class="form-status hidden"></div>
+          <button type="submit" class="btn btn-primary btn-full" data-i18n="admSubmitBtn">ส่งใบสมัครเรียน</button>
+        </form>
+
+        <form id="admissionCheckForm" class="hidden">
+          <div class="form-group">
+            <label data-i18n="admCheckLabel">เลขที่ใบสมัคร (ADM-...) หรือ เบอร์โทรผู้ปกครอง</label>
+            <div style="display:flex;gap:8px">
+              <input type="text" id="admCheckQuery" required placeholder="เช่น ADM-2569-1234 หรือ 0812345678" />
+              <button type="submit" class="btn btn-primary btn-sm" style="flex-shrink:0" data-i18n="admSearchBtn">ค้นหา</button>
+            </div>
+          </div>
+          <div id="admissionCheckResult"></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=20261222b"></script>
 </body>
 </html>
