@@ -61,6 +61,13 @@
       facebookUrl: "",
       lineUrl: "",
       youtubeUrl: "",
+      tickerEnabled: "1",
+      tickerText: "",
+      popupEnabled: "0",
+      popupTitle: "",
+      popupImage: "",
+      popupLink: "",
+      popupButtonText: "ดูรายละเอียดเพิ่มเติม",
     },
     editingSlideId: null,
     editingNewsId: null,
@@ -1056,7 +1063,47 @@
             </div>
           </div>
         </div>
-        <button type="submit" class="btn btn-primary btn-full">บันทึกการตั้งค่าเว็บไซต์ลง school-db</button>
+        <div style="margin-top:16px;padding-top:16px;border-top:1px dashed var(--border)">
+          <h4 style="margin:0 0 12px">📢 แถบข่าวตัววิ่ง &amp; 🎉 ป๊อปอัปวันสำคัญหน้าแรก</h4>
+          <div class="admin-split-wide">
+            <div>
+              <div class="form-group"><label>แสดงแถบข่าวตัววิ่ง (News Ticker)</label>
+                <select name="tickerEnabled">
+                  <option value="1" ${s.tickerEnabled !== "0" ? "selected" : ""}>เปิดใช้งาน</option>
+                  <option value="0" ${s.tickerEnabled === "0" ? "selected" : ""}>ปิดใช้งาน</option>
+                </select>
+              </div>
+              <div class="form-group"><label>ข้อความตัววิ่ง (เว้นว่างเพื่อให้ดึงหัวข้อข่าวล่าสุดอัตโนมัติ)</label>
+                <textarea name="tickerText" rows="2" placeholder="เช่น ยินดีต้อนรับสู่ภาคเรียนที่ 1/2569 • เปิดรับสมัครนักเรียนใหม่...">${esc(s.tickerText || "")}</textarea>
+              </div>
+            </div>
+            <div>
+              <div class="admin-grid-2">
+                <div class="form-group"><label>แสดงป๊อปอัปประกาศหน้าแรก</label>
+                  <select name="popupEnabled">
+                    <option value="0" ${s.popupEnabled !== "1" ? "selected" : ""}>ปิดใช้งาน</option>
+                    <option value="1" ${s.popupEnabled === "1" ? "selected" : ""}>เปิดใช้งาน</option>
+                  </select>
+                </div>
+                <div class="form-group"><label>ข้อความปุ่มในป๊อปอัป</label>
+                  <input type="text" name="popupButtonText" value="${esc(s.popupButtonText || "ดูรายละเอียดเพิ่มเติม")}" />
+                </div>
+              </div>
+              <div class="form-group"><label>หัวข้อป๊อปอัป</label>
+                <input type="text" name="popupTitle" value="${esc(s.popupTitle || "")}" placeholder="เช่น ประกาศเปิดรับสมัครนักเรียนใหม่ 2570" />
+              </div>
+              <div class="admin-grid-2">
+                <div class="form-group"><label>ลิงก์รูปภาพป๊อปอัป (Google Drive/URL)</label>
+                  <input type="text" name="popupImage" value="${esc(s.popupImage || "")}" placeholder="https://drive.google.com/..." />
+                </div>
+                <div class="form-group"><label>ลิงก์ปลายทางเมื่อกดปุ่ม (ถ้ามี)</label>
+                  <input type="text" name="popupLink" value="${esc(s.popupLink || "")}" placeholder="#news หรือ https://..." />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" style="margin-top:12px">บันทึกการตั้งค่าเว็บไซต์ลง school-db</button>
       </form>
     `;
     area.querySelector("#settingsForm").addEventListener("submit", async (e) => {

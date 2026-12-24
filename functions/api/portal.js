@@ -109,7 +109,7 @@ export async function onRequestGet(context) {
         settings[row.key] =
           row.key === "logoUrl" || row.key === "principalPhoto"
             ? convertDriveUrl(row.value, "w800")
-            : row.key === "orgChartImage"
+            : row.key === "orgChartImage" || row.key === "popupImage"
             ? convertDriveUrl(row.value, "w1600")
             : row.value;
       }

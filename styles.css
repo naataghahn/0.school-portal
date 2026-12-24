@@ -2974,3 +2974,489 @@ body.admin-page-body .admin-stat-card {
   align-items: center;
   gap: 14px;
 }
+
+/* ==================== MODERN EDITORIAL HOMEPAGE ==================== */
+/* 1. News Ticker Bar */
+.news-ticker-bar {
+  background: linear-gradient(90deg, #fef08a 0%, #fef9c3 50%, #fef08a 100%);
+  border-bottom: 1px solid #facc15;
+  color: #18181b;
+  overflow: hidden;
+}
+
+.news-ticker-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+.news-ticker-label {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #18181b;
+  color: #facc15;
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 4px 11px;
+  border-radius: 999px;
+  letter-spacing: 0.01em;
+}
+
+.news-ticker-viewport {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.news-ticker-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 42px;
+  white-space: nowrap;
+  will-change: transform;
+  animation: tickerScroll 34s linear infinite;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #27272a;
+}
+
+.news-ticker-bar:hover .news-ticker-track {
+  animation-play-state: paused;
+}
+
+.ticker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.ticker-item:hover {
+  color: #854d0e;
+  text-decoration: underline;
+}
+
+.ticker-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ca8a04;
+  flex-shrink: 0;
+}
+
+@keyframes tickerScroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+/* 2. Latest News — Magazine Layout (1 Featured + 3 Compact Horizontal) */
+.news-magazine {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.news-mag-lead {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  box-shadow: var(--shadow-sm);
+}
+
+.news-mag-lead:hover {
+  transform: translateY(-3px);
+  border-color: var(--primary);
+  box-shadow: var(--shadow-md);
+}
+
+.news-mag-lead .news-card-cover {
+  aspect-ratio: 16 / 10;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: var(--surface-alt);
+}
+
+.news-mag-lead .news-card-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+
+.news-mag-lead:hover .news-card-cover img {
+  transform: scale(1.03);
+}
+
+.news-mag-lead .news-card-body {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.news-mag-lead .news-card-title {
+  font-size: 1.24rem;
+  line-height: 1.4;
+}
+
+.news-mag-lead .news-card-summary {
+  font-size: 0.92rem;
+  line-height: 1.65;
+  -webkit-line-clamp: 3;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.news-mag-side-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  justify-content: space-between;
+}
+
+.news-mag-side {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  box-shadow: var(--shadow-sm);
+  flex: 1;
+}
+
+.news-mag-side:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary);
+  box-shadow: var(--shadow-md);
+}
+
+.news-mag-side-cover {
+  background: var(--surface-alt);
+  overflow: hidden;
+  min-height: 108px;
+}
+
+.news-mag-side-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.news-mag-side-body {
+  padding: 13px 16px 13px 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.news-mag-side-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.news-mag-side-sum {
+  margin: 0;
+  font-size: 0.81rem;
+  color: var(--text-soft);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (max-width: 900px) {
+  .news-magazine {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .news-mag-side {
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 11px;
+  }
+}
+
+/* 3. Photo Gallery — Bento Grid */
+.gallery-bento {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 175px;
+  gap: 14px;
+}
+
+.gallery-bento .gallery-item {
+  border-radius: 16px;
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.gallery-bento .gallery-item:first-child {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
+@media (max-width: 900px) {
+  .gallery-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 165px;
+  }
+  .gallery-bento .gallery-item:first-child {
+    grid-column: span 2;
+    grid-row: span 1;
+    height: 240px;
+  }
+}
+
+@media (max-width: 520px) {
+  .gallery-bento {
+    grid-template-columns: 1fr;
+    grid-auto-rows: 190px;
+  }
+  .gallery-bento .gallery-item:first-child {
+    grid-column: span 1;
+    height: 220px;
+  }
+}
+
+/* 4. Related Agencies Strip (above dark footer) */
+.agencies-strip {
+  background: linear-gradient(180deg, #fffdf7 0%, #fef9c3 100%);
+  border-top: 1px solid #fde047;
+  padding: 28px 0;
+  margin-top: 32px;
+}
+
+.agencies-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.agencies-title {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #18181b;
+}
+
+.agencies-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.agency-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #facc15;
+  color: #18181b;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 2px 6px rgba(202, 138, 4, 0.08);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+
+.agency-pill:hover {
+  transform: translateY(-2px);
+  background: #fef08a;
+  box-shadow: 0 6px 14px rgba(202, 138, 4, 0.18);
+}
+
+.agency-icon {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+/* 5. Floating Quick Contact FAB */
+.fab-wrap {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 48;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.fab-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.fab-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(24, 24, 27, 0.16);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.fab-item:hover {
+  transform: translateX(-3px);
+}
+
+.fab-line {
+  border-color: #22c55e;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.fab-phone {
+  border-color: #eab308;
+  background: #fefce8;
+  color: #713f12;
+}
+
+.fab-director {
+  border-color: #18181b;
+  background: #18181b;
+  color: #facc15;
+}
+
+.fab-toggle {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 2px solid #18181b;
+  background: linear-gradient(135deg, #facc15 0%, #eab308 100%);
+  color: #18181b;
+  font-size: 1.35rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 12px 26px rgba(24, 24, 27, 0.24);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.fab-toggle:hover {
+  transform: scale(1.06);
+  box-shadow: 0 16px 30px rgba(24, 24, 27, 0.3);
+}
+
+/* 6. Splash / Announcement Popup Modal */
+.splash-modal-card {
+  max-width: 560px;
+  width: min(94vw, 560px);
+  padding: 0;
+  overflow: hidden;
+  position: relative;
+  border-radius: 20px;
+}
+
+.splash-close-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 5;
+  background: rgba(255, 255, 255, 0.94);
+  color: #18181b;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+.splash-image-wrap {
+  background: #18181b;
+  max-height: 62vh;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.splash-img {
+  width: 100%;
+  max-height: 62vh;
+  object-fit: contain;
+  display: block;
+}
+
+.splash-body {
+  padding: 18px 20px;
+  background: var(--surface);
+}
+
+.splash-title {
+  margin: 0 0 14px;
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.splash-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.splash-dismiss-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--text-soft);
+  cursor: pointer;
+  margin-right: auto;
+}
+
+.splash-dismiss-label input {
+  width: 15px;
+  height: 15px;
+  accent-color: #ca8a04;
+}

@@ -476,6 +476,13 @@ export async function onRequestPost(context) {
         "facebookUrl",
         "lineUrl",
         "youtubeUrl",
+        "tickerEnabled",
+        "tickerText",
+        "popupEnabled",
+        "popupTitle",
+        "popupImage",
+        "popupLink",
+        "popupButtonText",
       ];
       const stmts = [];
       for (const k of allowedKeys) {
@@ -483,7 +490,7 @@ export async function onRequestPost(context) {
           let val = String(data[k] ?? "");
           if (k === "logoUrl" || k === "principalPhoto") {
             val = convertDriveUrl(val, "w800");
-          } else if (k === "orgChartImage") {
+          } else if (k === "orgChartImage" || k === "popupImage") {
             val = convertDriveUrl(val, "w1600");
           } else if (k === "mapEmbedUrl" && val) {
             const iframeMatch = val.match(/src=["']([^"']+)["']/i);

@@ -266,6 +266,13 @@
     facebookUrl: "https://facebook.com",
     lineUrl: "https://line.me",
     youtubeUrl: "https://youtube.com",
+    tickerEnabled: "1",
+    tickerText: "",
+    popupEnabled: "0",
+    popupTitle: "",
+    popupImage: "",
+    popupLink: "",
+    popupButtonText: "ดูรายละเอียดเพิ่มเติม",
   };
 
   let SLIDES = [
@@ -758,8 +765,47 @@
     `;
   }
 
+  function renderNewsTicker() {
+    const bar = $("#newsTickerBar");
+    const track = $("#newsTickerTrack");
+    if (!bar || !track) return;
+
+    if (String(SITE_SETTINGS.tickerEnabled) === "0") {
+      bar.classList.add("hidden");
+      return;
+    }
+
+    const customText = String(SITE_SETTINGS.tickerText || "").trim();
+    let itemsHtml = "";
+    if (customText) {
+      const parts = customText.split(/\s*\|\s*|\n+/).filter(Boolean);
+      itemsHtml = parts
+        .map((txt) => `<span class="ticker-item"><span class="ticker-dot"></span>${escapeHtml(txt)}</span>`)
+        .join("");
+    } else {
+      const topNews = ANNOUNCEMENTS.slice(0, 4);
+      if (topNews.length === 0) {
+        bar.classList.add("hidden");
+        return;
+      }
+      itemsHtml = topNews
+        .map(
+          (a) =>
+            `<span class="ticker-item" data-news-id="${escapeHtml(a.id)}"><span class="ticker-dot"></span>${escapeHtml(
+              state.lang === "th" ? a.thTitle : a.enTitle
+            )}</span>`
+        )
+        .join("");
+    }
+
+    // Duplicate once for seamless infinite scroll
+    track.innerHTML = itemsHtml + itemsHtml;
+    bar.classList.remove("hidden");
+  }
+
   function renderHomePage() {
     renderHomeSlider();
+    renderNewsTicker();
 
     const stats = [
       { val: SITE_SETTINGS.statStudents, th: "นักเรียน", en: "Students" },
@@ -789,14 +835,73 @@
       </div>
     `;
 
-    $("#homeLatestNews").innerHTML = ANNOUNCEMENTS.slice(0, 3).map(newsCardHTML).join("");
+    // Latest News — Magazine layout (1 featured lead + up to 3 compact side cards)
+    const latest = ANNOUNCEMENTS.slice(0, 4);
+    if (latest.length === 0) {
+      $("#homeLatestNews").innerHTML = `<p class="panel-desc">${state.lang === "th" ? "ยังไม่มีข่าวประชาสัมพันธ์" : "No announcements yet."}</p>`;
+    } else {
+      const lead = latest[0];
+      const sideItems = latest.slice(1);
+      const leadTagKey = lead.cat === "urgent" ? "newsUrgent" : lead.cat === "academic" ? "newsAcademic" : "newsActivity";
+      const leadCover = lead.coverImage
+        ? `<img src="${escapeHtml(lead.coverImage)}" alt="${escapeHtml(state.lang === "th" ? lead.thTitle : lead.enTitle)}" loading="lazy" />`
+        : `<div class="news-card-cover-placeholder">${escapeHtml(state.lang === "th" ? SITE_SETTINGS.schoolNameTh : SITE_SETTINGS.schoolNameEn)}</div>`;
+
+      const leadHtml = `
+        <article class="news-mag-lead" data-news-id="${escapeHtml(lead.id)}" tabindex="0">
+          <div class="news-card-cover">${leadCover}</div>
+          <div class="news-card-body">
+            <div class="news-meta">
+              <span class="news-tag ${lead.cat}">${t(leadTagKey)}</span>
+              <span class="news-date">${escapeHtml(state.lang === "th" ? lead.thDate : lead.enDate)}</span>
+            </div>
+            <h3 class="news-card-title">${escapeHtml(state.lang === "th" ? lead.thTitle : lead.enTitle)}</h3>
+            <p class="news-card-summary">${escapeHtml(state.lang === "th" ? lead.thSummary : lead.enSummary)}</p>
+          </div>
+        </article>
+      `;
+
+      const sideHtml = sideItems
+        .map((a) => {
+          const tagKey = a.cat === "urgent" ? "newsUrgent" : a.cat === "academic" ? "newsAcademic" : "newsActivity";
+          const thumb = a.coverImage
+            ? `<img src="${escapeHtml(a.coverImage)}" alt="${escapeHtml(state.lang === "th" ? a.thTitle : a.enTitle)}" loading="lazy" />`
+            : `<div class="news-card-cover-placeholder" style="font-size:0.7rem">${escapeHtml(state.lang === "th" ? "ข่าว" : "NEWS")}</div>`;
+          return `
+            <article class="news-mag-side" data-news-id="${escapeHtml(a.id)}" tabindex="0">
+              <div class="news-mag-side-cover">${thumb}</div>
+              <div class="news-mag-side-body">
+                <div class="news-meta">
+                  <span class="news-tag ${a.cat}">${t(tagKey)}</span>
+                  <span class="news-date">${escapeHtml(state.lang === "th" ? a.thDate : a.enDate)}</span>
+                </div>
+                <h3 class="news-mag-side-title">${escapeHtml(state.lang === "th" ? a.thTitle : a.enTitle)}</h3>
+                <p class="news-mag-side-sum">${escapeHtml(state.lang === "th" ? a.thSummary : a.enSummary)}</p>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+
+      $("#homeLatestNews").innerHTML = sideItems.length > 0 ? `${leadHtml}<div class="news-mag-side-col">${sideHtml}</div>` : leadHtml;
+    }
+
     $("#homeQuickServices").innerHTML = SERVICES.filter((s) => s.isActive !== 0)
       .slice(0, 4)
       .map(serviceCardHTML)
       .join("");
 
-    const homeGal = GALLERY.slice(0, 4);
+    // Bento Gallery Preview (up to 5 photos; first item spans 2x2)
+    const homeGal = GALLERY.slice(0, 5);
     $("#homeGalleryPreview").innerHTML = homeGal.map((g, idx) => galleryCardHTML(g, "home", idx)).join("");
+
+    // Sync Quick Contact FAB links
+    const fabLine = $("#fabLineLink");
+    if (fabLine && SITE_SETTINGS.lineUrl) fabLine.href = SITE_SETTINGS.lineUrl;
+    const fabPhone = $("#fabPhoneLink");
+    if (fabPhone && SITE_SETTINGS.contactPhone) {
+      fabPhone.href = `tel:${String(SITE_SETTINGS.contactPhone).replace(/[^0-9+]/g, "")}`;
+    }
   }
 
   function renderOrgChartBlock() {
@@ -1403,6 +1508,7 @@
 
   function renderAll() {
     formatDateHeader();
+    renderNewsTicker();
     renderHomePage();
     renderAboutPage();
     renderNewsPage();
@@ -2309,6 +2415,7 @@
         closeModal("lightboxModal");
         closeModal("admissionModal");
         closeModal("feedbackModal");
+        closeSplashPopup();
       } else if (!$("#lightboxModal")?.classList.contains("hidden")) {
         if (e.key === "ArrowLeft") $("#lightboxPrev")?.click();
         if (e.key === "ArrowRight") $("#lightboxNext")?.click();
@@ -2591,9 +2698,39 @@
       }
     });
 
+    // Floating Quick Contact FAB
+    $("#fabToggle")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const menu = $("#fabMenu");
+      if (!menu) return;
+      const willOpen = menu.classList.contains("hidden");
+      menu.classList.toggle("hidden", !willOpen);
+      $("#fabToggle").setAttribute("aria-expanded", String(willOpen));
+      $("#fabToggle .fab-icon-open")?.classList.toggle("hidden", willOpen);
+      $("#fabToggle .fab-icon-close")?.classList.toggle("hidden", !willOpen);
+    });
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#fabContact")) {
+        $("#fabMenu")?.classList.add("hidden");
+        $("#fabToggle")?.setAttribute("aria-expanded", "false");
+        $("#fabToggle .fab-icon-open")?.classList.remove("hidden");
+        $("#fabToggle .fab-icon-close")?.classList.add("hidden");
+      }
+    });
+
+    // Splash Popup dismiss controls
+    $("#splashCloseBtn")?.addEventListener("click", closeSplashPopup);
+    $("#splashOkBtn")?.addEventListener("click", closeSplashPopup);
+    $("#splashPopupModal")?.addEventListener("click", (e) => {
+      if (e.target === $("#splashPopupModal")) closeSplashPopup();
+    });
+
     $$(".modal-backdrop").forEach((backdrop) =>
       backdrop.addEventListener("click", (e) => {
-        if (e.target === backdrop) backdrop.classList.add("hidden");
+        if (e.target === backdrop) {
+          if (backdrop.id === "splashPopupModal") closeSplashPopup();
+          else backdrop.classList.add("hidden");
+        }
       })
     );
 
@@ -2601,6 +2738,52 @@
       const h = (window.location.hash || "").replace(/^#/, "");
       if (VALID_PAGES.includes(h) && h !== state.page) navigateTo(h);
     });
+  }
+
+  let splashShownOnce = false;
+  function todayIsoLocal() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function closeSplashPopup() {
+    if ($("#splashDismissToday")?.checked) {
+      localStorage.setItem("portal_popup_dismissed_date", todayIsoLocal());
+    }
+    closeModal("splashPopupModal");
+  }
+
+  function maybeShowSplashPopup() {
+    if (splashShownOnce) return;
+    if (String(SITE_SETTINGS.popupEnabled) !== "1") return;
+    const hasImg = Boolean(String(SITE_SETTINGS.popupImage || "").trim());
+    const hasTitle = Boolean(String(SITE_SETTINGS.popupTitle || "").trim());
+    if (!hasImg && !hasTitle) return;
+    if (localStorage.getItem("portal_popup_dismissed_date") === todayIsoLocal()) return;
+
+    splashShownOnce = true;
+    const imgWrap = $("#splashImageWrap");
+    const imgEl = $("#splashPopupImg");
+    const titleEl = $("#splashPopupTitle");
+    const ctaEl = $("#splashPopupCta");
+    if (hasImg && imgWrap && imgEl) {
+      imgEl.src = convertDriveUrlClient(SITE_SETTINGS.popupImage, "w1600");
+      imgWrap.classList.remove("hidden");
+    } else {
+      imgWrap?.classList.add("hidden");
+    }
+    if (titleEl) titleEl.textContent = SITE_SETTINGS.popupTitle || "";
+    if (ctaEl) {
+      const link = String(SITE_SETTINGS.popupLink || "").trim();
+      if (link) {
+        ctaEl.href = link;
+        ctaEl.textContent = SITE_SETTINGS.popupButtonText || "ดูรายละเอียดเพิ่มเติม";
+        ctaEl.classList.remove("hidden");
+      } else {
+        ctaEl.classList.add("hidden");
+      }
+    }
+    openModal("splashPopupModal");
   }
 
   async function hydrateFromD1() {
@@ -2624,9 +2807,11 @@
         Object.assign(SITE_SETTINGS, data.settings);
         applySiteSettings();
         applyLanguage();
+        maybeShowSplashPopup();
         return;
       }
       renderAll();
+      maybeShowSplashPopup();
     } catch {
       // Keep built-in fallback data when offline
     }

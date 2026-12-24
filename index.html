@@ -11,7 +11,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261222c" />
+  <link rel="stylesheet" href="styles.css?v=20261224a" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -137,6 +137,16 @@
     </div>
   </header>
 
+  <!-- News Ticker Bar (แถบประกาศตัววิ่ง) -->
+  <div id="newsTickerBar" class="news-ticker-bar hidden" aria-label="Latest Announcements Ticker">
+    <div class="container news-ticker-inner">
+      <span class="news-ticker-label">📢 ประกาศด่วน</span>
+      <div class="news-ticker-viewport">
+        <div id="newsTickerTrack" class="news-ticker-track"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== VIEW 1: HOME ==================== -->
   <section id="view-home" class="page-view">
     <!-- Hero Photo Slider -->
@@ -167,7 +177,7 @@
             ดูข่าวและแกลเลอรีทั้งหมด →
           </button>
         </div>
-        <div class="news-cards-grid" id="homeLatestNews"></div>
+        <div class="news-magazine" id="homeLatestNews"></div>
       </section>
 
       <!-- Quick School Systems Strip -->
@@ -198,7 +208,7 @@
             เปิดคลังภาพทั้งหมด →
           </button>
         </div>
-        <div class="gallery-grid" id="homeGalleryPreview"></div>
+        <div class="gallery-bento" id="homeGalleryPreview"></div>
       </section>
     </div>
   </section>
@@ -488,6 +498,42 @@
     <div class="container page-body" id="contactContent"></div>
   </section>
 
+  <!-- Related Agencies Strip -->
+  <section id="relatedAgenciesStrip" class="agencies-strip" aria-label="Related Educational Agencies">
+    <div class="container">
+      <div class="agencies-head">
+        <span class="section-eyebrow" style="margin-bottom:0">AFFILIATED AGENCIES</span>
+        <span class="agencies-title">หน่วยงานที่เกี่ยวข้องและแหล่งเรียนรู้ออนไลน์</span>
+      </div>
+      <div class="agencies-list">
+        <a href="https://www.moe.go.th" target="_blank" rel="noopener noreferrer" class="agency-pill">
+          <span class="agency-icon">🏛️</span>
+          <span>กระทรวงศึกษาธิการ (ศธ.)</span>
+        </a>
+        <a href="https://opec.go.th" target="_blank" rel="noopener noreferrer" class="agency-pill">
+          <span class="agency-icon">🏫</span>
+          <span>สช. (โรงเรียนเอกชน)</span>
+        </a>
+        <a href="https://www.obec.go.th" target="_blank" rel="noopener noreferrer" class="agency-pill">
+          <span class="agency-icon">📚</span>
+          <span>สพฐ. (OBEC)</span>
+        </a>
+        <a href="https://www.ksp.or.th" target="_blank" rel="noopener noreferrer" class="agency-pill">
+          <span class="agency-icon">🎓</span>
+          <span>คุรุสภา</span>
+        </a>
+        <a href="https://www.dltv.ac.th" target="_blank" rel="noopener noreferrer" class="agency-pill">
+          <span class="agency-icon">📺</span>
+          <span>DLTV การศึกษาทางไกล</span>
+        </a>
+        <a href="https://www.niets.or.th" target="_blank" rel="noopener noreferrer" class="agency-pill">
+          <span class="agency-icon">📝</span>
+          <span>สทศ. (O-NET)</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
   <!-- Modern Charcoal Footer -->
   <footer class="site-footer">
     <div class="container footer-grid">
@@ -771,6 +817,49 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261222c"></script>
+  <!-- Floating Quick Contact FAB -->
+  <div id="fabContact" class="fab-wrap" aria-label="Quick Contact">
+    <div id="fabMenu" class="fab-menu hidden">
+      <a id="fabLineLink" href="https://line.me" target="_blank" rel="noopener noreferrer" class="fab-item fab-line">
+        <span>💬</span>
+        <span>LINE OA โรงเรียน</span>
+      </a>
+      <a id="fabPhoneLink" href="tel:021234567" class="fab-item fab-phone">
+        <span>📞</span>
+        <span>โทรด่วนโรงเรียน</span>
+      </a>
+      <button type="button" class="fab-item fab-director" data-open-feedback="1">
+        <span>📢</span>
+        <span>สายตรงผู้อำนวยการ</span>
+      </button>
+    </div>
+    <button type="button" id="fabToggle" class="fab-toggle" aria-label="ติดต่อด่วน" aria-expanded="false">
+      <span class="fab-icon-open">💬</span>
+      <span class="fab-icon-close hidden">✕</span>
+    </button>
+  </div>
+
+  <!-- Splash / Announcement Popup Modal -->
+  <div id="splashPopupModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="splashPopupTitle">
+    <div class="modal-card splash-modal-card">
+      <button type="button" class="icon-btn-sm modal-close splash-close-btn" id="splashCloseBtn" data-close-modal="splashPopupModal" aria-label="Close">✕</button>
+      <div id="splashImageWrap" class="splash-image-wrap hidden">
+        <img id="splashPopupImg" class="splash-img" src="" alt="Announcement" />
+      </div>
+      <div class="splash-body">
+        <h3 id="splashPopupTitle" class="splash-title"></h3>
+        <div class="splash-footer">
+          <label class="splash-dismiss-label">
+            <input type="checkbox" id="splashDismissToday" />
+            <span>ไม่ต้องแสดงอีกในวันนี้</span>
+          </label>
+          <a id="splashPopupCta" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm hidden">ดูรายละเอียดเพิ่มเติม</a>
+          <button type="button" id="splashOkBtn" class="btn btn-secondary btn-sm">ปิดหน้าต่าง</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=20261224a"></script>
 </body>
 </html>
