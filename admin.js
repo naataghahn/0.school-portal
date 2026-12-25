@@ -1177,18 +1177,18 @@
             <div class="form-group"><label>เลือกหน้าภายในเว็บแบบด่วน (ไม่บังคับ)</label>
               <select id="menuQuickUrl">
                 <option value="">-- เลือกหน้าในเว็บหรือพิมพ์ URL เองด้านล่าง --</option>
-                <option value="#home">หน้าแรก (#home)</option>
-                <option value="#about">เกี่ยวกับโรงเรียน (#about)</option>
-                <option value="#news">ข่าวและแกลเลอรี (#news)</option>
-                <option value="#staff">บุคลากร (#staff)</option>
-                <option value="#teachers">เว็บครู &amp; สื่อการสอน (#teachers)</option>
-                <option value="#docs">เอกสาร &amp; ITA (#docs)</option>
-                <option value="#portal">ระบบบริการ (#portal)</option>
-                <option value="#contact">ติดต่อเรา (#contact)</option>
+                <option value="/">หน้าแรก (/)</option>
+                <option value="/about">เกี่ยวกับโรงเรียน (/about)</option>
+                <option value="/news">ข่าวและแกลเลอรี (/news)</option>
+                <option value="/staff">บุคลากร (/staff)</option>
+                <option value="/teachers">เว็บครู &amp; สื่อการสอน (/teachers)</option>
+                <option value="/docs">เอกสาร &amp; ITA (/docs)</option>
+                <option value="/portal">ระบบบริการ (/portal)</option>
+                <option value="/contact">ติดต่อเรา (/contact)</option>
               </select>
             </div>
-            <div class="form-group"><label>ลิงก์ปลายทาง (URL ในเว็บ เช่น #about หรือลิงก์นอก https://...)</label>
-              <input type="text" id="menuUrlInput" name="url" required value="${editing ? esc(editing.url) : ""}" placeholder="#teachers หรือ https://..." />
+            <div class="form-group"><label>ลิงก์ปลายทาง (URL ในเว็บ เช่น /about หรือลิงก์นอก https://...)</label>
+              <input type="text" id="menuUrlInput" name="url" required value="${editing ? esc(editing.url) : ""}" placeholder="/teachers หรือ https://..." />
             </div>
             <div class="admin-grid-2">
               <div class="form-group"><label>ลำดับการแสดง</label><input type="number" name="sortOrder" value="${editing?.sortOrder ?? state.menus.length + 1}" min="1" /></div>

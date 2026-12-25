@@ -1643,11 +1643,16 @@
     const linkAttrs = (m) => {
       const rawUrl = String(m.url || "/").trim();
       let pageName = "";
-      if (rawUrl.startsWith("#") && VALID_PAGES.includes(rawUrl.slice(1).toLowerCase())) {
-        pageName = rawUrl.slice(1).toLowerCase();
-      } else if (rawUrl.startsWith("/") && !rawUrl.startsWith("//")) {
-        const clean = rawUrl.replace(/^\/+|\/+$/g, "").toLowerCase();
+      const lower = rawUrl.toLowerCase();
+      if (lower.startsWith("#") && VALID_PAGES.includes(lower.slice(1))) {
+        pageName = lower.slice(1);
+      } else if (lower.startsWith("/") && !lower.startsWith("//")) {
+        const clean = lower.replace(/^\/+|\/+$/g, "");
         if (!clean || clean === "index.html") pageName = "home";
+        else if (VALID_PAGES.includes(clean)) pageName = clean;
+      } else if (!lower.includes("://") && !lower.startsWith("mailto:") && !lower.startsWith("tel:")) {
+        const clean = lower.replace(/^\/+|\/+$/g, "");
+        if (clean === "index.html") pageName = "home";
         else if (VALID_PAGES.includes(clean)) pageName = clean;
       }
       const isInternal = Boolean(pageName);
@@ -2562,7 +2567,7 @@
 
       const lbEl = e.target.closest("[data-lightbox-list]");
       if (lbEl) {
-        const list = lbEl.dataset.lightboxList === "home" ? GALLERY.slice(0, 4) : getFilteredGallery();
+        const list = lbEl.dataset.lightboxList === "home" ? GALLERY.slice(0, 5) : getFilteredGallery();
         openLightbox(
           list.map((g) => ({ imageUrl: g.imageUrl, caption: state.lang === "th" ? g.thCaption : g.enCaption })),
           Number(lbEl.dataset.lightboxIdx)
