@@ -153,6 +153,25 @@ export async function onRequestPost(context) {
       return Response.json({ ok: true });
     }
 
+    if (action === "toggle_service_active") {
+      const id = String(data.id || "").trim();
+      const isActive = data.isActive === 0 || data.isActive === false ? 0 : 1;
+      if (!id) return Response.json({ ok: false, error: "Missing service id" }, { status: 400 });
+      await env.DB.prepare("UPDATE portal_services SET is_active = ? WHERE id = ?").bind(isActive, id).run();
+      return Response.json({ ok: true });
+    }
+
+    if (action === "reorder_services") {
+      const items = Array.isArray(data.order) ? data.order : [];
+      const stmts = items
+        .filter((it) => it && it.id)
+        .map((it, idx) =>
+          env.DB.prepare("UPDATE portal_services SET sort_order = ? WHERE id = ?").bind(Number(it.sortOrder ?? idx + 1), String(it.id))
+        );
+      if (stmts.length > 0) await env.DB.batch(stmts);
+      return Response.json({ ok: true });
+    }
+
     if (action === "upsert_announcement") {
       const id = String(data.id || "").trim() || `ann-${Date.now()}`;
       const cat = ["urgent", "academic", "activity"].includes(data.cat) ? data.cat : "academic";
@@ -248,6 +267,25 @@ export async function onRequestPost(context) {
       const id = String(data.id || "").trim();
       if (!id) return Response.json({ ok: false, error: "Missing slide id" }, { status: 400 });
       await env.DB.prepare("DELETE FROM portal_slides WHERE id = ?").bind(id).run();
+      return Response.json({ ok: true });
+    }
+
+    if (action === "toggle_slide_active") {
+      const id = String(data.id || "").trim();
+      const isActive = data.isActive === 0 || data.isActive === false ? 0 : 1;
+      if (!id) return Response.json({ ok: false, error: "Missing slide id" }, { status: 400 });
+      await env.DB.prepare("UPDATE portal_slides SET is_active = ? WHERE id = ?").bind(isActive, id).run();
+      return Response.json({ ok: true });
+    }
+
+    if (action === "reorder_slides") {
+      const items = Array.isArray(data.order) ? data.order : [];
+      const stmts = items
+        .filter((it) => it && it.id)
+        .map((it, idx) =>
+          env.DB.prepare("UPDATE portal_slides SET sort_order = ? WHERE id = ?").bind(Number(it.sortOrder ?? idx + 1), String(it.id))
+        );
+      if (stmts.length > 0) await env.DB.batch(stmts);
       return Response.json({ ok: true });
     }
 
@@ -483,6 +521,13 @@ export async function onRequestPost(context) {
         "popupImage",
         "popupLink",
         "popupButtonText",
+        "admissionsBannerEnabled",
+        "admissionsBannerTitle",
+        "admissionsBannerSub",
+        "programsJson",
+        "agenciesJson",
+        "seoDescription",
+        "seoImage",
       ];
       const stmts = [];
       for (const k of allowedKeys) {
@@ -490,7 +535,7 @@ export async function onRequestPost(context) {
           let val = String(data[k] ?? "");
           if (k === "logoUrl" || k === "principalPhoto") {
             val = convertDriveUrl(val, "w800");
-          } else if (k === "orgChartImage" || k === "popupImage") {
+          } else if (k === "orgChartImage" || k === "popupImage" || k === "seoImage") {
             val = convertDriveUrl(val, "w1600");
           } else if (k === "mapEmbedUrl" && val) {
             const iframeMatch = val.match(/src=["']([^"']+)["']/i);

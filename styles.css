@@ -3460,3 +3460,160 @@ body.admin-page-body .admin-stat-card {
   height: 15px;
   accent-color: #ca8a04;
 }
+
+/* ==================== PROGRAMS, ADMISSIONS CTA & MOBILE POLISH ==================== */
+.programs-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.program-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid #eab308;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.program-card:hover {
+  transform: translateY(-3px);
+  border-color: #ca8a04;
+  box-shadow: var(--shadow-md);
+}
+
+.program-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #fef9c3;
+  border: 1px solid #facc15;
+  display: grid;
+  place-items: center;
+  font-size: 1.35rem;
+  margin-bottom: 12px;
+}
+
+.program-title {
+  margin: 0 0 6px;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.program-desc {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-soft);
+  line-height: 1.6;
+}
+
+.admission-cta-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 28px 30px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #fef08a 0%, #facc15 55%, #eab308 100%);
+  border: 1px solid #ca8a04;
+  color: #18181b;
+  box-shadow: 0 12px 28px rgba(202, 138, 4, 0.2);
+}
+
+.admission-cta-text {
+  max-width: 640px;
+}
+
+.admission-cta-pill {
+  display: inline-block;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #18181b;
+  color: #facc15;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  margin-bottom: 10px;
+}
+
+.admission-cta-title {
+  margin: 0 0 6px;
+  font-size: 1.38rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.admission-cta-sub {
+  margin: 0;
+  font-size: 0.94rem;
+  color: #27272a;
+  line-height: 1.6;
+}
+
+.admission-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.admin-item-muted {
+  opacity: 0.65;
+  background: var(--surface-alt);
+}
+
+.admin-badge-hidden {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #991b1b;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+@media (max-width: 980px) {
+  .programs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .programs-grid {
+    grid-template-columns: 1fr;
+  }
+  .admission-cta-card {
+    padding: 20px;
+  }
+  .admission-cta-title {
+    font-size: 1.18rem;
+  }
+  .admission-cta-actions {
+    width: 100%;
+  }
+  .admission-cta-actions .btn {
+    flex: 1;
+    justify-content: center;
+  }
+  .top-strip-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    font-size: 0.76rem;
+  }
+  .fab-wrap {
+    right: 14px;
+    bottom: 14px;
+  }
+  .fab-toggle {
+    width: 50px;
+    height: 50px;
+  }
+}

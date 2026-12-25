@@ -273,7 +273,30 @@
     popupImage: "",
     popupLink: "",
     popupButtonText: "ดูรายละเอียดเพิ่มเติม",
+    admissionsBannerEnabled: "1",
+    admissionsBannerTitle: "เปิดรับสมัครนักเรียนใหม่ ประจำปีการศึกษา 2570",
+    admissionsBannerSub: "เปิดรับสมัครระดับชั้นอนุบาล ประถมศึกษา และมัธยมศึกษา สมัครออนไลน์หรือตรวจสอบสถานะได้ตลอด 24 ชั่วโมง",
+    programsJson: "",
+    agenciesJson: "",
+    seoDescription: "เว็บไซต์อย่างเป็นทางการโรงเรียนวัฒนศึกษา ศูนย์รวมข่าวสาร กิจกรรม ระบบบริการออนไลน์ เอกสาร ITA และระบบรับสมัครนักเรียน",
+    seoImage: "",
   };
+
+  const DEFAULT_PROGRAMS = [
+    { icon: "🌱", title: "ระดับปฐมวัย (อนุบาล 1–3)", desc: "ส่งเสริมพัฒนาการรอบด้าน 4 มิติ ผ่านการเล่นและการลงมือปฏิบัติจริงอย่างมีความสุข" },
+    { icon: "📘", title: "ระดับประถมศึกษา (ป.1–ป.6)", desc: "ปูพื้นฐานภาษาไทย ภาษาอังกฤษ คณิตศาสตร์ วิทยาศาสตร์ และทักษะการใช้เทคโนโลยีดิจิทัล" },
+    { icon: "🧪", title: "มัธยมศึกษาตอนต้น (ม.1–ม.3)", desc: "เรียนรู้เชิงรุก (Active Learning) ค้นหาความถนัด พัฒนาโครงงาน และทักษะการทำงานเป็นทีม" },
+    { icon: "💻", title: "แผนการเรียนพิเศษ / เทคโนโลยี", desc: "มุ่งสู่ทักษะศตวรรษที่ 21 นวัตกรรม โค้ดดิ้ง และภาษาต่างประเทศ เพื่อต่อยอดสู่ระดับสูง" },
+  ];
+
+  const DEFAULT_AGENCIES = [
+    { name: "กระทรวงศึกษาธิการ (ศธ.)", url: "https://www.moe.go.th", icon: "🏛️" },
+    { name: "สช. (โรงเรียนเอกชน)", url: "https://opec.go.th", icon: "🏫" },
+    { name: "สพฐ. (OBEC)", url: "https://www.obec.go.th", icon: "📚" },
+    { name: "คุรุสภา", url: "https://www.ksp.or.th", icon: "🎓" },
+    { name: "DLTV การศึกษาทางไกล", url: "https://www.dltv.ac.th", icon: "📺" },
+    { name: "สทศ. (O-NET)", url: "https://www.niets.or.th", icon: "📝" },
+  ];
 
   let SLIDES = [
     {
@@ -657,6 +680,16 @@
     }
 
     document.title = `${state.lang === "th" ? SITE_SETTINGS.schoolNameTh : SITE_SETTINGS.schoolNameEn} — เว็บไซต์และพอร์ทัล`;
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc && SITE_SETTINGS.seoDescription) metaDesc.setAttribute("content", SITE_SETTINGS.seoDescription);
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute("content", document.title);
+    const ogDesc = document.querySelector('meta[property="og:description"]');
+    if (ogDesc && SITE_SETTINGS.seoDescription) ogDesc.setAttribute("content", SITE_SETTINGS.seoDescription);
+    const ogImg = document.querySelector('meta[property="og:image"]');
+    if (ogImg && (SITE_SETTINGS.seoImage || SITE_SETTINGS.logoUrl)) {
+      ogImg.setAttribute("content", SITE_SETTINGS.seoImage || SITE_SETTINGS.logoUrl);
+    }
   }
 
   function applyTheme() {
@@ -894,6 +927,66 @@
     // Bento Gallery Preview (up to 5 photos; first item spans 2x2)
     const homeGal = GALLERY.slice(0, 5);
     $("#homeGalleryPreview").innerHTML = homeGal.map((g, idx) => galleryCardHTML(g, "home", idx)).join("");
+
+    // Curriculum / Programs Grid
+    const progGrid = $("#homeProgramsGrid");
+    if (progGrid) {
+      const rawProg = String(SITE_SETTINGS.programsJson || "").trim();
+      const programs = rawProg
+        ? rawProg
+            .split(/\r?\n/)
+            .map((line) => line.split("|").map((p) => p.trim()))
+            .filter((parts) => parts.length >= 2 && parts[1])
+            .map((parts) => ({ icon: parts[0] || "📘", title: parts[1], desc: parts[2] || "" }))
+        : DEFAULT_PROGRAMS;
+      progGrid.innerHTML = programs
+        .map(
+          (p) => `
+          <article class="program-card">
+            <div class="program-icon">${escapeHtml(p.icon)}</div>
+            <h3 class="program-title">${escapeHtml(p.title)}</h3>
+            <p class="program-desc">${escapeHtml(p.desc)}</p>
+          </article>`
+        )
+        .join("");
+    }
+
+    // Admissions CTA Banner
+    const admBanner = $("#homeAdmissionBanner");
+    if (admBanner) {
+      const enabled = String(SITE_SETTINGS.admissionsBannerEnabled) !== "0";
+      admBanner.classList.toggle("hidden", !enabled);
+      if (enabled) {
+        if ($("#admBannerTitle") && SITE_SETTINGS.admissionsBannerTitle) {
+          $("#admBannerTitle").textContent = SITE_SETTINGS.admissionsBannerTitle;
+        }
+        if ($("#admBannerSub") && SITE_SETTINGS.admissionsBannerSub) {
+          $("#admBannerSub").textContent = SITE_SETTINGS.admissionsBannerSub;
+        }
+      }
+    }
+
+    // Dynamic Related Agencies Strip
+    const agenciesList = $("#agenciesList");
+    if (agenciesList) {
+      const rawAg = String(SITE_SETTINGS.agenciesJson || "").trim();
+      const agencies = rawAg
+        ? rawAg
+            .split(/\r?\n/)
+            .map((line) => line.split("|").map((p) => p.trim()))
+            .filter((parts) => parts.length >= 2 && parts[0] && parts[1])
+            .map((parts) => ({ name: parts[0], url: parts[1], icon: parts[2] || "🔗" }))
+        : DEFAULT_AGENCIES;
+      agenciesList.innerHTML = agencies
+        .map(
+          (ag) => `
+          <a href="${escapeHtml(ag.url)}" target="_blank" rel="noopener noreferrer" class="agency-pill">
+            <span class="agency-icon">${escapeHtml(ag.icon)}</span>
+            <span>${escapeHtml(ag.name)}</span>
+          </a>`
+        )
+        .join("");
+    }
 
     // Sync Quick Contact FAB links
     const fabLine = $("#fabLineLink");

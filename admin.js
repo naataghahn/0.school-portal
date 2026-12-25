@@ -68,6 +68,21 @@
       popupImage: "",
       popupLink: "",
       popupButtonText: "ดูรายละเอียดเพิ่มเติม",
+      admissionsBannerEnabled: "1",
+      admissionsBannerTitle: "เปิดรับสมัครนักเรียนใหม่ ประจำปีการศึกษา 2570",
+      admissionsBannerSub: "เปิดรับสมัครระดับชั้นอนุบาล ประถมศึกษา และมัธยมศึกษา สมัครออนไลน์หรือตรวจสอบสถานะได้ตลอด 24 ชั่วโมง",
+      programsJson: "",
+      agenciesJson: "",
+      seoDescription: "เว็บไซต์อย่างเป็นทางการโรงเรียนวัฒนศึกษา ศูนย์รวมข่าวสาร กิจกรรม ระบบบริการออนไลน์ เอกสาร ITA และระบบรับสมัครนักเรียน",
+      seoImage: "",
+    },
+    search: {
+      slides: "",
+      announcements: "",
+      gallery: "",
+      services: "",
+      documents: "",
+      staff: "",
     },
     editingSlideId: null,
     editingNewsId: null,
@@ -308,27 +323,37 @@
 
     if (state.tab === "slides") {
       const editing = state.slides.find((s) => s.id === state.editingSlideId) || null;
+      const q = (state.search.slides || "").trim().toLowerCase();
+      const visibleSlides = q ? state.slides.filter((s) => `${s.thTitle} ${s.enTitle} ${s.ctaTarget}`.toLowerCase().includes(q)) : state.slides;
       area.innerHTML = `
         <div class="admin-split-wide">
           <div class="panel">
-            <div class="sub-heading">รายการสไลด์ทั้งหมด (${state.slides.length})</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+              <div class="sub-heading" style="margin:0">รายการสไลด์ทั้งหมด (${state.slides.length})</div>
+              <input type="search" id="searchSlides" class="inline-search" placeholder="ค้นหาสไลด์..." value="${esc(state.search.slides)}" />
+            </div>
             <div class="admin-list">
-              ${state.slides
-                .map(
-                  (s) => `
-                <div class="admin-item">
+              ${visibleSlides
+                .map((s) => {
+                  const idx = state.slides.findIndex((x) => x.id === s.id);
+                  const hidden = s.isActive === 0;
+                  return `
+                <div class="admin-item ${hidden ? "admin-item-muted" : ""}">
                   <img class="admin-item-thumb" src="${esc(s.imageUrl)}" alt="" />
                   <div class="admin-item-info">
-                    <div class="admin-item-title">${esc(s.thTitle)}</div>
-                    <div class="admin-item-sub">${esc(s.ctaTarget || "portal")} • ลำดับ ${s.sortOrder ?? 1}</div>
+                    <div class="admin-item-title">${esc(s.thTitle)}${hidden ? '<span class="admin-badge-hidden">ซ่อนอยู่</span>' : ""}</div>
+                    <div class="admin-item-sub">${esc(s.ctaTarget || "portal")} • ลำดับ ${idx + 1}</div>
                   </div>
-                  <div class="admin-item-actions">
+                  <div class="admin-item-actions" style="flex-wrap:wrap">
+                    <button type="button" class="btn btn-secondary btn-sm" data-move-slide="${esc(s.id)}" data-dir="-1" ${idx <= 0 ? "disabled" : ""} title="เลื่อนขึ้น">▲</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-move-slide="${esc(s.id)}" data-dir="1" ${idx >= state.slides.length - 1 ? "disabled" : ""} title="เลื่อนลง">▼</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-toggle-slide="${esc(s.id)}" data-next-active="${hidden ? 1 : 0}">${hidden ? "แสดง" : "ซ่อน"}</button>
                     <button type="button" class="btn btn-secondary btn-sm" data-edit-slide="${esc(s.id)}">แก้ไข</button>
                     <button type="button" class="btn btn-ghost btn-sm" data-del-slide="${esc(s.id)}">ลบ</button>
                   </div>
-                </div>`
-                )
-                .join("") || '<p class="panel-desc">ยังไม่มีสไลด์ใน school-db</p>'}
+                </div>`;
+                })
+                .join("") || '<p class="panel-desc">ไม่พบสไลด์ที่ตรงกับคำค้นหา</p>'}
             </div>
           </div>
           <form id="slideForm" class="admin-form panel">
@@ -353,6 +378,9 @@
                 <input type="number" name="sortOrder" value="${editing?.sortOrder ?? state.slides.length + 1}" min="1" />
               </div>
             </div>
+            <div class="form-group">
+              <label><input type="checkbox" name="isActive" value="1" ${editing?.isActive !== 0 ? "checked" : ""} /> แสดงสไลด์นี้บนหน้าแรก</label>
+            </div>
             <div style="display:flex;gap:8px">
               <button type="submit" class="btn btn-primary" style="flex:1">${editing ? "บันทึกสไลด์" : "เพิ่มสไลด์"}</button>
               ${editing ? '<button type="button" id="cancelSlideEdit" class="btn btn-secondary">ยกเลิก</button>' : ""}
@@ -360,6 +388,32 @@
           </form>
         </div>
       `;
+      area.querySelector("#searchSlides")?.addEventListener("input", (e) => {
+        state.search.slides = e.target.value;
+        renderTab();
+        const inp = area.querySelector("#searchSlides");
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      });
+      area.querySelectorAll("[data-move-slide]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          const dir = Number(b.dataset.dir);
+          const list = [...state.slides];
+          const idx = list.findIndex((x) => x.id === b.dataset.moveSlide);
+          const targetIdx = idx + dir;
+          if (idx < 0 || targetIdx < 0 || targetIdx >= list.length) return;
+          const tmp = list[idx]; list[idx] = list[targetIdx]; list[targetIdx] = tmp;
+          const order = list.map((x, i) => ({ id: x.id, sortOrder: i + 1 }));
+          if (await callAdminApi("reorder_slides", { order })) showStatus("อัปเดตลำดับสไลด์เรียบร้อยแล้ว");
+        })
+      );
+      area.querySelectorAll("[data-toggle-slide]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          const next = Number(b.dataset.nextActive);
+          if (await callAdminApi("toggle_slide_active", { id: b.dataset.toggleSlide, isActive: next })) {
+            showStatus(next === 1 ? "แสดงสไลด์แล้ว" : "ซ่อนสไลด์แล้ว");
+          }
+        })
+      );
       area.querySelectorAll("[data-edit-slide]").forEach((b) =>
         b.addEventListener("click", () => {
           state.editingSlideId = b.dataset.editSlide;
@@ -378,7 +432,9 @@
       });
       area.querySelector("#slideForm").addEventListener("submit", async (e) => {
         e.preventDefault();
-        const payload = Object.fromEntries(new FormData(e.target).entries());
+        const fd = new FormData(e.target);
+        const payload = Object.fromEntries(fd.entries());
+        payload.isActive = fd.get("isActive") === "1" ? 1 : 0;
         payload.imageUrl = convertDriveUrlClient(payload.imageUrl, "w1600");
         if (await callAdminApi("upsert_slide", payload)) {
           state.editingSlideId = null;
@@ -646,27 +702,37 @@
       const editing = state.services.find((s) => s.id === state.editingServiceId) || null;
       const roles = editing ? editing.roles : ["student", "teacher", "parent"];
       const iconOptions = ICON_LIST.map((k) => `<option value="${k}" ${editing && editing.icon === k ? "selected" : ""}>${k}</option>`).join("");
+      const q = (state.search.services || "").trim().toLowerCase();
+      const visibleServices = q ? state.services.filter((s) => `${s.thTitle} ${s.enTitle} ${s.url}`.toLowerCase().includes(q)) : state.services;
 
       area.innerHTML = `
         <div class="admin-split-wide">
           <div class="panel">
-            <div class="sub-heading">ระบบบริการทั้งหมด (${state.services.length})</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+              <div class="sub-heading" style="margin:0">ระบบบริการทั้งหมด (${state.services.length})</div>
+              <input type="search" id="searchServices" class="inline-search" placeholder="ค้นหาระบบ..." value="${esc(state.search.services)}" />
+            </div>
             <div class="admin-list">
-              ${state.services
-                .map(
-                  (s) => `
-                <div class="admin-item" style="border-left:4px solid ${esc(s.color || "#eab308")}">
+              ${visibleServices
+                .map((s) => {
+                  const idx = state.services.findIndex((x) => x.id === s.id);
+                  const hidden = s.isActive === 0;
+                  return `
+                <div class="admin-item ${hidden ? "admin-item-muted" : ""}" style="border-left:4px solid ${esc(s.color || "#eab308")}">
                   <div class="admin-item-info">
-                    <div class="admin-item-title">${esc(s.thTitle)}${s.isActive === 0 ? '<span class="admin-badge-hidden">ซ่อนอยู่</span>' : ""}</div>
+                    <div class="admin-item-title">${esc(s.thTitle)}${hidden ? '<span class="admin-badge-hidden">ซ่อนอยู่</span>' : ""}</div>
                     <div class="admin-item-sub">${esc(s.url)}</div>
                   </div>
-                  <div class="admin-item-actions">
+                  <div class="admin-item-actions" style="flex-wrap:wrap">
+                    <button type="button" class="btn btn-secondary btn-sm" data-move-svc="${esc(s.id)}" data-dir="-1" ${idx <= 0 ? "disabled" : ""} title="เลื่อนขึ้น">▲</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-move-svc="${esc(s.id)}" data-dir="1" ${idx >= state.services.length - 1 ? "disabled" : ""} title="เลื่อนลง">▼</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-toggle-svc="${esc(s.id)}" data-next-active="${hidden ? 1 : 0}">${hidden ? "แสดง" : "ซ่อน"}</button>
                     <button type="button" class="btn btn-secondary btn-sm" data-edit-svc="${esc(s.id)}">แก้ไข</button>
                     <button type="button" class="btn btn-ghost btn-sm" data-del-svc="${esc(s.id)}">ลบ</button>
                   </div>
-                </div>`
-                )
-                .join("") || '<p class="panel-desc">ยังไม่มีรายการระบบบริการใน school-db</p>'}
+                </div>`;
+                })
+                .join("") || '<p class="panel-desc">ไม่พบระบบบริการที่ตรงกับคำค้นหา</p>'}
             </div>
           </div>
           <form id="svcForm" class="admin-form panel">
@@ -711,6 +777,32 @@
           </form>
         </div>
       `;
+      area.querySelector("#searchServices")?.addEventListener("input", (e) => {
+        state.search.services = e.target.value;
+        renderTab();
+        const inp = area.querySelector("#searchServices");
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      });
+      area.querySelectorAll("[data-move-svc]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          const dir = Number(b.dataset.dir);
+          const list = [...state.services];
+          const idx = list.findIndex((x) => x.id === b.dataset.moveSvc);
+          const targetIdx = idx + dir;
+          if (idx < 0 || targetIdx < 0 || targetIdx >= list.length) return;
+          const tmp = list[idx]; list[idx] = list[targetIdx]; list[targetIdx] = tmp;
+          const order = list.map((x, i) => ({ id: x.id, sortOrder: i + 1 }));
+          if (await callAdminApi("reorder_services", { order })) showStatus("อัปเดตลำดับระบบบริการเรียบร้อยแล้ว");
+        })
+      );
+      area.querySelectorAll("[data-toggle-svc]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          const next = Number(b.dataset.nextActive);
+          if (await callAdminApi("toggle_service_active", { id: b.dataset.toggleSvc, isActive: next })) {
+            showStatus(next === 1 ? "เปิดแสดงระบบบริการแล้ว" : "ซ่อนระบบบริการแล้ว");
+          }
+        })
+      );
       area.querySelectorAll("[data-pick-color]").forEach((sw) => sw.addEventListener("click", () => ($("#svcColorInput").value = sw.dataset.pickColor)));
       area.querySelectorAll("[data-edit-svc]").forEach((b) =>
         b.addEventListener("click", () => {
@@ -1099,6 +1191,50 @@
                 <div class="form-group"><label>ลิงก์ปลายทางเมื่อกดปุ่ม (ถ้ามี)</label>
                   <input type="text" name="popupLink" value="${esc(s.popupLink || "")}" placeholder="#news หรือ https://..." />
                 </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:16px;padding-top:16px;border-top:1px dashed var(--border)">
+          <h4 style="margin:0 0 12px">🎓 แบนเนอร์รับสมัครเรียน &amp; หลักสูตร/แผนการเรียนหน้าแรก</h4>
+          <div class="admin-split-wide">
+            <div>
+              <div class="form-group"><label>แสดงแบนเนอร์เชิญชวนสมัครเรียนหน้าแรก</label>
+                <select name="admissionsBannerEnabled">
+                  <option value="1" ${s.admissionsBannerEnabled !== "0" ? "selected" : ""}>เปิดใช้งาน</option>
+                  <option value="0" ${s.admissionsBannerEnabled === "0" ? "selected" : ""}>ปิดใช้งาน</option>
+                </select>
+              </div>
+              <div class="form-group"><label>หัวข้อแบนเนอร์รับสมัครเรียน</label>
+                <input type="text" name="admissionsBannerTitle" value="${esc(s.admissionsBannerTitle || "")}" placeholder="เปิดรับสมัครนักเรียนใหม่ ประจำปีการศึกษา 2570" />
+              </div>
+              <div class="form-group"><label>ข้อความเชิญชวน</label>
+                <textarea name="admissionsBannerSub" rows="2">${esc(s.admissionsBannerSub || "")}</textarea>
+              </div>
+            </div>
+            <div>
+              <div class="form-group"><label>หลักสูตร / แผนการเรียน (บรรทัดละ 1 รายการ รูปแบบ: ไอคอน | ชื่อหลักสูตร | คำอธิบาย)</label>
+                <textarea name="programsJson" rows="5" placeholder="🌱 | ระดับปฐมวัย (อนุบาล 1–3) | พัฒนาทักษะรอบด้านผ่านการเล่นและการลงมือทำ&#10;📘 | ระดับประถมศึกษา (ป.1–ป.6) | เน้นภาษา คณิตศาสตร์ และทักษะดิจิทัล">${esc(s.programsJson || "")}</textarea>
+                <small class="field-hint">เว้นว่างได้เพื่อใช้รายการหลักสูตรมาตรฐานของโรงเรียน</small>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:16px;padding-top:16px;border-top:1px dashed var(--border)">
+          <h4 style="margin:0 0 12px">🌐 หน่วยงานที่เกี่ยวข้อง &amp; SEO / Open Graph (แชร์ LINE/Facebook)</h4>
+          <div class="admin-split-wide">
+            <div>
+              <div class="form-group"><label>ลิงก์หน่วยงานที่เกี่ยวข้อง (บรรทัดละ 1 รายการ รูปแบบ: ชื่อหน่วยงาน | URL | ไอคอน)</label>
+                <textarea name="agenciesJson" rows="5" placeholder="กระทรวงศึกษาธิการ (ศธ.) | https://www.moe.go.th | 🏛️&#10;สช. (โรงเรียนเอกชน) | https://opec.go.th | 🏫">${esc(s.agenciesJson || "")}</textarea>
+                <small class="field-hint">เว้นว่างได้เพื่อใช้ลิงก์หน่วยงานการศึกษาหลัก 6 แห่ง</small>
+              </div>
+            </div>
+            <div>
+              <div class="form-group"><label>คำอธิบายเว็บสำหรับ Google &amp; แชร์ลิงก์ (Meta Description)</label>
+                <textarea name="seoDescription" rows="3">${esc(s.seoDescription || "")}</textarea>
+              </div>
+              <div class="form-group"><label>ลิงก์รูปภาพเวลาแชร์ลง LINE / Facebook (OG Image URL)</label>
+                <input type="text" name="seoImage" value="${esc(s.seoImage || "")}" placeholder="https://drive.google.com/file/d/.../view" />
               </div>
             </div>
           </div>

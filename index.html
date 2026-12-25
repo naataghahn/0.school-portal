@@ -3,6 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#eab308" />
+  <meta name="description" content="เว็บไซต์อย่างเป็นทางการโรงเรียนวัฒนศึกษา ศูนย์รวมข่าวสาร กิจกรรม ระบบบริการออนไลน์ เอกสาร ITA และระบบรับสมัครนักเรียน" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="th_TH" />
+  <meta property="og:title" content="โรงเรียนวัฒนศึกษา — เว็บไซต์และพอร์ทัลโรงเรียน" />
+  <meta property="og:description" content="วิชาการเด่น เน้นคุณธรรม ก้าวล้ำเทคโนโลยี — ศูนย์รวมข่าวสาร ระบบบริการออนไลน์ และข้อมูลสถานศึกษา" />
+  <meta property="og:image" content="https://drive.google.com/thumbnail?id=1I9gfOYHPcNMftZabvUzLgbctmOvkTbVt&sz=w1200" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="โรงเรียนวัฒนศึกษา — เว็บไซต์และพอร์ทัลโรงเรียน" />
+  <meta name="twitter:description" content="วิชาการเด่น เน้นคุณธรรม ก้าวล้ำเทคโนโลยี — ศูนย์รวมข่าวสาร ระบบบริการออนไลน์ และข้อมูลสถานศึกษา" />
   <title>โรงเรียนวัฒนศึกษา — เว็บไซต์และพอร์ทัลโรงเรียน</title>
   <link id="site-favicon" rel="icon" type="image/png" href="https://drive.google.com/thumbnail?id=1I9gfOYHPcNMftZabvUzLgbctmOvkTbVt&sz=w128" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -11,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261224a" />
+  <link rel="stylesheet" href="styles.css?v=20261225a" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -164,6 +174,33 @@
       <!-- Director Message & Vision -->
       <section class="home-section">
         <div class="director-card" id="homePrincipalCard"></div>
+      </section>
+
+      <!-- Curriculum & Study Programs Highlights -->
+      <section class="home-section" id="homeProgramsSection">
+        <div class="section-head">
+          <div>
+            <span class="section-eyebrow">CURRICULUM &amp; PROGRAMS</span>
+            <h2 class="section-title">หลักสูตรและแผนการเรียน</h2>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" data-nav="about">รู้จักโรงเรียนมากขึ้น →</button>
+        </div>
+        <div class="programs-grid" id="homeProgramsGrid"></div>
+      </section>
+
+      <!-- Admissions Call-to-Action Banner -->
+      <section class="home-section" id="homeAdmissionBanner">
+        <div class="admission-cta-card">
+          <div class="admission-cta-text">
+            <span class="admission-cta-pill">🎓 ADMISSIONS OPEN</span>
+            <h2 id="admBannerTitle" class="admission-cta-title">เปิดรับสมัครนักเรียนใหม่ ประจำปีการศึกษา 2570</h2>
+            <p id="admBannerSub" class="admission-cta-sub">เปิดรับสมัครระดับชั้นอนุบาล ประถมศึกษา และมัธยมศึกษา สมัครออนไลน์หรือตรวจสอบสถานะได้ตลอด 24 ชั่วโมง</p>
+          </div>
+          <div class="admission-cta-actions">
+            <button type="button" class="btn btn-dark" data-open-admission="1">📝 สมัครเรียนออนไลน์</button>
+            <button type="button" class="btn btn-secondary" data-nav="docs">📄 ดูระเบียบการ &amp; ITA</button>
+          </div>
+        </div>
       </section>
 
       <!-- Latest News with Cover Photos -->
@@ -505,7 +542,7 @@
         <span class="section-eyebrow" style="margin-bottom:0">AFFILIATED AGENCIES</span>
         <span class="agencies-title">หน่วยงานที่เกี่ยวข้องและแหล่งเรียนรู้ออนไลน์</span>
       </div>
-      <div class="agencies-list">
+      <div class="agencies-list" id="agenciesList">
         <a href="https://www.moe.go.th" target="_blank" rel="noopener noreferrer" class="agency-pill">
           <span class="agency-icon">🏛️</span>
           <span>กระทรวงศึกษาธิการ (ศธ.)</span>
@@ -860,6 +897,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261224a"></script>
+  <script src="app.js?v=20261225a"></script>
 </body>
 </html>
