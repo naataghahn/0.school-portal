@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261225b" />
+  <link rel="stylesheet" href="/styles.css?v=20261225d" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -43,7 +43,7 @@
   <!-- Sticky Navigation Bar -->
   <header class="topbar">
     <div class="container topbar-inner">
-      <a href="#home" class="brand" data-nav="home" aria-label="School Home">
+      <a href="/" class="brand" data-nav="home" aria-label="School Home">
         <div class="brand-logo has-img" aria-hidden="true">
           <img
             id="brandLogoImg"
@@ -64,15 +64,15 @@
 
       <!-- Main Website Navbar -->
       <nav class="main-nav" id="mainNav" aria-label="Main Navigation">
-        <a href="#home" class="nav-link active" data-nav="home" data-i18n="navHome">หน้าแรก</a>
-        <a href="#about" class="nav-link" data-nav="about" data-i18n="navAbout">เกี่ยวกับโรงเรียน</a>
-        <a href="#news" class="nav-link" data-nav="news" data-i18n="navNews">ข่าวและแกลเลอรี</a>
-        <a href="#staff" class="nav-link" data-nav="staff" data-i18n="navStaff">บุคลากร</a>
-        <a href="#teachers" class="nav-link" data-nav="teachers" data-i18n="navTeachers">เว็บครู</a>
-        <a href="#docs" class="nav-link" data-nav="docs" data-i18n="navDocs">เอกสาร &amp; ITA</a>
-        <a href="#portal" class="nav-link nav-link-portal" data-nav="portal" data-i18n="navPortal">ระบบบริการ</a>
-        <a href="#contact" class="nav-link" data-nav="contact" data-i18n="navContact">ติดต่อเรา</a>
-        <a href="admin.html" id="navAdminConfig" class="nav-link nav-link-admin hidden" data-i18n="navConfig">⚙️ จัดการหลังบ้าน</a>
+        <a href="/" class="nav-link active" data-nav="home" data-i18n="navHome">หน้าแรก</a>
+        <a href="/about" class="nav-link" data-nav="about" data-i18n="navAbout">เกี่ยวกับโรงเรียน</a>
+        <a href="/news" class="nav-link" data-nav="news" data-i18n="navNews">ข่าวและแกลเลอรี</a>
+        <a href="/staff" class="nav-link" data-nav="staff" data-i18n="navStaff">บุคลากร</a>
+        <a href="/teachers" class="nav-link" data-nav="teachers" data-i18n="navTeachers">เว็บครู</a>
+        <a href="/docs" class="nav-link" data-nav="docs" data-i18n="navDocs">เอกสาร &amp; ITA</a>
+        <a href="/portal" class="nav-link nav-link-portal" data-nav="portal" data-i18n="navPortal">ระบบบริการ</a>
+        <a href="/contact" class="nav-link" data-nav="contact" data-i18n="navContact">ติดต่อเรา</a>
+        <a href="/admin.html" id="navAdminConfig" class="nav-link nav-link-admin hidden" data-i18n="navConfig">⚙️ จัดการหลังบ้าน</a>
       </nav>
 
       <div class="topbar-actions">
@@ -91,7 +91,7 @@
           </svg>
         </button>
 
-        <a href="admin.html" id="headerAdminBtn" class="btn btn-dark btn-sm hidden" data-i18n="adminShortBtn">
+        <a href="/admin.html" id="headerAdminBtn" class="btn btn-dark btn-sm hidden" data-i18n="adminShortBtn">
           ⚙️ หลังบ้าน
         </a>
 
@@ -110,10 +110,10 @@
               <div class="account-dropdown-name" id="dropdownUserName">-</div>
               <div class="account-dropdown-sub" id="dropdownUserSub">-</div>
             </div>
-            <a href="admin.html" id="dropdownAdminLink" class="account-dropdown-item hidden" data-i18n="navConfig">
+            <a href="/admin.html" id="dropdownAdminLink" class="account-dropdown-item hidden" data-i18n="navConfig">
               ⚙️ จัดการหลังบ้าน
             </a>
-            <a href="#portal" class="account-dropdown-item" data-nav="portal" data-i18n="navPortal">
+            <a href="/portal" class="account-dropdown-item" data-nav="portal" data-i18n="navPortal">
               🧭 ระบบบริการ
             </a>
             <button type="button" id="dropdownSwitchBtn" class="account-dropdown-item" data-i18n="switchAccount">
@@ -137,15 +137,15 @@
 
     <!-- Mobile Navigation Drawer -->
     <div id="mobileNavDrawer" class="mobile-nav-drawer hidden">
-      <a href="#home" class="mobile-nav-link active" data-nav="home" data-i18n="navHome">หน้าแรก</a>
-      <a href="#about" class="mobile-nav-link" data-nav="about" data-i18n="navAbout">เกี่ยวกับโรงเรียน</a>
-      <a href="#news" class="mobile-nav-link" data-nav="news" data-i18n="navNews">ข่าวและแกลเลอรี</a>
-      <a href="#staff" class="mobile-nav-link" data-nav="staff" data-i18n="navStaff">บุคลากร</a>
-      <a href="#teachers" class="mobile-nav-link" data-nav="teachers" data-i18n="navTeachers">เว็บครู</a>
-      <a href="#docs" class="mobile-nav-link" data-nav="docs" data-i18n="navDocs">เอกสาร &amp; ITA</a>
-      <a href="#portal" class="mobile-nav-link" data-nav="portal" data-i18n="navPortal">ระบบบริการ</a>
-      <a href="#contact" class="mobile-nav-link" data-nav="contact" data-i18n="navContact">ติดต่อเรา</a>
-      <a href="admin.html" id="mobileNavAdminConfig" class="mobile-nav-link hidden" data-i18n="navConfig">⚙️ จัดการหลังบ้าน</a>
+      <a href="/" class="mobile-nav-link active" data-nav="home" data-i18n="navHome">หน้าแรก</a>
+      <a href="/about" class="mobile-nav-link" data-nav="about" data-i18n="navAbout">เกี่ยวกับโรงเรียน</a>
+      <a href="/news" class="mobile-nav-link" data-nav="news" data-i18n="navNews">ข่าวและแกลเลอรี</a>
+      <a href="/staff" class="mobile-nav-link" data-nav="staff" data-i18n="navStaff">บุคลากร</a>
+      <a href="/teachers" class="mobile-nav-link" data-nav="teachers" data-i18n="navTeachers">เว็บครู</a>
+      <a href="/docs" class="mobile-nav-link" data-nav="docs" data-i18n="navDocs">เอกสาร &amp; ITA</a>
+      <a href="/portal" class="mobile-nav-link" data-nav="portal" data-i18n="navPortal">ระบบบริการ</a>
+      <a href="/contact" class="mobile-nav-link" data-nav="contact" data-i18n="navContact">ติดต่อเรา</a>
+      <a href="/admin.html" id="mobileNavAdminConfig" class="mobile-nav-link hidden" data-i18n="navConfig">⚙️ จัดการหลังบ้าน</a>
     </div>
   </header>
 
@@ -606,12 +606,12 @@
       <div class="footer-col">
         <div class="footer-col-title" data-i18n="footerMenu">เมนูหลัก</div>
         <div class="footer-links-col">
-          <a href="#home" data-nav="home" data-i18n="navHome">หน้าแรก</a>
-          <a href="#about" data-nav="about" data-i18n="navAbout">เกี่ยวกับโรงเรียน</a>
-          <a href="#news" data-nav="news" data-i18n="navNews">ข่าวและแกลเลอรี</a>
-          <a href="#staff" data-nav="staff" data-i18n="navStaff">บุคลากร</a>
-          <a href="#docs" data-nav="docs" data-i18n="navDocs">เอกสาร &amp; ITA</a>
-          <a href="#portal" data-nav="portal" data-i18n="navPortal">ระบบบริการ</a>
+          <a href="/" data-nav="home" data-i18n="navHome">หน้าแรก</a>
+          <a href="/about" data-nav="about" data-i18n="navAbout">เกี่ยวกับโรงเรียน</a>
+          <a href="/news" data-nav="news" data-i18n="navNews">ข่าวและแกลเลอรี</a>
+          <a href="/staff" data-nav="staff" data-i18n="navStaff">บุคลากร</a>
+          <a href="/docs" data-nav="docs" data-i18n="navDocs">เอกสาร &amp; ITA</a>
+          <a href="/portal" data-nav="portal" data-i18n="navPortal">ระบบบริการ</a>
         </div>
       </div>
       <div class="footer-col">
@@ -619,7 +619,7 @@
         <div class="footer-links-col">
           <a href="#help" data-modal-info="helpdesk" data-i18n="footerHelp">แจ้งปัญหาการใช้งาน</a>
           <a href="#privacy" data-modal-info="privacy" data-i18n="footerPrivacy">นโยบายความเป็นส่วนตัว</a>
-          <a href="#contact" data-nav="contact" data-i18n="footerContact">ติดต่อโรงเรียน</a>
+          <a href="/contact" data-nav="contact" data-i18n="footerContact">ติดต่อโรงเรียน</a>
           <a href="#feedback" data-open-feedback="1" data-i18n="footerFeedback">📢 สายตรงผู้อำนวยการ</a>
         </div>
       </div>
@@ -919,6 +919,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261225b"></script>
+  <script src="/app.js?v=20261225d"></script>
 </body>
 </html>

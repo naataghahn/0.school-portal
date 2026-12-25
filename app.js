@@ -572,10 +572,16 @@
   ];
 
   const VALID_PAGES = ["home", "about", "news", "staff", "teachers", "docs", "portal", "contact"];
-  const initialHash = (window.location.hash || "").replace(/^#/, "");
+  function getPageFromLocation() {
+    const hash = (window.location.hash || "").replace(/^#/, "").trim().toLowerCase();
+    if (hash && VALID_PAGES.includes(hash)) return hash;
+    const path = (window.location.pathname || "/").replace(/^\/+|\/+$/g, "").toLowerCase();
+    if (!path || path === "index.html") return "home";
+    return VALID_PAGES.includes(path) ? path : "home";
+  }
 
   const state = {
-    page: VALID_PAGES.includes(initialHash) ? initialHash : "home",
+    page: getPageFromLocation(),
     lang: localStorage.getItem("portal_lang") || "th",
     theme: localStorage.getItem("portal_theme") || "light",
     slideIdx: 0,
@@ -632,12 +638,18 @@
     return str;
   }
 
-  // Navigation
-  function navigateTo(page) {
+  // Navigation (Clean URLs without #)
+  function navigateTo(page, options = {}) {
     if (!VALID_PAGES.includes(page)) page = "home";
     state.page = page;
-    if (window.location.hash !== `#${page}`) {
-      history.replaceState(null, "", `#${page}`);
+    const targetPath = page === "home" ? "/" : `/${page}`;
+    const currentPath = (window.location.pathname || "/").replace(/\/+$/, "") || "/";
+    if (currentPath !== targetPath || window.location.hash) {
+      if (options.replace) {
+        history.replaceState({ page }, "", targetPath);
+      } else {
+        history.pushState({ page }, "", targetPath);
+      }
     }
     $$(".page-view").forEach((sec) => sec.classList.toggle("hidden", sec.id !== `view-${page}`));
     $$("[data-nav]").forEach((el) => {
@@ -647,7 +659,7 @@
     });
     $("#mobileNavDrawer")?.classList.add("hidden");
     $("#accountDropdown")?.classList.add("hidden");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (!options.skipScroll) window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function applySiteSettings() {
@@ -1629,11 +1641,20 @@
 
     const isAdmin = Boolean(state.user && state.user.role === "admin");
     const linkAttrs = (m) => {
-      const url = String(m.url || "#").trim();
-      const isInternal = url.startsWith("#") && VALID_PAGES.includes(url.slice(1));
+      const rawUrl = String(m.url || "/").trim();
+      let pageName = "";
+      if (rawUrl.startsWith("#") && VALID_PAGES.includes(rawUrl.slice(1).toLowerCase())) {
+        pageName = rawUrl.slice(1).toLowerCase();
+      } else if (rawUrl.startsWith("/") && !rawUrl.startsWith("//")) {
+        const clean = rawUrl.replace(/^\/+|\/+$/g, "").toLowerCase();
+        if (!clean || clean === "index.html") pageName = "home";
+        else if (VALID_PAGES.includes(clean)) pageName = clean;
+      }
+      const isInternal = Boolean(pageName);
+      const url = isInternal ? (pageName === "home" ? "/" : `/${pageName}`) : rawUrl;
       const targetAttr = !isInternal && m.targetBlank ? ' target="_blank" rel="noopener noreferrer"' : "";
-      const navAttr = isInternal ? ` data-nav="${escapeHtml(url.slice(1))}"` : "";
-      const activeCls = isInternal && state.page === url.slice(1) ? " active" : "";
+      const navAttr = isInternal ? ` data-nav="${escapeHtml(pageName)}"` : "";
+      const activeCls = isInternal && state.page === pageName ? " active" : "";
       return { url, isInternal, targetAttr, navAttr, activeCls };
     };
 
@@ -2995,9 +3016,14 @@
       })
     );
 
+    window.addEventListener("popstate", () => {
+      const p = getPageFromLocation();
+      if (p !== state.page) navigateTo(p, { replace: true });
+    });
+
     window.addEventListener("hashchange", () => {
-      const h = (window.location.hash || "").replace(/^#/, "");
-      if (VALID_PAGES.includes(h) && h !== state.page) navigateTo(h);
+      const h = (window.location.hash || "").replace(/^#/, "").trim().toLowerCase();
+      if (VALID_PAGES.includes(h)) navigateTo(h, { replace: true });
     });
   }
 
@@ -3147,7 +3173,7 @@
   applySiteSettings();
   applyTheme();
   bindEvents();
-  navigateTo(state.page);
+  navigateTo(state.page, { replace: true, skipScroll: true });
   applyLanguage();
   startSlideAutoPlay();
   hydrateFromD1();
