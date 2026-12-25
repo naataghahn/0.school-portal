@@ -55,6 +55,8 @@ export async function onRequestGet(context) {
       galleryRows,
       extraStaffRows,
       documentsRows,
+      menusRows,
+      teacherSitesRows,
     ] = await Promise.all([
       safeAll(env.DB, "SELECT Key, Value FROM Config"),
       safeAll(env.DB, "SELECT Key, Value FROM TT_Config"),
@@ -68,6 +70,8 @@ export async function onRequestGet(context) {
       safeAll(env.DB, "SELECT id, album, image_url, th_caption, en_caption, event_date, sort_order FROM portal_gallery ORDER BY sort_order ASC, event_date DESC"),
       safeAll(env.DB, "SELECT id, group_name, name, position, department, photo_url, sort_order FROM portal_staff_extra ORDER BY sort_order ASC, name ASC"),
       safeAll(env.DB, "SELECT id, category, ita_code, title, description, file_url, doc_date, sort_order FROM portal_documents ORDER BY sort_order ASC, doc_date DESC"),
+      safeAll(env.DB, "SELECT id, parent_id, th_label, en_label, url, target_blank, sort_order, is_active FROM portal_menus ORDER BY sort_order ASC, th_label ASC"),
+      safeAll(env.DB, "SELECT id, teacher_name, position, department, site_type, title, description, url, photo_url, sort_order, is_active FROM portal_teacher_sites ORDER BY sort_order ASC, teacher_name ASC"),
     ]);
 
     // Fallback query if portal_announcements doesn't have cover_image/gallery_json yet
@@ -156,6 +160,31 @@ export async function onRequestGet(context) {
       sortOrder: d.sort_order ?? 0,
     }));
 
+    const menus = (menusRows || []).map((m) => ({
+      id: m.id,
+      parentId: m.parent_id || "",
+      thLabel: m.th_label || "",
+      enLabel: m.en_label || m.th_label || "",
+      url: m.url || "#",
+      targetBlank: m.target_blank ?? 0,
+      sortOrder: m.sort_order ?? 0,
+      isActive: m.is_active ?? 1,
+    }));
+
+    const teacherSites = (teacherSitesRows || []).map((t) => ({
+      id: t.id,
+      teacherName: t.teacher_name || "",
+      position: t.position || "",
+      department: t.department || "กลุ่มสาระทั่วไป",
+      siteType: t.site_type || "เว็บไซต์/สื่อการสอน",
+      title: t.title || "",
+      description: t.description || "",
+      url: t.url || "",
+      pic: convertDriveUrl(t.photo_url || "", "w500"),
+      sortOrder: t.sort_order ?? 0,
+      isActive: t.is_active ?? 1,
+    }));
+
     return Response.json({
       source: "d1",
       services: mapServices(servicesRows || []),
@@ -166,6 +195,8 @@ export async function onRequestGet(context) {
       teachers,
       extraStaff,
       documents,
+      menus,
+      teacherSites,
       bellSchedule,
       settings,
     });

@@ -12,6 +12,8 @@
     announcements: { title: "ข่าวสารและรูปปก", desc: "โพสต์ข่าวประชาสัมพันธ์ พร้อมรูปหน้าปกและแกลเลอรีรูปภาพในข่าว" },
     gallery: { title: "คลังภาพกิจกรรม (Gallery)", desc: "เพิ่มและจัดหมวดหมู่ภาพกิจกรรมโรงเรียน (รองรับลิงก์ Google Drive)" },
     staff: { title: "บุคลากรภายนอก & แผนผังองค์กร", desc: "เพิ่มรายชื่อคณะกรรมการ/บุคคลภายนอก และอัปโหลดลิงก์รูปแผนผังองค์กร" },
+    teacherSites: { title: "พอร์ทัลเว็บไซต์ครู สื่อการสอน & Portfolio", desc: "เพิ่มลิงก์เว็บไซต์ สื่อการสอน หรือ Portfolio ของครูแต่ละคน พร้อมรูปโปรไฟล์" },
+    menus: { title: "จัดการเมนูหลัก & เมนูย่อย (Navbar)", desc: "เพิ่มเมนูย่อยแบบ Dropdown เชื่อมโยงได้ทั้งหน้าภายในเว็บและลิงก์ภายนอก" },
     services: { title: "ระบบบริการและลิงก์พอร์ทัล", desc: "จัดการการ์ดบริการ สีประจำการ์ด และลิงก์ไปยังระบบย่อยทั้ง 3 โปรแกรม" },
     events: { title: "ปฏิทินการศึกษา", desc: "เพิ่มหรือลบกำหนดการและวันสำคัญบนปฏิทินโรงเรียน" },
     admissions: { title: "ใบสมัครเรียนออนไลน์ (Admissions)", desc: "ตรวจสอบรายชื่อผู้สมัครเรียนใหม่และอัปเดตสถานะการคัดเลือก" },
@@ -33,6 +35,9 @@
     admissions: [],
     documents: [],
     feedback: [],
+    menus: [],
+    teacherSites: [],
+    teachers: [],
     teachersCount: 0,
     settings: {
       schoolNameTh: "โรงเรียนวัฒนศึกษา",
@@ -83,6 +88,8 @@
       services: "",
       documents: "",
       staff: "",
+      menus: "",
+      teacherSites: "",
     },
     editingSlideId: null,
     editingNewsId: null,
@@ -90,6 +97,8 @@
     editingStaffId: null,
     editingDocId: null,
     editingServiceId: null,
+    editingMenuId: null,
+    editingTeacherSiteId: null,
   };
 
   const $ = (s) => document.querySelector(s);
@@ -170,7 +179,10 @@
       state.events = data.events || [];
       state.extraStaff = data.extraStaff || [];
       state.documents = data.documents || [];
-      state.teachersCount = Array.isArray(data.teachers) ? data.teachers.length : 0;
+      state.menus = data.menus || [];
+      state.teacherSites = data.teacherSites || [];
+      state.teachers = Array.isArray(data.teachers) ? data.teachers : [];
+      state.teachersCount = state.teachers.length;
       if (data.settings) Object.assign(state.settings, data.settings);
 
       if (state.settings.schoolNameTh) {
@@ -1090,6 +1102,279 @@
           }
         })
       );
+      return;
+    }
+
+    if (state.tab === "menus") {
+      const editing = state.menus.find((m) => m.id === state.editingMenuId) || null;
+      const topMenus = state.menus.filter((m) => !m.parentId);
+      const childrenByParent = {};
+      state.menus.filter((m) => m.parentId).forEach((m) => {
+        if (!childrenByParent[m.parentId]) childrenByParent[m.parentId] = [];
+        childrenByParent[m.parentId].push(m);
+      });
+
+      const renderMenuRow = (m, isSub = false) => {
+        const hidden = m.isActive === 0;
+        return `
+          <div class="admin-item ${hidden ? "admin-item-muted" : ""}" style="${isSub ? "margin-left:28px;border-left:3px solid var(--primary)" : ""}">
+            <div class="admin-item-info">
+              <div class="admin-item-title">${isSub ? "↳ " : ""}${esc(m.thLabel)}${hidden ? '<span class="admin-badge-hidden">ซ่อนอยู่</span>' : ""}</div>
+              <div class="admin-item-sub">${esc(m.url)}${m.targetBlank ? " • เปิดแท็บใหม่" : ""} • ลำดับ ${m.sortOrder ?? 1}</div>
+            </div>
+            <div class="admin-item-actions" style="flex-wrap:wrap">
+              <button type="button" class="btn btn-secondary btn-sm" data-toggle-menu="${esc(m.id)}" data-next-active="${hidden ? 1 : 0}">${hidden ? "แสดง" : "ซ่อน"}</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-edit-menu="${esc(m.id)}">แก้ไข</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-del-menu="${esc(m.id)}">ลบ</button>
+            </div>
+          </div>`;
+      };
+
+      const treeHtml = topMenus
+        .map((parent) => renderMenuRow(parent, false) + (childrenByParent[parent.id] || []).map((ch) => renderMenuRow(ch, true)).join(""))
+        .join("");
+
+      const parentOptions = topMenus
+        .filter((m) => !editing || m.id !== editing.id)
+        .map((m) => `<option value="${esc(m.id)}" ${editing?.parentId === m.id ? "selected" : ""}>${esc(m.thLabel)}</option>`)
+        .join("");
+
+      area.innerHTML = `
+        <div class="admin-split-wide">
+          <div class="panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+              <div class="sub-heading" style="margin:0">โครงสร้างเมนูทั้งหมด (${state.menus.length})</div>
+              <button type="button" id="seedMenusBtn" class="btn btn-secondary btn-sm">+ นำเข้าเมนูมาตรฐาน</button>
+            </div>
+            <p class="panel-desc" style="margin-bottom:12px">หากยังไม่มีรายการ เมนูหน้าเว็บจะใช้ชุดมาตรฐานอัตโนมัติ กด “นำเข้าเมนูมาตรฐาน” เพื่อเริ่มเพิ่มเมนูย่อยได้เลย</p>
+            <div class="admin-list" style="max-height:600px">
+              ${treeHtml || '<p class="panel-desc">ยังไม่มีเมนูแบบกำหนดเอง — กดปุ่มนำเข้าเมนูมาตรฐานด้านบนเพื่อเริ่มต้น</p>'}
+            </div>
+          </div>
+          <form id="menuForm" class="admin-form panel">
+            <h4>${editing ? "แก้ไขเมนู / เมนูย่อย" : "เพิ่มเมนูหลักหรือเมนูย่อย"}</h4>
+            <input type="hidden" name="id" value="${editing ? esc(editing.id) : ""}" />
+            <div class="form-group"><label>อยู่ภายใต้เมนูหลัก (เมนูแม่)</label>
+              <select name="parentId">
+                <option value="" ${!editing?.parentId ? "selected" : ""}>— เป็นเมนูหลัก (แสดงบนแถบเมนูบน) —</option>
+                ${parentOptions}
+              </select>
+            </div>
+            <div class="admin-grid-2">
+              <div class="form-group"><label>ชื่อเมนู (ไทย)</label><input type="text" name="thLabel" required value="${editing ? esc(editing.thLabel) : ""}" placeholder="เช่น แนะนำหลักสูตร" /></div>
+              <div class="form-group"><label>Menu Label (EN)</label><input type="text" name="enLabel" value="${editing ? esc(editing.enLabel) : ""}" placeholder="Curriculum" /></div>
+            </div>
+            <div class="form-group"><label>เลือกหน้าภายในเว็บแบบด่วน (ไม่บังคับ)</label>
+              <select id="menuQuickUrl">
+                <option value="">-- เลือกหน้าในเว็บหรือพิมพ์ URL เองด้านล่าง --</option>
+                <option value="#home">หน้าแรก (#home)</option>
+                <option value="#about">เกี่ยวกับโรงเรียน (#about)</option>
+                <option value="#news">ข่าวและแกลเลอรี (#news)</option>
+                <option value="#staff">บุคลากร (#staff)</option>
+                <option value="#teachers">เว็บครู &amp; สื่อการสอน (#teachers)</option>
+                <option value="#docs">เอกสาร &amp; ITA (#docs)</option>
+                <option value="#portal">ระบบบริการ (#portal)</option>
+                <option value="#contact">ติดต่อเรา (#contact)</option>
+              </select>
+            </div>
+            <div class="form-group"><label>ลิงก์ปลายทาง (URL ในเว็บ เช่น #about หรือลิงก์นอก https://...)</label>
+              <input type="text" id="menuUrlInput" name="url" required value="${editing ? esc(editing.url) : ""}" placeholder="#teachers หรือ https://..." />
+            </div>
+            <div class="admin-grid-2">
+              <div class="form-group"><label>ลำดับการแสดง</label><input type="number" name="sortOrder" value="${editing?.sortOrder ?? state.menus.length + 1}" min="1" /></div>
+              <div class="form-group" style="display:flex;flex-direction:column;justify-content:center;gap:6px">
+                <label><input type="checkbox" name="targetBlank" value="1" ${editing?.targetBlank ? "checked" : ""} /> เปิดในแท็บใหม่ (สำหรับลิงก์นอก)</label>
+                <label><input type="checkbox" name="isActive" value="1" ${editing?.isActive !== 0 ? "checked" : ""} /> เปิดแสดงเมนูนี้</label>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button type="submit" class="btn btn-primary" style="flex:1">${editing ? "บันทึกเมนู" : "เพิ่มเมนู"}</button>
+              ${editing ? '<button type="button" id="cancelMenuEdit" class="btn btn-secondary">ยกเลิก</button>' : ""}
+            </div>
+          </form>
+        </div>
+      `;
+      area.querySelector("#seedMenusBtn")?.addEventListener("click", async () => {
+        if (await callAdminApi("seed_default_menus", {})) showStatus("นำเข้าเมนูมาตรฐานเรียบร้อยแล้ว");
+      });
+      area.querySelector("#menuQuickUrl")?.addEventListener("change", (e) => {
+        if (e.target.value) area.querySelector("#menuUrlInput").value = e.target.value;
+      });
+      area.querySelectorAll("[data-toggle-menu]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          const next = Number(b.dataset.nextActive);
+          if (await callAdminApi("toggle_menu_active", { id: b.dataset.toggleMenu, isActive: next })) {
+            showStatus(next === 1 ? "แสดงเมนูแล้ว" : "ซ่อนเมนูแล้ว");
+          }
+        })
+      );
+      area.querySelectorAll("[data-edit-menu]").forEach((b) =>
+        b.addEventListener("click", () => {
+          state.editingMenuId = b.dataset.editMenu;
+          renderTab();
+        })
+      );
+      area.querySelectorAll("[data-del-menu]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          if (!confirm("ยืนยันการลบเมนูนี้? (หากมีเมนูย่อยจะถูกลบไปด้วย)")) return;
+          if (await callAdminApi("delete_menu", { id: b.dataset.delMenu })) showStatus("ลบเมนูเรียบร้อยแล้ว");
+        })
+      );
+      area.querySelector("#cancelMenuEdit")?.addEventListener("click", () => {
+        state.editingMenuId = null;
+        renderTab();
+      });
+      area.querySelector("#menuForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const payload = {
+          id: fd.get("id"),
+          parentId: fd.get("parentId"),
+          thLabel: fd.get("thLabel"),
+          enLabel: fd.get("enLabel") || fd.get("thLabel"),
+          url: fd.get("url"),
+          sortOrder: Number(fd.get("sortOrder") || 1),
+          targetBlank: fd.get("targetBlank") === "1" ? 1 : 0,
+          isActive: fd.get("isActive") === "1" ? 1 : 0,
+        };
+        if (await callAdminApi("upsert_menu", payload)) {
+          state.editingMenuId = null;
+          showStatus("บันทึกเมนูลง school-db เรียบร้อยแล้ว");
+        }
+      });
+      return;
+    }
+
+    if (state.tab === "teacherSites") {
+      const editing = state.teacherSites.find((t) => t.id === state.editingTeacherSiteId) || null;
+      const q = (state.search.teacherSites || "").trim().toLowerCase();
+      const visible = q
+        ? state.teacherSites.filter((t) => `${t.teacherName} ${t.department} ${t.title} ${t.siteType}`.toLowerCase().includes(q))
+        : state.teacherSites;
+      const teacherPickerOptions = state.teachers
+        .map((tc, i) => `<option value="${i}">${esc(tc.name)}${tc.assignedClass && tc.assignedClass !== "-" ? ` (${esc(tc.assignedClass)})` : ""}</option>`)
+        .join("");
+      const deptOptions = ["คณิตศาสตร์", "วิทยาศาสตร์และเทคโนโลยี", "ภาษาไทย", "ภาษาต่างประเทศ", "สังคมศึกษา", "สุขศึกษาและพลศึกษา", "ศิลปะ", "การงานอาชีพ", "ปฐมวัย", "กิจกรรมพัฒนาผู้เรียน", "กลุ่มสาระทั่วไป"];
+      const typeOptions = ["เว็บไซต์/สื่อการสอน", "Portfolio", "Google Sites", "E-Learning / เกม", "YouTube / วิดีโอ"];
+
+      area.innerHTML = `
+        <div class="admin-split-wide">
+          <div class="panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+              <div class="sub-heading" style="margin:0">เว็บไซต์และ Portfolio ครู (${state.teacherSites.length})</div>
+              <input type="search" id="searchTeacherSites" class="inline-search" placeholder="ค้นหาชื่อครู / กลุ่มสาระ..." value="${esc(state.search.teacherSites)}" />
+            </div>
+            <div class="admin-list" style="max-height:600px">
+              ${visible
+                .map((t) => {
+                  const hidden = t.isActive === 0;
+                  return `
+                <div class="admin-item ${hidden ? "admin-item-muted" : ""}">
+                  ${t.pic ? `<img class="admin-item-thumb" src="${esc(t.pic)}" alt="" style="border-radius:50%;width:42px;height:42px;object-fit:cover" />` : ""}
+                  <div class="admin-item-info">
+                    <div class="admin-item-title">${esc(t.teacherName)} — ${esc(t.title)}${hidden ? '<span class="admin-badge-hidden">ซ่อนอยู่</span>' : ""}</div>
+                    <div class="admin-item-sub">${esc(t.department)} • ${esc(t.siteType)}</div>
+                  </div>
+                  <div class="admin-item-actions" style="flex-wrap:wrap">
+                    <button type="button" class="btn btn-secondary btn-sm" data-toggle-tsite="${esc(t.id)}" data-next-active="${hidden ? 1 : 0}">${hidden ? "แสดง" : "ซ่อน"}</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-edit-tsite="${esc(t.id)}">แก้ไข</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-del-tsite="${esc(t.id)}">ลบ</button>
+                  </div>
+                </div>`;
+                })
+                .join("") || '<p class="panel-desc">ยังไม่มีลิงก์เว็บไซต์ครู — เพิ่มได้จากฟอร์มด้านขวา</p>'}
+            </div>
+          </div>
+          <form id="teacherSiteForm" class="admin-form panel">
+            <h4>${editing ? "แก้ไขเว็บไซต์ / สื่อการสอนครู" : "เพิ่มเว็บไซต์ / Portfolio ครู"}</h4>
+            <input type="hidden" name="id" value="${editing ? esc(editing.id) : ""}" />
+            <div class="form-group"><label>ดึงชื่อและรูปจากทำเนียบครู school-db (ไม่บังคับ)</label>
+              <select id="pickTeacherFromDb">
+                <option value="">-- เลือกครูเพื่อกรอกชื่อและรูปอัตโนมัติ --</option>
+                ${teacherPickerOptions}
+              </select>
+            </div>
+            <div class="admin-grid-2">
+              <div class="form-group"><label>ชื่อ-นามสกุล ครู</label><input type="text" id="tsTeacherName" name="teacherName" required value="${editing ? esc(editing.teacherName) : ""}" placeholder="เช่น ครูสมศรี ใจดี" /></div>
+              <div class="form-group"><label>ตำแหน่ง / วิชาที่สอน</label><input type="text" id="tsPosition" name="position" value="${editing ? esc(editing.position) : ""}" placeholder="ครูชำนาญการ / คณิตศาสตร์" /></div>
+            </div>
+            <div class="admin-grid-2">
+              <div class="form-group"><label>กลุ่มสาระการเรียนรู้</label>
+                <select name="department">
+                  ${deptOptions.map((d) => `<option value="${d}" ${editing?.department === d ? "selected" : ""}>${d}</option>`).join("")}
+                </select>
+              </div>
+              <div class="form-group"><label>ประเภทเว็บไซต์</label>
+                <select name="siteType">
+                  ${typeOptions.map((t) => `<option value="${t}" ${editing?.siteType === t ? "selected" : ""}>${t}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+            <div class="form-group"><label>ชื่อเว็บไซต์ / สื่อการสอน / Portfolio</label><input type="text" name="title" required value="${editing ? esc(editing.title) : ""}" placeholder="เช่น ห้องเรียนคณิตศาสตร์ ป.6" /></div>
+            <div class="form-group"><label>คำอธิบายสั้น</label><textarea name="description" rows="2" placeholder="สรุปเนื้อหา สื่อ หรือผลงานในเว็บไซต์...">${editing ? esc(editing.description) : ""}</textarea></div>
+            <div class="form-group"><label>ลิงก์เว็บไซต์ครู (URL)</label><input type="url" name="url" required value="${editing ? esc(editing.url) : "https://"}" placeholder="https://sites.google.com/..." /></div>
+            <div class="form-group"><label>ลิงก์รูปโปรไฟล์ครู (Google Drive หรือ URL)</label><input type="text" id="tsPhotoUrl" name="photoUrl" value="${editing ? esc(editing.pic || "") : ""}" placeholder="https://drive.google.com/file/d/.../view" /></div>
+            <div class="admin-grid-2">
+              <div class="form-group"><label>ลำดับการแสดง</label><input type="number" name="sortOrder" value="${editing?.sortOrder ?? state.teacherSites.length + 1}" min="1" /></div>
+              <div class="form-group" style="display:flex;align-items:center;padding-top:20px">
+                <label><input type="checkbox" name="isActive" value="1" ${editing?.isActive !== 0 ? "checked" : ""} /> แสดงการ์ดบนหน้าเว็บ</label>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button type="submit" class="btn btn-primary" style="flex:1">${editing ? "บันทึกการแก้ไข" : "เพิ่มเว็บไซต์ครู"}</button>
+              ${editing ? '<button type="button" id="cancelTsiteEdit" class="btn btn-secondary">ยกเลิก</button>' : ""}
+            </div>
+          </form>
+        </div>
+      `;
+      area.querySelector("#searchTeacherSites")?.addEventListener("input", (e) => {
+        state.search.teacherSites = e.target.value;
+        renderTab();
+        const inp = area.querySelector("#searchTeacherSites");
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      });
+      area.querySelector("#pickTeacherFromDb")?.addEventListener("change", (e) => {
+        const tc = state.teachers[Number(e.target.value)];
+        if (!tc) return;
+        area.querySelector("#tsTeacherName").value = tc.name || "";
+        if (!area.querySelector("#tsPosition").value) area.querySelector("#tsPosition").value = tc.role || "";
+        if (tc.pic) area.querySelector("#tsPhotoUrl").value = tc.pic;
+      });
+      area.querySelectorAll("[data-toggle-tsite]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          const next = Number(b.dataset.nextActive);
+          if (await callAdminApi("toggle_teacher_site_active", { id: b.dataset.toggleTsite, isActive: next })) {
+            showStatus(next === 1 ? "แสดงการ์ดเว็บครูแล้ว" : "ซ่อนการ์ดเว็บครูแล้ว");
+          }
+        })
+      );
+      area.querySelectorAll("[data-edit-tsite]").forEach((b) =>
+        b.addEventListener("click", () => {
+          state.editingTeacherSiteId = b.dataset.editTsite;
+          renderTab();
+        })
+      );
+      area.querySelectorAll("[data-del-tsite]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          if (!confirm("ยืนยันการลบเว็บไซต์ครูนี้?")) return;
+          if (await callAdminApi("delete_teacher_site", { id: b.dataset.delTsite })) showStatus("ลบเว็บไซต์ครูเรียบร้อยแล้ว");
+        })
+      );
+      area.querySelector("#cancelTsiteEdit")?.addEventListener("click", () => {
+        state.editingTeacherSiteId = null;
+        renderTab();
+      });
+      area.querySelector("#teacherSiteForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const payload = Object.fromEntries(fd.entries());
+        payload.isActive = fd.get("isActive") === "1" ? 1 : 0;
+        payload.photoUrl = convertDriveUrlClient(payload.photoUrl, "w500");
+        if (await callAdminApi("upsert_teacher_site", payload)) {
+          state.editingTeacherSiteId = null;
+          showStatus("บันทึกเว็บไซต์ครูลง school-db เรียบร้อยแล้ว");
+        }
+      });
       return;
     }
 

@@ -12,6 +12,7 @@
       navAbout: "เกี่ยวกับโรงเรียน",
       navNews: "ข่าวและแกลเลอรี",
       navStaff: "บุคลากร",
+      navTeachers: "เว็บครู",
       navDocs: "เอกสาร & ITA",
       navPortal: "ระบบบริการ",
       navContact: "ติดต่อเรา",
@@ -40,6 +41,8 @@
       staffPageSub: "ข้อมูลคณะผู้บริหารและคุณครูจากฐานข้อมูลกลาง school-db",
       staffDirectoryTitle: "ทำเนียบบุคลากร",
       searchStaffPlaceholder: "ค้นหาชื่อครู / ชั้นที่ปรึกษา...",
+      teachersPageTitle: "รวมเว็บไซต์ สื่อการสอน & Portfolio ของครู",
+      teachersPageSub: "เลือกดูเว็บไซต์รายวิชา แหล่งเรียนรู้ สื่อการสอนออนไลน์ และผลงานของคณะครู",
       contactPageTitle: "ติดต่อโรงเรียน",
       contactPageSub: "ช่องทางการติดต่อ แผนที่ และโซเชียลมีเดียอย่างเป็นทางการ",
       heroGreeting: "ยินดีต้อนรับสู่ School Portal",
@@ -115,6 +118,7 @@
       navAbout: "About",
       navNews: "News & Gallery",
       navStaff: "Staff",
+      navTeachers: "Teacher Sites",
       navDocs: "Docs & ITA",
       navPortal: "Services Portal",
       navContact: "Contact",
@@ -143,6 +147,8 @@
       staffPageSub: "Teachers and administrators synced from school-db",
       staffDirectoryTitle: "Faculty & Staff",
       searchStaffPlaceholder: "Search teacher name / class...",
+      teachersPageTitle: "Teacher Websites, Materials & Portfolios",
+      teachersPageSub: "Browse subject websites, learning resources, and teacher portfolios",
       contactPageTitle: "Contact Us",
       contactPageSub: "Official contact details, campus map, and social channels",
       heroGreeting: "Welcome to School Portal",
@@ -362,6 +368,8 @@
 
   let TEACHERS = [];
   let EXTRA_STAFF = [];
+  let MENUS = [];
+  let TEACHER_SITES = [];
   let DOCUMENTS = [
     { id: "doc-ita-o1", category: "ITA / ข้อมูลสาธารณะ", itaCode: "O1", title: "โครงสร้างและอำนาจหน้าที่ของสถานศึกษา", description: "เอกสารแสดงโครงสร้างการบริหารงานและอำนาจหน้าที่โรงเรียนวัฒนศึกษา", fileUrl: "https://drive.google.com", docDate: "2026-12-01" },
     { id: "doc-ita-o2", category: "ITA / ข้อมูลสาธารณะ", itaCode: "O2", title: "ข้อมูลผู้บริหารและช่องทางการติดต่อสถานศึกษา", description: "รายละเอียดผู้บริหาร เบอร์โทรศัพท์ อีเมล และแผนที่สถานศึกษา", fileUrl: "https://drive.google.com", docDate: "2026-12-01" },
@@ -563,7 +571,7 @@
     { date: offsetDateStr(7), time: "ตลอดวัน / All Day", th: "กำหนดส่งบทคัดย่อโครงงานวิทยาศาสตร์", en: "Science Project Deadline" },
   ];
 
-  const VALID_PAGES = ["home", "about", "news", "staff", "docs", "portal", "contact"];
+  const VALID_PAGES = ["home", "about", "news", "staff", "teachers", "docs", "portal", "contact"];
   const initialHash = (window.location.hash || "").replace(/^#/, "");
 
   const state = {
@@ -580,6 +588,8 @@
     docCategory: "all",
     docSearch: "",
     staffSearch: "",
+    teacherSiteDept: "all",
+    teacherSiteSearch: "",
     searchQuery: "",
     pinned: JSON.parse(localStorage.getItem("portal_pinned") || '["lms","hr-staff","timetable"]'),
     user: JSON.parse(localStorage.getItem("portal_user") || "null"),
@@ -1599,13 +1609,160 @@
     ).join("");
   }
 
+  function renderDynamicMenus() {
+    const mainNav = $("#mainNav");
+    const mobileDrawer = $("#mobileNavDrawer");
+    if (!mainNav || !mobileDrawer) return;
+    if (!Array.isArray(MENUS) || MENUS.length === 0) return;
+
+    const activeMenus = MENUS.filter((m) => m.isActive !== 0);
+    const parents = activeMenus.filter((m) => !m.parentId);
+    if (parents.length === 0) return;
+
+    const childrenByParent = {};
+    activeMenus
+      .filter((m) => m.parentId)
+      .forEach((m) => {
+        if (!childrenByParent[m.parentId]) childrenByParent[m.parentId] = [];
+        childrenByParent[m.parentId].push(m);
+      });
+
+    const isAdmin = Boolean(state.user && state.user.role === "admin");
+    const linkAttrs = (m) => {
+      const url = String(m.url || "#").trim();
+      const isInternal = url.startsWith("#") && VALID_PAGES.includes(url.slice(1));
+      const targetAttr = !isInternal && m.targetBlank ? ' target="_blank" rel="noopener noreferrer"' : "";
+      const navAttr = isInternal ? ` data-nav="${escapeHtml(url.slice(1))}"` : "";
+      const activeCls = isInternal && state.page === url.slice(1) ? " active" : "";
+      return { url, isInternal, targetAttr, navAttr, activeCls };
+    };
+
+    const desktopHtml = parents
+      .map((p) => {
+        const label = state.lang === "th" ? p.thLabel : p.enLabel || p.thLabel;
+        const a = linkAttrs(p);
+        const kids = childrenByParent[p.id] || [];
+        if (kids.length === 0) {
+          return `<a href="${escapeHtml(a.url)}" class="nav-link${a.activeCls}"${a.navAttr}${a.targetAttr}>${escapeHtml(label)}</a>`;
+        }
+        const subHtml = kids
+          .map((c) => {
+            const cLabel = state.lang === "th" ? c.thLabel : c.enLabel || c.thLabel;
+            const ca = linkAttrs(c);
+            return `<a href="${escapeHtml(ca.url)}" class="nav-submenu-item"${ca.navAttr}${ca.targetAttr}><span>${escapeHtml(cLabel)}</span>${!ca.isInternal ? "<span>↗</span>" : ""}</a>`;
+          })
+          .join("");
+        return `
+          <div class="nav-dropdown">
+            <a href="${escapeHtml(a.url)}" class="nav-link nav-dropdown-trigger${a.activeCls}"${a.navAttr}${a.targetAttr}>
+              <span>${escapeHtml(label)}</span><span class="nav-caret">▾</span>
+            </a>
+            <div class="nav-submenu">${subHtml}</div>
+          </div>`;
+      })
+      .join("");
+
+    mainNav.innerHTML =
+      desktopHtml +
+      `<a href="admin.html" id="navAdminConfig" class="nav-link nav-link-admin${isAdmin ? "" : " hidden"}" data-i18n="navConfig">${t("navConfig")}</a>`;
+
+    const mobileHtml = parents
+      .map((p) => {
+        const label = state.lang === "th" ? p.thLabel : p.enLabel || p.thLabel;
+        const a = linkAttrs(p);
+        const kids = childrenByParent[p.id] || [];
+        const pLink = `<a href="${escapeHtml(a.url)}" class="mobile-nav-link${a.activeCls}"${a.navAttr}${a.targetAttr}>${escapeHtml(label)}</a>`;
+        const kLinks = kids
+          .map((c) => {
+            const cLabel = state.lang === "th" ? c.thLabel : c.enLabel || c.thLabel;
+            const ca = linkAttrs(c);
+            return `<a href="${escapeHtml(ca.url)}" class="mobile-nav-link mobile-nav-sub"${ca.navAttr}${ca.targetAttr}>↳ ${escapeHtml(cLabel)}</a>`;
+          })
+          .join("");
+        return pLink + kLinks;
+      })
+      .join("");
+
+    mobileDrawer.innerHTML =
+      mobileHtml +
+      `<a href="admin.html" id="mobileNavAdminConfig" class="mobile-nav-link${isAdmin ? "" : " hidden"}" data-i18n="navConfig">${t("navConfig")}</a>`;
+  }
+
+  function renderTeacherSitesPage() {
+    const grid = $("#teacherSitesGrid");
+    const chipsWrap = $("#teacherSiteDeptChips");
+    if (!grid || !chipsWrap) return;
+
+    const active = TEACHER_SITES.filter((t) => t.isActive !== 0);
+    const depts = ["all", ...Array.from(new Set(active.map((t) => t.department).filter(Boolean)))];
+    chipsWrap.innerHTML = depts
+      .map(
+        (d) =>
+          `<button type="button" class="chip ${state.teacherSiteDept === d ? "active" : ""}" data-ts-dept="${escapeHtml(d)}">${
+            d === "all" ? t("catAll") : escapeHtml(d)
+          }</button>`
+      )
+      .join("");
+
+    const q = state.teacherSiteSearch.trim().toLowerCase();
+    const filtered = active.filter((item) => {
+      const matchDept = state.teacherSiteDept === "all" || item.department === state.teacherSiteDept;
+      const matchQ =
+        !q ||
+        `${item.teacherName} ${item.position} ${item.department} ${item.siteType} ${item.title} ${item.description}`
+          .toLowerCase()
+          .includes(q);
+      return matchDept && matchQ;
+    });
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `<p class="panel-desc" style="grid-column:1/-1;text-align:center;padding:24px 0">${
+        active.length === 0
+          ? "ยังไม่มีเว็บไซต์ครูในระบบ — ผู้ดูแลสามารถเพิ่มได้ที่หลังบ้าน เมนู “เว็บครู & สื่อการสอน”"
+          : "ไม่พบเว็บไซต์ครูที่ตรงกับคำค้นหา"
+      }</p>`;
+      return;
+    }
+
+    grid.innerHTML = filtered
+      .map((item) => {
+        const initials = (item.teacherName || "TC").replace(/^(ครู|นาย|นาง|นางสาว|ดร\.|ผอ\.)\s*/g, "").slice(0, 2) || "TC";
+        const avatarHtml = item.pic
+          ? `<img src="${escapeHtml(item.pic)}" alt="${escapeHtml(item.teacherName)}" loading="lazy" decoding="async" />`
+          : escapeHtml(initials);
+        return `
+          <article class="teacher-site-card">
+            <div class="teacher-site-head">
+              <div class="teacher-site-avatar">${avatarHtml}</div>
+              <div class="teacher-site-meta">
+                <div class="teacher-site-name">${escapeHtml(item.teacherName)}</div>
+                ${item.position ? `<div class="teacher-site-pos">${escapeHtml(item.position)}</div>` : ""}
+              </div>
+            </div>
+            <div class="teacher-site-badges">
+              <span class="tsite-badge tsite-badge-dept">${escapeHtml(item.department)}</span>
+              <span class="tsite-badge tsite-badge-type">${escapeHtml(item.siteType)}</span>
+            </div>
+            <h3 class="teacher-site-title">${escapeHtml(item.title)}</h3>
+            <p class="teacher-site-desc">${escapeHtml(item.description || "")}</p>
+            <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm teacher-site-btn">
+              เปิดเว็บไซต์ครู ↗
+            </a>
+          </article>
+        `;
+      })
+      .join("");
+  }
+
   function renderAll() {
     formatDateHeader();
+    renderDynamicMenus();
     renderNewsTicker();
     renderHomePage();
     renderAboutPage();
     renderNewsPage();
     renderStaffPage();
+    renderTeacherSitesPage();
     renderDocsPage();
     renderContactPage();
     renderGreeting();
@@ -2531,6 +2688,17 @@
       renderServices();
     });
 
+    $("#teacherSiteSearch")?.addEventListener("input", (e) => {
+      state.teacherSiteSearch = e.target.value;
+      renderTeacherSitesPage();
+    });
+    $("#teacherSiteDeptChips")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-ts-dept]");
+      if (!btn) return;
+      state.teacherSiteDept = btn.dataset.tsDept;
+      renderTeacherSitesPage();
+    });
+
     $("#resetFiltersBtn")?.addEventListener("click", () => {
       state.roleFilter = "all";
       state.categoryFilter = "all";
@@ -2895,6 +3063,8 @@
       if (Array.isArray(data.teachers) && data.teachers.length > 0) TEACHERS = data.teachers;
       if (Array.isArray(data.extraStaff)) EXTRA_STAFF = data.extraStaff;
       if (Array.isArray(data.documents) && data.documents.length > 0) DOCUMENTS = data.documents;
+      if (Array.isArray(data.menus)) MENUS = data.menus;
+      if (Array.isArray(data.teacherSites)) TEACHER_SITES = data.teacherSites;
       if (Array.isArray(data.bellSchedule) && data.bellSchedule.length > 0) BELL_SCHEDULE = data.bellSchedule;
       if (data.settings && Object.keys(data.settings).length > 0) {
         Object.assign(SITE_SETTINGS, data.settings);

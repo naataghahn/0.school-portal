@@ -64,6 +64,18 @@ async function ensurePortalSchema(db) {
       subject TEXT NOT NULL, message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'รับเรื่องแล้ว',
       reply_note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now'))
     )`,
+    `CREATE TABLE IF NOT EXISTS portal_menus (
+      id TEXT PRIMARY KEY, parent_id TEXT NOT NULL DEFAULT '',
+      th_label TEXT NOT NULL, en_label TEXT NOT NULL DEFAULT '',
+      url TEXT NOT NULL, target_blank INTEGER NOT NULL DEFAULT 0,
+      sort_order INTEGER NOT NULL DEFAULT 0, is_active INTEGER NOT NULL DEFAULT 1
+    )`,
+    `CREATE TABLE IF NOT EXISTS portal_teacher_sites (
+      id TEXT PRIMARY KEY, teacher_name TEXT NOT NULL, position TEXT NOT NULL DEFAULT '',
+      department TEXT NOT NULL DEFAULT 'กลุ่มสาระทั่วไป', site_type TEXT NOT NULL DEFAULT 'เว็บไซต์/สื่อการสอน',
+      title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', url TEXT NOT NULL,
+      photo_url TEXT NOT NULL DEFAULT '', sort_order INTEGER NOT NULL DEFAULT 0, is_active INTEGER NOT NULL DEFAULT 1
+    )`,
   ];
   for (const sql of ddl) {
     await db.prepare(sql).run();
@@ -472,6 +484,133 @@ export async function onRequestPost(context) {
       const id = String(data.id || "").trim();
       if (!id) return Response.json({ ok: false, error: "Missing feedback id" }, { status: 400 });
       await env.DB.prepare("DELETE FROM portal_feedback WHERE id = ?").bind(id).run();
+      return Response.json({ ok: true });
+    }
+
+    if (action === "upsert_menu") {
+      const id = String(data.id || "").trim() || `menu-${Date.now()}`;
+      const parentId = String(data.parentId || "").trim();
+      if (parentId && parentId === id) {
+        return Response.json({ ok: false, error: "เมนูไม่สามารถเป็นเมนูย่อยของตัวเองได้" }, { status: 400 });
+      }
+      const thLabel = String(data.thLabel || "").trim();
+      const enLabel = String(data.enLabel || thLabel).trim();
+      const url = String(data.url || "#").trim();
+      const targetBlank = data.targetBlank === 1 || data.targetBlank === true || data.targetBlank === "1" ? 1 : 0;
+      const sortOrder = Number.isFinite(Number(data.sortOrder)) ? Number(data.sortOrder) : 1;
+      const isActive = data.isActive === 0 || data.isActive === false || data.isActive === "0" ? 0 : 1;
+
+      if (!thLabel || !url) {
+        return Response.json({ ok: false, error: "กรุณากรอกชื่อเมนูและลิงก์" }, { status: 400 });
+      }
+
+      await env.DB.prepare(
+        `INSERT INTO portal_menus (id, parent_id, th_label, en_label, url, target_blank, sort_order, is_active)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           parent_id = excluded.parent_id,
+           th_label = excluded.th_label,
+           en_label = excluded.en_label,
+           url = excluded.url,
+           target_blank = excluded.target_blank,
+           sort_order = excluded.sort_order,
+           is_active = excluded.is_active`
+      )
+        .bind(id, parentId, thLabel, enLabel, url, targetBlank, sortOrder, isActive)
+        .run();
+
+      return Response.json({ ok: true, id });
+    }
+
+    if (action === "delete_menu") {
+      const id = String(data.id || "").trim();
+      if (!id) return Response.json({ ok: false, error: "Missing menu id" }, { status: 400 });
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM portal_menus WHERE parent_id = ?").bind(id),
+        env.DB.prepare("DELETE FROM portal_menus WHERE id = ?").bind(id),
+      ]);
+      return Response.json({ ok: true });
+    }
+
+    if (action === "toggle_menu_active") {
+      const id = String(data.id || "").trim();
+      const isActive = data.isActive === 0 || data.isActive === false ? 0 : 1;
+      if (!id) return Response.json({ ok: false, error: "Missing menu id" }, { status: 400 });
+      await env.DB.prepare("UPDATE portal_menus SET is_active = ? WHERE id = ?").bind(isActive, id).run();
+      return Response.json({ ok: true });
+    }
+
+    if (action === "seed_default_menus") {
+      const defaults = [
+        ["m-home", "", "หน้าแรก", "Home", "#home", 0, 1, 1],
+        ["m-about", "", "เกี่ยวกับโรงเรียน", "About", "#about", 0, 2, 1],
+        ["m-news", "", "ข่าวและแกลเลอรี", "News & Gallery", "#news", 0, 3, 1],
+        ["m-staff", "", "บุคลากร", "Staff", "#staff", 0, 4, 1],
+        ["m-teachers", "", "เว็บครู & สื่อการสอน", "Teacher Sites", "#teachers", 0, 5, 1],
+        ["m-docs", "", "เอกสาร & ITA", "Docs & ITA", "#docs", 0, 6, 1],
+        ["m-portal", "", "ระบบบริการ", "Services Portal", "#portal", 0, 7, 1],
+        ["m-contact", "", "ติดต่อเรา", "Contact", "#contact", 0, 8, 1],
+      ];
+      const stmts = defaults.map((d) =>
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO portal_menus (id, parent_id, th_label, en_label, url, target_blank, sort_order, is_active)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        ).bind(...d)
+      );
+      await env.DB.batch(stmts);
+      return Response.json({ ok: true });
+    }
+
+    if (action === "upsert_teacher_site") {
+      const id = String(data.id || "").trim() || `tsite-${Date.now()}`;
+      const teacherName = String(data.teacherName || "").trim();
+      const position = String(data.position || "").trim();
+      const department = String(data.department || "กลุ่มสาระทั่วไป").trim();
+      const siteType = String(data.siteType || "เว็บไซต์/สื่อการสอน").trim();
+      const title = String(data.title || "").trim();
+      const description = String(data.description || "").trim();
+      const url = String(data.url || "").trim();
+      const photoUrl = convertDriveUrl(data.photoUrl || "", "w500");
+      const sortOrder = Number.isFinite(Number(data.sortOrder)) ? Number(data.sortOrder) : 1;
+      const isActive = data.isActive === 0 || data.isActive === false || data.isActive === "0" ? 0 : 1;
+
+      if (!teacherName || !title || !url) {
+        return Response.json({ ok: false, error: "กรุณากรอกชื่อครู ชื่อเว็บไซต์ และลิงก์ URL" }, { status: 400 });
+      }
+
+      await env.DB.prepare(
+        `INSERT INTO portal_teacher_sites (id, teacher_name, position, department, site_type, title, description, url, photo_url, sort_order, is_active)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           teacher_name = excluded.teacher_name,
+           position = excluded.position,
+           department = excluded.department,
+           site_type = excluded.site_type,
+           title = excluded.title,
+           description = excluded.description,
+           url = excluded.url,
+           photo_url = excluded.photo_url,
+           sort_order = excluded.sort_order,
+           is_active = excluded.is_active`
+      )
+        .bind(id, teacherName, position, department, siteType, title, description, url, photoUrl, sortOrder, isActive)
+        .run();
+
+      return Response.json({ ok: true, id });
+    }
+
+    if (action === "delete_teacher_site") {
+      const id = String(data.id || "").trim();
+      if (!id) return Response.json({ ok: false, error: "Missing teacher site id" }, { status: 400 });
+      await env.DB.prepare("DELETE FROM portal_teacher_sites WHERE id = ?").bind(id).run();
+      return Response.json({ ok: true });
+    }
+
+    if (action === "toggle_teacher_site_active") {
+      const id = String(data.id || "").trim();
+      const isActive = data.isActive === 0 || data.isActive === false ? 0 : 1;
+      if (!id) return Response.json({ ok: false, error: "Missing teacher site id" }, { status: 400 });
+      await env.DB.prepare("UPDATE portal_teacher_sites SET is_active = ? WHERE id = ?").bind(isActive, id).run();
       return Response.json({ ok: true });
     }
 
