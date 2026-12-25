@@ -212,6 +212,16 @@
       const out = await res.json();
       if (!res.ok || !out.ok) {
         if (res.status === 401) {
+          localStorage.removeItem("portal_admin_token");
+          localStorage.removeItem("portal_user");
+          state.token = "";
+          state.user = null;
+          updateShellVisibility();
+          const errEl = $("#gateError");
+          if (errEl) {
+            errEl.textContent = "เซสชันหมดอายุหรือไม่มีสิทธิ์ Admin กรุณาเข้าสู่ระบบใหม่";
+            errEl.classList.remove("hidden");
+          }
           showStatus("เซสชันหมดอายุหรือไม่มีสิทธิ์ Admin กรุณาเข้าสู่ระบบใหม่", true);
         } else {
           showStatus(out.error || "บันทึกข้อมูลไม่สำเร็จ", true);
