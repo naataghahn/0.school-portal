@@ -1714,6 +1714,8 @@
     const loggedOut = $("#loggedOutView");
     const loggedIn = $("#loggedInView");
     const headerBtn = $("#headerAuthBtn");
+    const guestEl = $("#headerAuthGuest");
+    const avatarBtnEl = $("#headerAuthAvatar");
 
     if (!state.user) {
       loggedOut.classList.remove("hidden");
@@ -1722,13 +1724,39 @@
       $("#dropdownTeacherBtn")?.classList.add("hidden");
       $("#mobileNavAdminConfig")?.classList.add("hidden");
       $("#accountDropdown")?.classList.add("hidden");
-      headerBtn.querySelector("span").textContent = t("signIn");
+      headerBtn?.classList.remove("is-avatar");
+      headerBtn?.removeAttribute?.("title");
+      headerBtn?.setAttribute?.("aria-label", t("signIn"));
+      guestEl?.classList.remove("hidden");
+      avatarBtnEl?.classList.add("hidden");
+      const signInSpan = guestEl?.querySelector("span") || headerBtn?.querySelector("span");
+      if (signInSpan) signInSpan.textContent = t("signIn");
       return;
     }
 
     loggedOut.classList.add("hidden");
     loggedIn.classList.remove("hidden");
-    headerBtn.querySelector("span").textContent = state.lang === "th" ? state.user.thName : state.user.enName;
+    const displayName = state.lang === "th" ? state.user.thName : state.user.enName;
+    const initials = (state.user.avatar || (displayName || "US").replace(/^(ครู|นาย|นาง|นางสาว|ดร\.|ผอ\.)\s*/g, "").slice(0, 2) || "US").toUpperCase();
+
+    if (headerBtn && guestEl && avatarBtnEl) {
+      headerBtn.classList.add("is-avatar");
+      headerBtn.title = displayName;
+      headerBtn.setAttribute?.("aria-label", displayName);
+      guestEl.classList.add("hidden");
+      avatarBtnEl.classList.remove("hidden");
+      if (state.user.pic) {
+        avatarBtnEl.innerHTML = `<img src="${escapeHtml(state.user.pic)}" alt="${escapeHtml(displayName)}" />`;
+        const topImg = avatarBtnEl.querySelector("img");
+        if (topImg) {
+          topImg.addEventListener("error", () => {
+            avatarBtnEl.textContent = initials;
+          });
+        }
+      } else {
+        avatarBtnEl.textContent = initials;
+      }
+    }
 
     const avatarEl = $("#userAvatar");
     if (state.user.pic) {

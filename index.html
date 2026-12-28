@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/styles.css?v=20261228d" />
+  <link rel="stylesheet" href="/styles.css?v=20261228e" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -62,18 +62,6 @@
         </div>
       </a>
 
-      <!-- Main Website Navbar -->
-      <nav class="main-nav" id="mainNav" aria-label="Main Navigation">
-        <a href="/" class="nav-link active" data-nav="home" data-i18n="navHome">หน้าแรก</a>
-        <a href="/about" class="nav-link" data-nav="about" data-i18n="navAbout">เกี่ยวกับโรงเรียน</a>
-        <a href="/news" class="nav-link" data-nav="news" data-i18n="navNews">ข่าวและแกลเลอรี</a>
-        <a href="/staff" class="nav-link" data-nav="staff" data-i18n="navStaff">บุคลากร</a>
-        <a href="/teachers" class="nav-link" data-nav="teachers" data-i18n="navTeachers">เว็บครู</a>
-        <a href="/docs" class="nav-link" data-nav="docs" data-i18n="navDocs">เอกสาร &amp; ITA</a>
-        <a href="/portal" class="nav-link nav-link-portal" data-nav="portal" data-i18n="navPortal">ระบบบริการ</a>
-        <a href="/contact" class="nav-link" data-nav="contact" data-i18n="navContact">ติดต่อเรา</a>
-      </nav>
-
       <div class="topbar-actions">
         <button type="button" id="openGlobalSearchBtn" class="icon-btn" aria-label="ค้นหาทั้งเว็บไซต์" title="ค้นหาทั้งเว็บไซต์ (Ctrl+K)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -99,12 +87,15 @@
 
         <div class="auth-menu-wrap">
           <button type="button" id="headerAuthBtn" class="btn btn-primary btn-sm">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
-              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
-              <polyline points="10 17 15 12 10 7" />
-              <line x1="15" y1="12" x2="3" y2="12" />
-            </svg>
-            <span data-i18n="signIn">เข้าสู่ระบบ</span>
+            <span id="headerAuthGuest" class="auth-guest-inner">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                <polyline points="10 17 15 12 10 7" />
+                <line x1="15" y1="12" x2="3" y2="12" />
+              </svg>
+              <span data-i18n="signIn">เข้าสู่ระบบ</span>
+            </span>
+            <span id="headerAuthAvatar" class="auth-avatar-inner hidden" aria-hidden="true"></span>
           </button>
 
           <div id="accountDropdown" class="account-dropdown hidden" role="menu">
@@ -137,6 +128,22 @@
             <line x1="3" y1="18" x2="21" y2="18" />
           </svg>
         </button>
+      </div>
+    </div>
+
+    <!-- Row 2: Full-Width Main Website Navbar (Desktop) -->
+    <div class="nav-bar-row">
+      <div class="container">
+        <nav class="main-nav" id="mainNav" aria-label="Main Navigation">
+          <a href="/" class="nav-link active" data-nav="home" data-i18n="navHome">หน้าแรก</a>
+          <a href="/about" class="nav-link" data-nav="about" data-i18n="navAbout">เกี่ยวกับโรงเรียน</a>
+          <a href="/news" class="nav-link" data-nav="news" data-i18n="navNews">ข่าวและแกลเลอรี</a>
+          <a href="/staff" class="nav-link" data-nav="staff" data-i18n="navStaff">บุคลากร</a>
+          <a href="/teachers" class="nav-link" data-nav="teachers" data-i18n="navTeachers">เว็บครู</a>
+          <a href="/docs" class="nav-link" data-nav="docs" data-i18n="navDocs">เอกสาร &amp; ITA</a>
+          <a href="/portal" class="nav-link nav-link-portal" data-nav="portal" data-i18n="navPortal">ระบบบริการ</a>
+          <a href="/contact" class="nav-link" data-nav="contact" data-i18n="navContact">ติดต่อเรา</a>
+        </nav>
       </div>
     </div>
 
@@ -1114,6 +1121,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=20261228d"></script>
+  <script src="/app.js?v=20261228e"></script>
 </body>
 </html>
