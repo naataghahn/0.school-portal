@@ -45,6 +45,17 @@ export async function onRequestGet(context) {
   }
 }
 
+function getThaiBeYear() {
+  return new Date(Date.now() + 7 * 3600 * 1000).getUTCFullYear() + 543;
+}
+
+function generateNumericCode(digits = 4) {
+  const arr = new Uint32Array(1);
+  crypto.getRandomValues(arr);
+  const mod = Math.pow(10, digits);
+  return String(arr[0] % mod).padStart(digits, "0");
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
   if (!env.DB) {
@@ -54,6 +65,12 @@ export async function onRequestPost(context) {
   try {
     await ensureAdmissionsTable(env.DB);
     const body = await request.json();
+
+    // Basic honeypot anti-spam check
+    if (body?.website && String(body.website).trim() !== "") {
+      return Response.json({ ok: false, error: "ไม่สามารถส่งใบสมัครได้" }, { status: 400 });
+    }
+
     const studentName = String(body?.studentName || "").trim();
     const birthDate = String(body?.birthDate || "").trim();
     const level = String(body?.level || "").trim();
@@ -64,16 +81,27 @@ export async function onRequestPost(context) {
     if (!studentName || !level || !parentName || !parentPhone) {
       return Response.json({ ok: false, error: "กรุณากรอกข้อมูลที่จำเป็นให้ครบถ้วน" }, { status: 400 });
     }
+    if (studentName.length > 150 || parentName.length > 150 || parentPhone.length > 30 || birthDate.length > 40 || note.length > 1000) {
+      return Response.json({ ok: false, error: "ข้อมูลยาวเกินกำหนด กรุณาตรวจสอบอีกครั้ง" }, { status: 400 });
+    }
 
-    const rand = Math.floor(1000 + Math.random() * 9000);
-    const id = `ADM-2569-${rand}`;
-
-    await env.DB.prepare(
-      `INSERT INTO portal_admissions (id, student_name, birth_date, level, parent_name, parent_phone, note, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'รอตรวจสอบ')`
-    )
-      .bind(id, studentName, birthDate, level, parentName, parentPhone, note)
-      .run();
+    const beYear = getThaiBeYear();
+    let id = "";
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const candidate = `ADM-${beYear}-${generateNumericCode(4)}`;
+      try {
+        await env.DB.prepare(
+          `INSERT INTO portal_admissions (id, student_name, birth_date, level, parent_name, parent_phone, note, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 'รอตรวจสอบ')`
+        )
+          .bind(candidate, studentName, birthDate, level, parentName, parentPhone, note)
+          .run();
+        id = candidate;
+        break;
+      } catch (insertErr) {
+        if (attempt === 4) throw insertErr;
+      }
+    }
 
     return Response.json({ ok: true, id, status: "รอตรวจสอบ" });
   } catch (err) {

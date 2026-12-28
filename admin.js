@@ -168,7 +168,10 @@
 
   async function loadPortalData() {
     try {
-      const res = await fetch("/api/portal", { headers: { Accept: "application/json" } });
+      const res = await fetch(`/api/portal?_t=${Date.now()}`, {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      });
       if (!res.ok) return;
       const data = await res.json();
       if (data.source !== "d1") return;

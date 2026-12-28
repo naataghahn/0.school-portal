@@ -44,6 +44,17 @@ export async function onRequestGet(context) {
   }
 }
 
+function getThaiBeYear() {
+  return new Date(Date.now() + 7 * 3600 * 1000).getUTCFullYear() + 543;
+}
+
+function generateNumericCode(digits = 4) {
+  const arr = new Uint32Array(1);
+  crypto.getRandomValues(arr);
+  const mod = Math.pow(10, digits);
+  return String(arr[0] % mod).padStart(digits, "0");
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
   if (!env.DB) return Response.json({ ok: false, error: "Database not configured" }, { status: 503 });
@@ -51,6 +62,12 @@ export async function onRequestPost(context) {
   try {
     await ensureFeedbackTable(env.DB);
     const body = await request.json();
+
+    // Basic honeypot anti-spam check
+    if (body?.website && String(body.website).trim() !== "") {
+      return Response.json({ ok: false, error: "ไม่สามารถส่งข้อมูลได้" }, { status: 400 });
+    }
+
     const topicType = String(body?.topicType || "ข้อเสนอแนะ").trim();
     const senderName = String(body?.senderName || "").trim() || "ไม่ประสงค์ออกนาม";
     const contact = String(body?.contact || "").trim();
@@ -60,16 +77,27 @@ export async function onRequestPost(context) {
     if (!subject || !message) {
       return Response.json({ ok: false, error: "กรุณากรอกหัวข้อเรื่องและรายละเอียด" }, { status: 400 });
     }
+    if (subject.length > 200 || message.length > 3000 || senderName.length > 150 || contact.length > 150) {
+      return Response.json({ ok: false, error: "ข้อความยาวเกินกำหนด กรุณาย่อรายละเอียดอีกครั้ง" }, { status: 400 });
+    }
 
-    const rand = Math.floor(1000 + Math.random() * 9000);
-    const id = `FB-2569-${rand}`;
-
-    await env.DB.prepare(
-      `INSERT INTO portal_feedback (id, topic_type, sender_name, contact, subject, message, status)
-       VALUES (?, ?, ?, ?, ?, ?, 'รับเรื่องแล้ว')`
-    )
-      .bind(id, topicType, senderName, contact, subject, message)
-      .run();
+    const beYear = getThaiBeYear();
+    let id = "";
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const candidate = `FB-${beYear}-${generateNumericCode(4)}`;
+      try {
+        await env.DB.prepare(
+          `INSERT INTO portal_feedback (id, topic_type, sender_name, contact, subject, message, status)
+           VALUES (?, ?, ?, ?, ?, ?, 'รับเรื่องแล้ว')`
+        )
+          .bind(candidate, topicType, senderName, contact, subject, message)
+          .run();
+        id = candidate;
+        break;
+      } catch (insertErr) {
+        if (attempt === 4) throw insertErr;
+      }
+    }
 
     return Response.json({ ok: true, id, status: "รับเรื่องแล้ว" });
   } catch (err) {

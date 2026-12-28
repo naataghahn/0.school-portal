@@ -3808,3 +3808,230 @@ body.admin-page-body .admin-stat-card {
   width: 100%;
   justify-content: center;
 }
+
+/* ==================== PHASE A: SHARE BAR, HONEYPOT, MOBILE ACCORDION & DARK MODE ==================== */
+.hp-field {
+  position: absolute !important;
+  left: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.share-actions-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-share-line {
+  background: #06c755;
+  color: #ffffff;
+  border: 1px solid #06c755;
+}
+
+.btn-share-line:hover {
+  background: #05b34c;
+  color: #ffffff;
+}
+
+.btn-share-fb {
+  background: #1877f2;
+  color: #ffffff;
+  border: 1px solid #1877f2;
+}
+
+.btn-share-fb:hover {
+  background: #1466d1;
+  color: #ffffff;
+}
+
+/* Mobile Drawer Collapsible Submenu Accordion */
+.mobile-nav-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.mobile-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mobile-nav-row .mobile-nav-link {
+  flex: 1;
+}
+
+.mobile-accordion-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: transform 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.mobile-accordion-btn.open {
+  transform: rotate(180deg);
+  background: var(--primary-soft);
+  color: var(--text);
+  border-color: var(--primary);
+}
+
+.mobile-nav-sublist {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 4px;
+}
+
+/* Complete Dark Mode Coverage for Newer Components */
+[data-theme="dark"] .news-ticker-bar {
+  background: linear-gradient(90deg, #27220d 0%, #322a0f 50%, #27220d 100%);
+  border-bottom-color: rgba(250, 204, 21, 0.35);
+  color: #fef9c3;
+}
+
+[data-theme="dark"] .news-ticker-label {
+  background: #facc15;
+  color: #18181b;
+}
+
+[data-theme="dark"] .news-ticker-track {
+  color: #f4f4f5;
+}
+
+[data-theme="dark"] .ticker-item:hover {
+  color: #fde047;
+}
+
+[data-theme="dark"] .nav-link-admin {
+  background: rgba(250, 204, 21, 0.16);
+  color: #fde047;
+  border-color: rgba(250, 204, 21, 0.45);
+}
+
+[data-theme="dark"] .nav-link-admin:hover {
+  background: #eab308;
+  color: #18181b;
+}
+
+[data-theme="dark"] .nav-submenu {
+  background: #18181b;
+  border-color: #27272a;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="dark"] .nav-submenu-item:hover {
+  background: rgba(250, 204, 21, 0.16);
+  color: #fde047;
+}
+
+[data-theme="dark"] .program-icon {
+  background: rgba(250, 204, 21, 0.14);
+  border-color: rgba(250, 204, 21, 0.4);
+}
+
+[data-theme="dark"] .admission-cta-card {
+  background: linear-gradient(135deg, #2b240b 0%, #3a300e 60%, #483b10 100%);
+  border-color: rgba(250, 204, 21, 0.55);
+  color: #fef9c3;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .admission-cta-pill {
+  background: #facc15;
+  color: #18181b;
+}
+
+[data-theme="dark"] .admission-cta-sub {
+  color: #e4e4e7;
+}
+
+[data-theme="dark"] .agencies-strip {
+  background: linear-gradient(180deg, #141417 0%, #1c1a12 100%);
+  border-top-color: rgba(250, 204, 21, 0.25);
+}
+
+[data-theme="dark"] .agencies-title {
+  color: #f4f4f5;
+}
+
+[data-theme="dark"] .agency-pill {
+  background: #1f1f23;
+  border-color: rgba(250, 204, 21, 0.35);
+  color: #f4f4f5;
+  box-shadow: none;
+}
+
+[data-theme="dark"] .agency-pill:hover {
+  background: #322a0f;
+  border-color: #facc15;
+  color: #fde047;
+}
+
+[data-theme="dark"] .teacher-site-avatar {
+  background: rgba(250, 204, 21, 0.16);
+  border-color: rgba(250, 204, 21, 0.5);
+  color: #fde047;
+}
+
+[data-theme="dark"] .tsite-badge-dept {
+  background: rgba(250, 204, 21, 0.16);
+  color: #fde047;
+  border-color: rgba(250, 204, 21, 0.35);
+}
+
+[data-theme="dark"] .tsite-badge-type {
+  background: #27272a;
+  color: #e4e4e7;
+  border-color: #3f3f46;
+}
+
+[data-theme="dark"] .feedback-banner-card {
+  background: linear-gradient(135deg, #27220d 0%, #3a300e 100%);
+  border-color: rgba(250, 204, 21, 0.45);
+}
+
+[data-theme="dark"] .org-node-role {
+  color: #fde047;
+}
+
+[data-theme="dark"] .fab-line {
+  background: #052e16;
+  border-color: #22c55e;
+  color: #bbf7d0;
+}
+
+[data-theme="dark"] .fab-phone {
+  background: #27220d;
+  border-color: #eab308;
+  color: #fef08a;
+}
+
+[data-theme="dark"] .fab-director {
+  background: #facc15;
+  border-color: #facc15;
+  color: #18181b;
+}
+
+[data-theme="dark"] .splash-close-btn {
+  background: rgba(24, 24, 27, 0.9);
+  color: #f4f4f5;
+}

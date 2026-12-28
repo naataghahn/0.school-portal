@@ -32,7 +32,9 @@ function safeJsonArray(raw) {
 }
 
 export async function onRequestGet(context) {
-  const { env } = context;
+  const { request, env } = context;
+  const reqUrl = new URL(request.url);
+  const bypassCache = reqUrl.searchParams.has("_t");
 
   if (!env.DB) {
     return Response.json(
@@ -185,21 +187,28 @@ export async function onRequestGet(context) {
       isActive: t.is_active ?? 1,
     }));
 
-    return Response.json({
-      source: "d1",
-      services: mapServices(servicesRows || []),
-      announcements: mapAnnouncements(announcementsRows || []),
-      events: mapEvents(eventsRows || []),
-      slides: mapSlides(slidesRows || []),
-      gallery: mapGallery(galleryRows || []),
-      teachers,
-      extraStaff,
-      documents,
-      menus,
-      teacherSites,
-      bellSchedule,
-      settings,
-    });
+    return Response.json(
+      {
+        source: "d1",
+        services: mapServices(servicesRows || []),
+        announcements: mapAnnouncements(announcementsRows || []),
+        events: mapEvents(eventsRows || []),
+        slides: mapSlides(slidesRows || []),
+        gallery: mapGallery(galleryRows || []),
+        teachers,
+        extraStaff,
+        documents,
+        menus,
+        teacherSites,
+        bellSchedule,
+        settings,
+      },
+      {
+        headers: {
+          "Cache-Control": bypassCache ? "no-store" : "public, max-age=15, stale-while-revalidate=60",
+        },
+      }
+    );
   } catch (err) {
     return Response.json({ source: "fallback", error: err.message }, { status: 200 });
   }

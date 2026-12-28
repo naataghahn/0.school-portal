@@ -600,12 +600,8 @@
     pinned: JSON.parse(localStorage.getItem("portal_pinned") || '["lms","hr-staff","timetable"]'),
     user: JSON.parse(localStorage.getItem("portal_user") || "null"),
     adminToken: localStorage.getItem("portal_admin_token") || "",
-    usingDefaultPasscode: false,
-    adminTab: "slides",
-    editingSlideId: null,
-    editingServiceId: null,
-    editingNewsId: null,
-    editingGalleryId: null,
+    openNewsId: null,
+    pendingNewsId: new URLSearchParams(window.location.search || "").get("id") || "",
     lightboxItems: [],
     lightboxIdx: 0,
     calYear: today.getFullYear(),
@@ -1690,28 +1686,37 @@
 
     mainNav.innerHTML =
       desktopHtml +
-      `<a href="admin.html" id="navAdminConfig" class="nav-link nav-link-admin${isAdmin ? "" : " hidden"}" data-i18n="navConfig">${t("navConfig")}</a>`;
+      `<a href="/admin.html" id="navAdminConfig" class="nav-link nav-link-admin${isAdmin ? "" : " hidden"}" data-i18n="navConfig">${t("navConfig")}</a>`;
 
     const mobileHtml = parents
       .map((p) => {
         const label = state.lang === "th" ? p.thLabel : p.enLabel || p.thLabel;
         const a = linkAttrs(p);
         const kids = childrenByParent[p.id] || [];
-        const pLink = `<a href="${escapeHtml(a.url)}" class="mobile-nav-link${a.activeCls}"${a.navAttr}${a.targetAttr}>${escapeHtml(label)}</a>`;
+        if (kids.length === 0) {
+          return `<a href="${escapeHtml(a.url)}" class="mobile-nav-link${a.activeCls}"${a.navAttr}${a.targetAttr}>${escapeHtml(label)}</a>`;
+        }
         const kLinks = kids
           .map((c) => {
             const cLabel = state.lang === "th" ? c.thLabel : c.enLabel || c.thLabel;
             const ca = linkAttrs(c);
-            return `<a href="${escapeHtml(ca.url)}" class="mobile-nav-link mobile-nav-sub"${ca.navAttr}${ca.targetAttr}>↳ ${escapeHtml(cLabel)}</a>`;
+            return `<a href="${escapeHtml(ca.url)}" class="mobile-nav-link mobile-nav-sub"${ca.navAttr}${ca.targetAttr}>↳ ${escapeHtml(cLabel)}${!ca.isInternal ? " ↗" : ""}</a>`;
           })
           .join("");
-        return pLink + kLinks;
+        return `
+          <div class="mobile-nav-group">
+            <div class="mobile-nav-row">
+              <a href="${escapeHtml(a.url)}" class="mobile-nav-link${a.activeCls}"${a.navAttr}${a.targetAttr}>${escapeHtml(label)}</a>
+              <button type="button" class="mobile-accordion-btn" aria-expanded="false" aria-label="เปิด/ปิดเมนูย่อย">▾</button>
+            </div>
+            <div class="mobile-nav-sublist hidden">${kLinks}</div>
+          </div>`;
       })
       .join("");
 
     mobileDrawer.innerHTML =
       mobileHtml +
-      `<a href="admin.html" id="mobileNavAdminConfig" class="mobile-nav-link${isAdmin ? "" : " hidden"}" data-i18n="navConfig">${t("navConfig")}</a>`;
+      `<a href="/admin.html" id="mobileNavAdminConfig" class="mobile-nav-link${isAdmin ? "" : " hidden"}" data-i18n="navConfig">${t("navConfig")}</a>`;
   }
 
   function renderTeacherSitesPage() {
@@ -1808,6 +1813,14 @@
 
   function closeModal(id) {
     $(`#${id}`)?.classList.add("hidden");
+    if (id === "detailModal" && state.openNewsId) {
+      state.openNewsId = null;
+      const basePath = state.page === "home" ? "/" : `/${state.page}`;
+      if (window.location.search && new URLSearchParams(window.location.search).has("id")) {
+        history.replaceState({ page: state.page }, "", basePath);
+      }
+      document.title = `${state.lang === "th" ? SITE_SETTINGS.schoolNameTh : SITE_SETTINGS.schoolNameEn} — เว็บไซต์และพอร์ทัล`;
+    }
   }
 
   function openLightbox(items, idx = 0) {
@@ -1844,12 +1857,37 @@
     openModal("detailModal");
   }
 
-  function openNewsDetail(newsId) {
+  function getNewsShareUrl(newsId) {
+    const origin = window.location.origin && window.location.origin !== "null" ? window.location.origin : "";
+    return `${origin}/news?id=${encodeURIComponent(newsId)}`;
+  }
+
+  function copyTextToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(() => {});
+    }
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    } catch {
+      // ignore
+    }
+    return Promise.resolve();
+  }
+
+  function openNewsDetail(newsId, options = {}) {
     const ann = ANNOUNCEMENTS.find((a) => a.id === newsId);
-    if (!ann) return;
+    if (!ann) return false;
     const tagKey = ann.cat === "urgent" ? "newsUrgent" : ann.cat === "academic" ? "newsAcademic" : "newsActivity";
+    const title = state.lang === "th" ? ann.thTitle : ann.enTitle;
     $("#detailModalBadge").textContent = t(tagKey);
-    $("#detailModalTitle").textContent = state.lang === "th" ? ann.thTitle : ann.enTitle;
+    $("#detailModalTitle").textContent = title;
     $("#detailModalMeta").textContent = state.lang === "th" ? ann.thDate : ann.enDate;
 
     const allPhotos = [ann.coverImage, ...(ann.gallery || [])].filter(Boolean);
@@ -1859,7 +1897,7 @@
     const extraPhotosHtml =
       ann.gallery && ann.gallery.length > 0
         ? `<div class="detail-gallery-strip">${ann.gallery
-            .map((url, idx) => `<img src="${escapeHtml(url)}" alt="Photo ${idx + 1}" data-news-photo="${ann.coverImage ? idx + 1 : idx}" />`)
+            .map((url, idx) => `<img src="${escapeHtml(url)}" alt="Photo ${idx + 1}" data-news-photo="${ann.coverImage ? idx + 1 : idx}" loading="lazy" decoding="async" />`)
             .join("")}</div>`
         : "";
 
@@ -1874,14 +1912,59 @@
       .forEach((img) => {
         img.addEventListener("click", () => {
           openLightbox(
-            allPhotos.map((u) => ({ imageUrl: u, caption: state.lang === "th" ? ann.thTitle : ann.enTitle })),
+            allPhotos.map((u) => ({ imageUrl: u, caption: title })),
             Number(img.dataset.newsPhoto)
           );
         });
       });
 
-    $("#detailModalActions").innerHTML = `<button type="button" class="btn btn-primary btn-sm" data-close-modal="detailModal">${t("close")}</button>`;
+    const shareUrl = getNewsShareUrl(ann.id);
+    const encUrl = encodeURIComponent(shareUrl);
+    const lineShare = `https://social-plugins.line.me/lineit/share?url=${encUrl}`;
+    const fbShare = `https://www.facebook.com/sharer/sharer.php?u=${encUrl}`;
+
+    $("#detailModalActions").innerHTML = `
+      <div class="share-actions-bar">
+        <button type="button" id="copyNewsLinkBtn" class="btn btn-secondary btn-sm">📋 ${state.lang === "th" ? "คัดลอกลิงก์" : "Copy Link"}</button>
+        <a href="${lineShare}" target="_blank" rel="noopener noreferrer" class="btn btn-share-line btn-sm">LINE</a>
+        <a href="${fbShare}" target="_blank" rel="noopener noreferrer" class="btn btn-share-fb btn-sm">Facebook</a>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm" data-close-modal="detailModal">${t("close")}</button>
+    `;
+
+    $("#copyNewsLinkBtn")?.addEventListener("click", async () => {
+      await copyTextToClipboard(shareUrl);
+      const btn = $("#copyNewsLinkBtn");
+      if (btn) {
+        const prev = btn.textContent;
+        btn.textContent = state.lang === "th" ? "✓ คัดลอกลิงก์แล้ว" : "✓ Copied";
+        setTimeout(() => {
+          if (btn) btn.textContent = prev;
+        }, 2000);
+      }
+    });
+
+    state.openNewsId = ann.id;
+    document.title = `${title} — ${state.lang === "th" ? SITE_SETTINGS.schoolNameTh : SITE_SETTINGS.schoolNameEn}`;
+    if (options.updateUrl !== false) {
+      const targetUrl = `/news?id=${encodeURIComponent(ann.id)}`;
+      const currentFull = `${window.location.pathname || "/"}${window.location.search || ""}`;
+      if (currentFull !== targetUrl) {
+        if (options.replace) history.replaceState({ page: state.page, newsId: ann.id }, "", targetUrl);
+        else history.pushState({ page: state.page, newsId: ann.id }, "", targetUrl);
+      }
+    }
+
     openModal("detailModal");
+    return true;
+  }
+
+  function openPendingNewsFromUrl() {
+    const id = state.pendingNewsId || new URLSearchParams(window.location.search || "").get("id") || "";
+    if (!id) return;
+    if (openNewsDetail(id, { updateUrl: true, replace: true })) {
+      state.pendingNewsId = "";
+    }
   }
 
   function openFooterInfo(type) {
@@ -1948,589 +2031,27 @@
     renderAll();
   }
 
-  // ==================== ADMIN CMS ====================
+  // ==================== AUTH CONFIG ====================
   const GOOGLE_CLIENT_ID = "369001727441-qtqh8v5mm0964b3niuaphh6pgtn5kdae.apps.googleusercontent.com";
-
-  function showAdminStatus(msg, isError = false) {
-    const el = $("#adminStatusMsg");
-    if (!el) return;
-    el.textContent = msg;
-    el.className = isError ? "form-error" : "form-status";
-    el.classList.remove("hidden");
-    setTimeout(() => el.classList.add("hidden"), isError ? 8000 : 3500);
-  }
-
-  async function callAdminApi(action, data) {
-    if (!state.adminToken) {
-      showAdminStatus("กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่ด้วยบัญชี Admin เพื่อรับสิทธิ์แก้ไขข้อมูล", true);
-      return null;
-    }
-    try {
-      const res = await fetch("/api/admin", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${state.adminToken}`,
-        },
-        body: JSON.stringify({ action, data }),
-      });
-      const out = await res.json();
-      if (!res.ok || !out.ok) {
-        showAdminStatus(res.status === 401 ? "Session expired — please sign in as Admin again." : out.error || "Operation failed", true);
-        return null;
-      }
-      await hydrateFromD1();
-      renderAdminConsole();
-      return out;
-    } catch (err) {
-      showAdminStatus(err.message || "Network error", true);
-      return null;
-    }
-  }
-
-  function renderAdminConsole() {
-    const container = $("#adminTabContent");
-    if (!container) return;
-    $("#adminDefaultPassWarning").classList.toggle("hidden", !state.usingDefaultPasscode);
-
-    // TAB 1: HERO SLIDES
-    if (state.adminTab === "slides") {
-      const editing = SLIDES.find((s) => s.id === state.editingSlideId) || null;
-      container.innerHTML = `
-        <div class="admin-split">
-          <div>
-            <div class="sub-heading">${t("adminTabSlides")} (${SLIDES.length})</div>
-            <div class="admin-list">
-              ${SLIDES.map(
-                (s) => `
-                <div class="admin-item">
-                  <img class="admin-item-thumb" src="${escapeHtml(s.imageUrl)}" alt="" />
-                  <div class="admin-item-info">
-                    <div class="admin-item-title">${escapeHtml(s.thTitle)}</div>
-                    <div class="admin-item-sub">${escapeHtml(s.ctaTarget || "portal")} • ลำดับ ${s.sortOrder ?? 1}</div>
-                  </div>
-                  <div class="admin-item-actions">
-                    <button type="button" class="btn btn-secondary btn-sm" data-edit-slide="${s.id}">แก้ไข</button>
-                    <button type="button" class="btn btn-ghost btn-sm" data-del-slide="${s.id}">ลบ</button>
-                  </div>
-                </div>`
-              ).join("")}
-            </div>
-          </div>
-          <form id="adminSlideForm" class="admin-form">
-            <h4>${editing ? "แก้ไขสไลด์หน้าแรก" : "เพิ่มสไลด์ใหม่"}</h4>
-            <input type="hidden" name="id" value="${editing ? escapeHtml(editing.id) : ""}" />
-            <div class="form-group">
-              <label>ลิงก์รูปภาพแบนเนอร์ (วางลิงก์ Google Drive หรือ URL รูปได้เลย)</label>
-              <input type="url" name="imageUrl" required value="${editing ? escapeHtml(editing.imageUrl) : ""}" placeholder="https://drive.google.com/file/d/.../view" />
-            </div>
-            <div class="form-group">
-              <label>หัวข้อสไลด์ (ไทย)</label>
-              <input type="text" name="thTitle" required value="${editing ? escapeHtml(editing.thTitle) : ""}" />
-            </div>
-            <div class="form-group">
-              <label>Headline (English)</label>
-              <input type="text" name="enTitle" value="${editing ? escapeHtml(editing.enTitle) : ""}" />
-            </div>
-            <div class="form-group">
-              <label>คำอธิบายสั้น (ไทย)</label>
-              <textarea name="thSubtitle" rows="2">${editing ? escapeHtml(editing.thSubtitle) : ""}</textarea>
-            </div>
-            <div class="form-group">
-              <label>ปุ่มกด &amp; ปลายทาง</label>
-              <div style="display:grid;grid-template-columns:1fr 1fr 70px;gap:8px">
-                <input type="text" name="ctaLabelTh" value="${editing ? escapeHtml(editing.ctaLabelTh || "เข้าสู่ระบบบริการ") : "เข้าสู่ระบบบริการ"}" />
-                <select name="ctaTarget">
-                  <option value="portal" ${editing?.ctaTarget === "portal" ? "selected" : ""}>ระบบบริการ (Portal)</option>
-                  <option value="news" ${editing?.ctaTarget === "news" ? "selected" : ""}>ข่าวและแกลเลอรี</option>
-                  <option value="about" ${editing?.ctaTarget === "about" ? "selected" : ""}>เกี่ยวกับโรงเรียน</option>
-                  <option value="staff" ${editing?.ctaTarget === "staff" ? "selected" : ""}>บุคลากร</option>
-                  <option value="contact" ${editing?.ctaTarget === "contact" ? "selected" : ""}>ติดต่อเรา</option>
-                </select>
-                <input type="number" name="sortOrder" value="${editing?.sortOrder ?? SLIDES.length + 1}" min="1" />
-              </div>
-            </div>
-            <div style="display:flex;gap:8px">
-              <button type="submit" class="btn btn-primary btn-sm" style="flex:1">${editing ? "บันทึกสไลด์" : "เพิ่มสไลด์"}</button>
-              ${editing ? '<button type="button" id="cancelSlideEdit" class="btn btn-secondary btn-sm">ยกเลิก</button>' : ""}
-            </div>
-          </form>
-        </div>
-      `;
-      container.querySelectorAll("[data-edit-slide]").forEach((b) =>
-        b.addEventListener("click", () => {
-          state.editingSlideId = b.dataset.editSlide;
-          renderAdminConsole();
-        })
-      );
-      container.querySelectorAll("[data-del-slide]").forEach((b) =>
-        b.addEventListener("click", async () => {
-          if (!confirm("ยืนยันการลบสไลด์นี้?")) return;
-          if (await callAdminApi("delete_slide", { id: b.dataset.delSlide })) showAdminStatus(t("adminDeleted"));
-        })
-      );
-      container.querySelector("#cancelSlideEdit")?.addEventListener("click", () => {
-        state.editingSlideId = null;
-        renderAdminConsole();
-      });
-      container.querySelector("#adminSlideForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        const payload = Object.fromEntries(fd.entries());
-        payload.imageUrl = convertDriveUrlClient(payload.imageUrl, "w1600");
-        if (await callAdminApi("upsert_slide", payload)) {
-          state.editingSlideId = null;
-          showAdminStatus(t("adminSaved"));
-        }
-      });
-      return;
-    }
-
-    // TAB 2: ANNOUNCEMENTS + COVER + GALLERY
-    if (state.adminTab === "announcements") {
-      const editing = ANNOUNCEMENTS.find((a) => a.id === state.editingNewsId) || null;
-      container.innerHTML = `
-        <div class="admin-split">
-          <div>
-            <div class="sub-heading">${t("adminTabNews")} (${ANNOUNCEMENTS.length})</div>
-            <div class="admin-list">
-              ${ANNOUNCEMENTS.map(
-                (a) => `
-                <div class="admin-item">
-                  ${a.coverImage ? `<img class="admin-item-thumb" src="${escapeHtml(a.coverImage)}" alt="" />` : ""}
-                  <div class="admin-item-info">
-                    <div class="admin-item-title">${escapeHtml(state.lang === "th" ? a.thTitle : a.enTitle)}</div>
-                    <div class="admin-item-sub">${escapeHtml(a.cat)} • ${escapeHtml(a.thDate)}</div>
-                  </div>
-                  <div class="admin-item-actions">
-                    <button type="button" class="btn btn-secondary btn-sm" data-edit-news="${a.id}">แก้ไข</button>
-                    <button type="button" class="btn btn-ghost btn-sm" data-del-news="${a.id}">ลบ</button>
-                  </div>
-                </div>`
-              ).join("")}
-            </div>
-          </div>
-          <form id="adminNewsForm" class="admin-form">
-            <h4>${editing ? "แก้ไขข่าว / ประกาศ" : "โพสต์ข่าว / ประกาศใหม่"}</h4>
-            <input type="hidden" name="id" value="${editing ? escapeHtml(editing.id) : ""}" />
-            <div class="form-group">
-              <label>ประเภทข่าว</label>
-              <select name="cat">
-                <option value="urgent" ${editing?.cat === "urgent" ? "selected" : ""}>${t("newsUrgent")}</option>
-                <option value="academic" ${editing?.cat === "academic" ? "selected" : ""}>${t("newsAcademic")}</option>
-                <option value="activity" ${editing?.cat === "activity" ? "selected" : ""}>${t("newsActivity")}</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>หัวข้อข่าว (ไทย)</label>
-              <input type="text" name="thTitle" required value="${editing ? escapeHtml(editing.thTitle) : ""}" />
-            </div>
-            <div class="form-group">
-              <label>Title (English)</label>
-              <input type="text" name="enTitle" value="${editing ? escapeHtml(editing.enTitle) : ""}" />
-            </div>
-            <div class="form-group">
-              <label>ลิงก์รูปหน้าปกข่าว (Google Drive หรือ URL รูป)</label>
-              <input type="url" name="coverImage" value="${editing ? escapeHtml(editing.coverImage || "") : ""}" placeholder="https://drive.google.com/file/d/.../view" />
-            </div>
-            <div class="form-group">
-              <label>รูปภาพเพิ่มเติมในข่าว (ใส่ลิงก์ได้หลายรูป แยกบรรทัดละ 1 ลิงก์)</label>
-              <textarea name="gallery" rows="2" placeholder="https://...\nhttps://...">${editing && editing.gallery ? escapeHtml(editing.gallery.join("\n")) : ""}</textarea>
-            </div>
-            <div class="form-group">
-              <label>สรุปสั้น</label>
-              <input type="text" name="thSummary" value="${editing ? escapeHtml(editing.thSummary) : ""}" />
-            </div>
-            <div class="form-group">
-              <label>รายละเอียดข่าว</label>
-              <textarea name="thBody" rows="3">${editing ? escapeHtml(editing.thBody) : ""}</textarea>
-            </div>
-            <div style="display:flex;gap:8px">
-              <button type="submit" class="btn btn-primary btn-sm" style="flex:1">${editing ? "บันทึกข่าว" : "โพสต์ข่าว"}</button>
-              ${editing ? '<button type="button" id="cancelNewsEdit" class="btn btn-secondary btn-sm">ยกเลิก</button>' : ""}
-            </div>
-          </form>
-        </div>
-      `;
-      container.querySelectorAll("[data-edit-news]").forEach((btn) =>
-        btn.addEventListener("click", () => {
-          state.editingNewsId = btn.dataset.editNews;
-          renderAdminConsole();
-        })
-      );
-      container.querySelectorAll("[data-del-news]").forEach((btn) =>
-        btn.addEventListener("click", async () => {
-          if (!confirm("ยืนยันการลบข่าวนี้?")) return;
-          if (await callAdminApi("delete_announcement", { id: btn.dataset.delNews })) showAdminStatus(t("adminDeleted"));
-        })
-      );
-      container.querySelector("#cancelNewsEdit")?.addEventListener("click", () => {
-        state.editingNewsId = null;
-        renderAdminConsole();
-      });
-      container.querySelector("#adminNewsForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        const payload = {
-          id: fd.get("id"),
-          cat: fd.get("cat"),
-          thTitle: fd.get("thTitle"),
-          enTitle: fd.get("enTitle") || fd.get("thTitle"),
-          coverImage: fd.get("coverImage"),
-          gallery: fd.get("gallery"),
-          thSummary: fd.get("thSummary"),
-          enSummary: fd.get("thSummary"),
-          thBody: fd.get("thBody") || fd.get("thSummary"),
-          enBody: fd.get("thBody") || fd.get("thSummary"),
-        };
-        if (await callAdminApi("upsert_announcement", payload)) {
-          state.editingNewsId = null;
-          showAdminStatus(t("adminSaved"));
-        }
-      });
-      return;
-    }
-
-    // TAB 3: PHOTO GALLERY
-    if (state.adminTab === "gallery") {
-      const editing = GALLERY.find((g) => g.id === state.editingGalleryId) || null;
-      container.innerHTML = `
-        <div class="admin-split">
-          <div>
-            <div class="sub-heading">${t("adminTabGallery")} (${GALLERY.length})</div>
-            <div class="admin-list">
-              ${GALLERY.map(
-                (g) => `
-                <div class="admin-item">
-                  <img class="admin-item-thumb" src="${escapeHtml(g.imageUrl)}" alt="" />
-                  <div class="admin-item-info">
-                    <div class="admin-item-title">${escapeHtml(g.thCaption)}</div>
-                    <div class="admin-item-sub">${escapeHtml(g.album)} • ${escapeHtml(g.eventDate || "")}</div>
-                  </div>
-                  <div class="admin-item-actions">
-                    <button type="button" class="btn btn-secondary btn-sm" data-edit-gal="${g.id}">แก้ไข</button>
-                    <button type="button" class="btn btn-ghost btn-sm" data-del-gal="${g.id}">ลบ</button>
-                  </div>
-                </div>`
-              ).join("")}
-            </div>
-          </div>
-          <form id="adminGalleryForm" class="admin-form">
-            <h4>${editing ? "แก้ไขภาพกิจกรรม" : "เพิ่มภาพกิจกรรมใหม่"}</h4>
-            <input type="hidden" name="id" value="${editing ? escapeHtml(editing.id) : ""}" />
-            <div class="form-group">
-              <label>หมวดหมู่ / อัลบั้ม</label>
-              <input type="text" name="album" required value="${editing ? escapeHtml(editing.album) : "กิจกรรม"}" placeholder="เช่น วิชาการ, กีฬาสี, วันสำคัญ" />
-            </div>
-            <div class="form-group">
-              <label>ลิงก์รูปภาพ (Google Drive หรือ URL รูป)</label>
-              <input type="url" name="imageUrl" required value="${editing ? escapeHtml(editing.imageUrl) : ""}" placeholder="https://drive.google.com/file/d/.../view" />
-            </div>
-            <div class="form-group">
-              <label>คำบรรยายภาพ (ไทย)</label>
-              <input type="text" name="thCaption" required value="${editing ? escapeHtml(editing.thCaption) : ""}" />
-            </div>
-            <div class="form-group">
-              <label>Caption (English)</label>
-              <input type="text" name="enCaption" value="${editing ? escapeHtml(editing.enCaption) : ""}" />
-            </div>
-            <div class="form-group">
-              <label>วันที่กิจกรรม</label>
-              <input type="date" name="eventDate" value="${editing ? escapeHtml(editing.eventDate) : offsetDateStr(0)}" />
-            </div>
-            <div style="display:flex;gap:8px">
-              <button type="submit" class="btn btn-primary btn-sm" style="flex:1">${editing ? "บันทึกภาพ" : "เพิ่มภาพเข้าคลัง"}</button>
-              ${editing ? '<button type="button" id="cancelGalEdit" class="btn btn-secondary btn-sm">ยกเลิก</button>' : ""}
-            </div>
-          </form>
-        </div>
-      `;
-      container.querySelectorAll("[data-edit-gal]").forEach((b) =>
-        b.addEventListener("click", () => {
-          state.editingGalleryId = b.dataset.editGal;
-          renderAdminConsole();
-        })
-      );
-      container.querySelectorAll("[data-del-gal]").forEach((b) =>
-        b.addEventListener("click", async () => {
-          if (!confirm("ยืนยันการลบภาพนี้?")) return;
-          if (await callAdminApi("delete_gallery", { id: b.dataset.delGal })) showAdminStatus(t("adminDeleted"));
-        })
-      );
-      container.querySelector("#cancelGalEdit")?.addEventListener("click", () => {
-        state.editingGalleryId = null;
-        renderAdminConsole();
-      });
-      container.querySelector("#adminGalleryForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        const payload = Object.fromEntries(fd.entries());
-        payload.imageUrl = convertDriveUrlClient(payload.imageUrl, "w1200");
-        if (await callAdminApi("upsert_gallery", payload)) {
-          state.editingGalleryId = null;
-          showAdminStatus(t("adminSaved"));
-        }
-      });
-      return;
-    }
-
-    // TAB 4: SERVICES
-    if (state.adminTab === "services") {
-      const editing = SERVICES.find((s) => s.id === state.editingServiceId) || null;
-      const roles = editing ? editing.roles : ["student", "teacher", "parent"];
-      const iconOptions = Object.keys(ICONS)
-        .map((k) => `<option value="${k}" ${editing && editing.icon === k ? "selected" : ""}>${k}</option>`)
-        .join("");
-
-      container.innerHTML = `
-        <div class="admin-split">
-          <div>
-            <div class="sub-heading">${t("adminTabServices")} (${SERVICES.length})</div>
-            <div class="admin-list">
-              ${SERVICES.map(
-                (s) => `
-                <div class="admin-item" style="border-left:4px solid ${escapeHtml(s.color || "#eab308")}">
-                  <div class="admin-item-info">
-                    <div class="admin-item-title">
-                      ${escapeHtml(state.lang === "th" ? s.thTitle : s.enTitle)}
-                      ${s.isActive === 0 ? '<span class="admin-badge-hidden">ซ่อนอยู่</span>' : ""}
-                    </div>
-                    <div class="admin-item-sub">${escapeHtml(s.url)}</div>
-                  </div>
-                  <div class="admin-item-actions">
-                    <button type="button" class="btn btn-secondary btn-sm" data-edit-svc="${s.id}">แก้ไข</button>
-                    <button type="button" class="btn btn-ghost btn-sm" data-del-svc="${s.id}">ลบ</button>
-                  </div>
-                </div>`
-              ).join("")}
-            </div>
-          </div>
-          <form id="adminServiceForm" class="admin-form">
-            <h4>${editing ? "แก้ไขระบบ / ลิงก์" : "เพิ่มระบบใหม่"}</h4>
-            <input type="hidden" name="id" value="${editing ? escapeHtml(editing.id) : ""}" />
-            <div class="form-group">
-              <label>ชื่อระบบ (ไทย)</label>
-              <input type="text" name="thTitle" required value="${editing ? escapeHtml(editing.thTitle) : ""}" />
-            </div>
-            <div class="form-group">
-              <label>Title (English)</label>
-              <input type="text" name="enTitle" value="${editing ? escapeHtml(editing.enTitle) : ""}" />
-            </div>
-            <div class="form-group">
-              <label>ลิงก์ URL จริง</label>
-              <input type="url" name="url" required value="${editing ? escapeHtml(editing.url) : "https://"}" />
-            </div>
-            <div class="form-group">
-              <label>คำอธิบาย (ไทย)</label>
-              <textarea name="thDesc" rows="2">${editing ? escapeHtml(editing.thDesc) : ""}</textarea>
-            </div>
-            <div class="form-group">
-              <label>สีการ์ดระบบ</label>
-              <div class="color-row">
-                <input type="color" name="color" id="svcColorInput" value="${escapeHtml(editing?.color || "#eab308")}" />
-                <div class="color-presets">
-                  ${SERVICE_COLORS.map((c) => `<button type="button" class="color-swatch" style="background:${c}" data-pick-color="${c}"></button>`).join("")}
-                </div>
-              </div>
-            </div>
-            <div class="form-group">
-              <label>หมวดหมู่, ไอคอน &amp; ลำดับ</label>
-              <div style="display:grid;grid-template-columns:1fr 1fr 70px;gap:8px">
-                <select name="category">
-                  <option value="academic" ${editing?.category === "academic" ? "selected" : ""}>${t("catAcademic")}</option>
-                  <option value="admin" ${editing?.category === "admin" ? "selected" : ""}>${t("catAdmin")}</option>
-                  <option value="campus" ${editing?.category === "campus" ? "selected" : ""}>${t("catCampus")}</option>
-                  <option value="support" ${editing?.category === "support" ? "selected" : ""}>${t("catSupport")}</option>
-                </select>
-                <select name="icon">${iconOptions}</select>
-                <input type="number" name="sortOrder" value="${editing?.sortOrder ?? SERVICES.length + 1}" min="0" />
-              </div>
-            </div>
-            <div class="form-group">
-              <label>สิทธิ์การมองเห็น &amp; สถานะ</label>
-              <div class="role-checks">
-                <label><input type="checkbox" name="roles" value="student" ${roles.includes("student") ? "checked" : ""}/> ${t("roleStudent")}</label>
-                <label><input type="checkbox" name="roles" value="teacher" ${roles.includes("teacher") ? "checked" : ""}/> ${t("roleTeacher")}</label>
-                <label><input type="checkbox" name="roles" value="parent" ${roles.includes("parent") ? "checked" : ""}/> ${t("roleParent")}</label>
-                <label><input type="checkbox" name="isActive" value="1" ${editing?.isActive !== 0 ? "checked" : ""}/> เปิดใช้งาน</label>
-              </div>
-            </div>
-            <div style="display:flex;gap:8px">
-              <button type="submit" class="btn btn-primary btn-sm" style="flex:1">${editing ? "บันทึกการแก้ไข" : "เพิ่มระบบ"}</button>
-              ${editing ? '<button type="button" id="cancelSvcEdit" class="btn btn-secondary btn-sm">ยกเลิก</button>' : ""}
-            </div>
-          </form>
-        </div>
-      `;
-      container.querySelectorAll("[data-pick-color]").forEach((sw) => sw.addEventListener("click", () => ($("#svcColorInput").value = sw.dataset.pickColor)));
-      container.querySelectorAll("[data-edit-svc]").forEach((b) =>
-        b.addEventListener("click", () => {
-          state.editingServiceId = b.dataset.editSvc;
-          renderAdminConsole();
-        })
-      );
-      container.querySelectorAll("[data-del-svc]").forEach((b) =>
-        b.addEventListener("click", async () => {
-          if (!confirm("ยืนยันการลบระบบนี้?")) return;
-          if (await callAdminApi("delete_service", { id: b.dataset.delSvc })) showAdminStatus(t("adminDeleted"));
-        })
-      );
-      container.querySelector("#cancelSvcEdit")?.addEventListener("click", () => {
-        state.editingServiceId = null;
-        renderAdminConsole();
-      });
-      container.querySelector("#adminServiceForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        const checkedRoles = fd.getAll("roles");
-        const payload = {
-          id: fd.get("id"),
-          thTitle: fd.get("thTitle"),
-          enTitle: fd.get("enTitle") || fd.get("thTitle"),
-          thDesc: fd.get("thDesc"),
-          enDesc: fd.get("thDesc"),
-          url: fd.get("url"),
-          color: fd.get("color") || "#eab308",
-          category: fd.get("category"),
-          icon: fd.get("icon"),
-          sortOrder: Number(fd.get("sortOrder") || 1),
-          isActive: fd.get("isActive") === "1" ? 1 : 0,
-          roles: checkedRoles.length ? checkedRoles : ["student", "teacher", "parent"],
-        };
-        if (await callAdminApi("upsert_service", payload)) {
-          state.editingServiceId = null;
-          showAdminStatus(t("adminSaved"));
-        }
-      });
-      return;
-    }
-
-    // TAB 5: EVENTS
-    if (state.adminTab === "events") {
-      container.innerHTML = `
-        <div class="admin-split">
-          <div>
-            <div class="sub-heading">${t("adminTabEvents")} (${CALENDAR_EVENTS.length})</div>
-            <div class="admin-list">
-              ${CALENDAR_EVENTS.map(
-                (ev) => `
-                <div class="admin-item">
-                  <div class="admin-item-info">
-                    <div class="admin-item-title">${escapeHtml(state.lang === "th" ? ev.th : ev.en)}</div>
-                    <div class="admin-item-sub">${escapeHtml(ev.date)} • ${escapeHtml(ev.time)}</div>
-                  </div>
-                  <div class="admin-item-actions">
-                    ${ev.id ? `<button type="button" class="btn btn-ghost btn-sm" data-del-ev="${ev.id}">ลบ</button>` : ""}
-                  </div>
-                </div>`
-              ).join("")}
-            </div>
-          </div>
-          <form id="adminEventForm" class="admin-form">
-            <h4>เพิ่มกำหนดการในปฏิทิน</h4>
-            <div class="form-group"><label>วันที่ (YYYY-MM-DD)</label><input type="date" name="date" required value="${offsetDateStr(0)}" /></div>
-            <div class="form-group"><label>เวลา</label><input type="text" name="time" required value="08:30 - 15:30" /></div>
-            <div class="form-group"><label>ชื่อกิจกรรม (ไทย)</label><input type="text" name="th" required /></div>
-            <div class="form-group"><label>Event Title (English)</label><input type="text" name="en" /></div>
-            <button type="submit" class="btn btn-primary btn-full btn-sm">เพิ่มกำหนดการ</button>
-          </form>
-        </div>
-      `;
-      container.querySelectorAll("[data-del-ev]").forEach((btn) =>
-        btn.addEventListener("click", async () => {
-          if (!confirm("ยืนยันการลบกำหนดการนี้?")) return;
-          if (await callAdminApi("delete_event", { id: Number(btn.dataset.delEv) })) showAdminStatus(t("adminDeleted"));
-        })
-      );
-      container.querySelector("#adminEventForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        if (await callAdminApi("create_event", { date: fd.get("date"), time: fd.get("time"), th: fd.get("th"), en: fd.get("en") || fd.get("th") })) {
-          showAdminStatus(t("adminSaved"));
-        }
-      });
-      return;
-    }
-
-    // TAB 6: SCHOOL INFO & SITE SETTINGS
-    container.innerHTML = `
-      <form id="adminSettingsForm" class="admin-form">
-        <h4>ตั้งค่าเว็บไซต์ &amp; ข้อมูลโรงเรียน (Site Config)</h4>
-        <div class="admin-split">
-          <div>
-            <div class="form-group"><label>ชื่อโรงเรียน (ไทย / EN)</label>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-                <input type="text" name="schoolNameTh" required value="${escapeHtml(SITE_SETTINGS.schoolNameTh)}" />
-                <input type="text" name="schoolNameEn" required value="${escapeHtml(SITE_SETTINGS.schoolNameEn)}" />
-              </div>
-            </div>
-            <div class="form-group"><label>คำขวัญโรงเรียน (แถบบนสุด)</label><input type="text" name="heroMottoTh" value="${escapeHtml(SITE_SETTINGS.heroMottoTh)}" /></div>
-            <div class="form-group"><label>คำโปรย &amp; ภาคเรียน</label>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-                <input type="text" name="taglineTh" value="${escapeHtml(SITE_SETTINGS.taglineTh)}" />
-                <input type="text" name="semesterTh" value="${escapeHtml(SITE_SETTINGS.semesterTh)}" />
-              </div>
-            </div>
-            <div class="form-group"><label>URL โลโก้โรงเรียน &amp; สีหลักเว็บ</label>
-              <div class="color-row">
-                <input type="color" name="primaryColor" value="${escapeHtml(SITE_SETTINGS.primaryColor)}" title="สีหลัก" />
-                <input type="url" name="logoUrl" style="flex:1" value="${escapeHtml(SITE_SETTINGS.logoUrl)}" placeholder="https://drive.google.com/..." />
-              </div>
-            </div>
-            <div class="form-group"><label>ตัวเลขเด่นหน้าแรก (นักเรียน / ครู / รางวัล / ปีก่อตั้ง)</label>
-              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
-                <input type="text" name="statStudents" value="${escapeHtml(SITE_SETTINGS.statStudents)}" />
-                <input type="text" name="statTeachers" value="${escapeHtml(SITE_SETTINGS.statTeachers)}" />
-                <input type="text" name="statAwards" value="${escapeHtml(SITE_SETTINGS.statAwards)}" />
-                <input type="text" name="statFounded" value="${escapeHtml(SITE_SETTINGS.statFounded)}" />
-              </div>
-            </div>
-            <div class="form-group"><label>ผู้บริหาร (ชื่อ / ตำแหน่ง / URL รูป)</label>
-              <input type="text" name="principalNameTh" value="${escapeHtml(SITE_SETTINGS.principalNameTh)}" placeholder="ชื่อผู้อำนวยการ" style="margin-bottom:6px" />
-              <input type="text" name="principalTitleTh" value="${escapeHtml(SITE_SETTINGS.principalTitleTh)}" placeholder="ตำแหน่ง" style="margin-bottom:6px" />
-              <input type="url" name="principalPhoto" value="${escapeHtml(SITE_SETTINGS.principalPhoto)}" placeholder="URL รูปผู้บริหาร" />
-            </div>
-          </div>
-          <div>
-            <div class="form-group"><label>สารจากผู้บริหาร</label><textarea name="principalQuoteTh" rows="2">${escapeHtml(SITE_SETTINGS.principalQuoteTh)}</textarea></div>
-            <div class="form-group"><label>ประวัติโรงเรียน (หน้าเกี่ยวกับ)</label><textarea name="historyTh" rows="2">${escapeHtml(SITE_SETTINGS.historyTh)}</textarea></div>
-            <div class="form-group"><label>วิสัยทัศน์ (Vision)</label><textarea name="visionTh" rows="2">${escapeHtml(SITE_SETTINGS.visionTh)}</textarea></div>
-            <div class="form-group"><label>พันธกิจ (Mission)</label><textarea name="missionTh" rows="3">${escapeHtml(SITE_SETTINGS.missionTh)}</textarea></div>
-            <div class="form-group"><label>ติดต่อ (ที่อยู่ / โทร / อีเมล)</label>
-              <input type="text" name="contactAddressTh" value="${escapeHtml(SITE_SETTINGS.contactAddressTh)}" style="margin-bottom:6px" />
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-                <input type="text" name="contactPhone" value="${escapeHtml(SITE_SETTINGS.contactPhone)}" />
-                <input type="email" name="contactEmail" value="${escapeHtml(SITE_SETTINGS.contactEmail)}" />
-              </div>
-            </div>
-            <div class="form-group"><label>Google Maps Embed URL &amp; Social</label>
-              <input type="url" name="mapEmbedUrl" value="${escapeHtml(SITE_SETTINGS.mapEmbedUrl)}" placeholder="https://www.google.com/maps/embed?..." style="margin-bottom:6px" />
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-                <input type="url" name="facebookUrl" value="${escapeHtml(SITE_SETTINGS.facebookUrl)}" placeholder="Facebook URL" />
-                <input type="url" name="lineUrl" value="${escapeHtml(SITE_SETTINGS.lineUrl)}" placeholder="LINE URL" />
-              </div>
-            </div>
-          </div>
-        </div>
-        <button type="submit" class="btn btn-primary btn-full btn-sm">บันทึกข้อมูลโรงเรียนและตั้งค่าเว็บ</button>
-      </form>
-    `;
-    container.querySelector("#adminSettingsForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const payload = Object.fromEntries(fd.entries());
-      if (await callAdminApi("upsert_settings", payload)) {
-        Object.assign(SITE_SETTINGS, payload);
-        applySiteSettings();
-        applyLanguage();
-        showAdminStatus(t("adminSaved"));
-      }
-    });
-  }
 
   // ==================== EVENT BINDINGS ====================
   function bindEvents() {
     document.addEventListener("click", (e) => {
+      const accBtn = e.target.closest(".mobile-accordion-btn");
+      if (accBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        const group = accBtn.closest(".mobile-nav-group");
+        const sublist = group?.querySelector(".mobile-nav-sublist");
+        if (sublist) {
+          const isOpen = !sublist.classList.contains("hidden");
+          sublist.classList.toggle("hidden", isOpen);
+          accBtn.setAttribute("aria-expanded", String(!isOpen));
+          accBtn.classList.toggle("open", !isOpen);
+        }
+        return;
+      }
+
       const navEl = e.target.closest("[data-nav]");
       if (navEl) {
         e.preventDefault();
@@ -2687,7 +2208,6 @@
       } else if (e.key === "Escape") {
         closeModal("loginModal");
         closeModal("detailModal");
-        closeModal("adminModal");
         closeModal("lightboxModal");
         closeModal("admissionModal");
         closeModal("feedbackModal");
@@ -2781,16 +2301,8 @@
     $("#logoutBtn")?.addEventListener("click", signOut);
 
     $("#openAdminBtn")?.addEventListener("click", () => {
-      window.location.href = "admin.html";
+      window.location.href = "/admin.html";
     });
-
-    $$(".admin-tab").forEach((tab) =>
-      tab.addEventListener("click", () => {
-        state.adminTab = tab.dataset.adminTab;
-        $$(".admin-tab").forEach((b) => b.classList.toggle("active", b === tab));
-        renderAdminConsole();
-      })
-    );
 
     $("#loginForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -2815,7 +2327,6 @@
         const detectedRole = data.role || "student";
         if (detectedRole === "admin" && data.token) {
           state.adminToken = data.token;
-          state.usingDefaultPasscode = Boolean(data.usingDefaultPasscode);
           localStorage.setItem("portal_admin_token", data.token);
         }
 
@@ -3016,7 +2527,7 @@
       backdrop.addEventListener("click", (e) => {
         if (e.target === backdrop) {
           if (backdrop.id === "splashPopupModal") closeSplashPopup();
-          else backdrop.classList.add("hidden");
+          else closeModal(backdrop.id);
         }
       })
     );
@@ -3024,6 +2535,14 @@
     window.addEventListener("popstate", () => {
       const p = getPageFromLocation();
       if (p !== state.page) navigateTo(p, { replace: true });
+      const newsId = new URLSearchParams(window.location.search || "").get("id") || "";
+      if (newsId) {
+        openNewsDetail(newsId, { updateUrl: false });
+      } else if (state.openNewsId) {
+        state.openNewsId = null;
+        $("#detailModal")?.classList.add("hidden");
+        document.title = `${state.lang === "th" ? SITE_SETTINGS.schoolNameTh : SITE_SETTINGS.schoolNameEn} — เว็บไซต์และพอร์ทัล`;
+      }
     });
 
     window.addEventListener("hashchange", () => {
@@ -3078,6 +2597,41 @@
     openModal("splashPopupModal");
   }
 
+  const PORTAL_CACHE_KEY = "portal_d1_cache_v1";
+
+  function applyPortalData(data) {
+    if (!data || data.source !== "d1") return false;
+    if (Array.isArray(data.services) && data.services.length > 0) SERVICES = data.services;
+    if (Array.isArray(data.announcements) && data.announcements.length > 0) ANNOUNCEMENTS = data.announcements;
+    if (Array.isArray(data.events) && data.events.length > 0) CALENDAR_EVENTS = data.events;
+    if (Array.isArray(data.slides) && data.slides.length > 0) SLIDES = data.slides;
+    if (Array.isArray(data.gallery) && data.gallery.length > 0) GALLERY = data.gallery;
+    if (Array.isArray(data.teachers) && data.teachers.length > 0) TEACHERS = data.teachers;
+    if (Array.isArray(data.extraStaff)) EXTRA_STAFF = data.extraStaff;
+    if (Array.isArray(data.documents) && data.documents.length > 0) DOCUMENTS = data.documents;
+    if (Array.isArray(data.menus)) MENUS = data.menus;
+    if (Array.isArray(data.teacherSites)) TEACHER_SITES = data.teacherSites;
+    if (Array.isArray(data.bellSchedule) && data.bellSchedule.length > 0) BELL_SCHEDULE = data.bellSchedule;
+    if (data.settings && Object.keys(data.settings).length > 0) {
+      Object.assign(SITE_SETTINGS, data.settings);
+      return true;
+    }
+    return false;
+  }
+
+  function loadCachedPortalData() {
+    try {
+      const raw = localStorage.getItem(PORTAL_CACHE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.data && parsed.ts && Date.now() - parsed.ts < 24 * 60 * 60 * 1000) {
+        applyPortalData(parsed.data);
+      }
+    } catch {
+      // Ignore corrupt cache
+    }
+  }
+
   async function hydrateFromD1() {
     if (window.location.protocol === "file:") return;
     try {
@@ -3086,28 +2640,23 @@
       const data = await res.json();
       if (data.source !== "d1") return;
 
-      if (Array.isArray(data.services) && data.services.length > 0) SERVICES = data.services;
-      if (Array.isArray(data.announcements) && data.announcements.length > 0) ANNOUNCEMENTS = data.announcements;
-      if (Array.isArray(data.events) && data.events.length > 0) CALENDAR_EVENTS = data.events;
-      if (Array.isArray(data.slides) && data.slides.length > 0) SLIDES = data.slides;
-      if (Array.isArray(data.gallery) && data.gallery.length > 0) GALLERY = data.gallery;
-      if (Array.isArray(data.teachers) && data.teachers.length > 0) TEACHERS = data.teachers;
-      if (Array.isArray(data.extraStaff)) EXTRA_STAFF = data.extraStaff;
-      if (Array.isArray(data.documents) && data.documents.length > 0) DOCUMENTS = data.documents;
-      if (Array.isArray(data.menus)) MENUS = data.menus;
-      if (Array.isArray(data.teacherSites)) TEACHER_SITES = data.teacherSites;
-      if (Array.isArray(data.bellSchedule) && data.bellSchedule.length > 0) BELL_SCHEDULE = data.bellSchedule;
-      if (data.settings && Object.keys(data.settings).length > 0) {
-        Object.assign(SITE_SETTINGS, data.settings);
+      try {
+        localStorage.setItem(PORTAL_CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
+      } catch {
+        // Ignore quota errors
+      }
+
+      const hasSettings = applyPortalData(data);
+      if (hasSettings) {
         applySiteSettings();
         applyLanguage();
-        maybeShowSplashPopup();
-        return;
+      } else {
+        renderAll();
       }
-      renderAll();
+      openPendingNewsFromUrl();
       maybeShowSplashPopup();
     } catch {
-      // Keep built-in fallback data when offline
+      // Keep built-in or cached data when offline
     }
   }
 
@@ -3175,11 +2724,13 @@
   }
 
   // Init
+  loadCachedPortalData();
   applySiteSettings();
   applyTheme();
   bindEvents();
   navigateTo(state.page, { replace: true, skipScroll: true });
   applyLanguage();
+  openPendingNewsFromUrl();
   startSlideAutoPlay();
   hydrateFromD1();
   window.addEventListener("load", initGoogleSignIn);
