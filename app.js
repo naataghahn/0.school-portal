@@ -370,6 +370,8 @@
   let EXTRA_STAFF = [];
   let MENUS = [];
   let TEACHER_SITES = [];
+  let AWARDS = [];
+  let VIDEOS = [];
   let DOCUMENTS = [
     { id: "doc-ita-o1", category: "ITA / ข้อมูลสาธารณะ", itaCode: "O1", title: "โครงสร้างและอำนาจหน้าที่ของสถานศึกษา", description: "เอกสารแสดงโครงสร้างการบริหารงานและอำนาจหน้าที่โรงเรียนวัฒนศึกษา", fileUrl: "https://drive.google.com", docDate: "2026-12-01" },
     { id: "doc-ita-o2", category: "ITA / ข้อมูลสาธารณะ", itaCode: "O2", title: "ข้อมูลผู้บริหารและช่องทางการติดต่อสถานศึกษา", description: "รายละเอียดผู้บริหาร เบอร์โทรศัพท์ อีเมล และแผนที่สถานศึกษา", fileUrl: "https://drive.google.com", docDate: "2026-12-01" },
@@ -571,7 +573,7 @@
     { date: offsetDateStr(7), time: "ตลอดวัน / All Day", th: "กำหนดส่งบทคัดย่อโครงงานวิทยาศาสตร์", en: "Science Project Deadline" },
   ];
 
-  const VALID_PAGES = ["home", "about", "news", "staff", "teachers", "docs", "portal", "contact"];
+  const VALID_PAGES = ["home", "about", "news", "staff", "teachers", "awards", "docs", "portal", "contact"];
   function getPageFromLocation() {
     const hash = (window.location.hash || "").replace(/^#/, "").trim().toLowerCase();
     if (hash && VALID_PAGES.includes(hash)) return hash;
@@ -596,6 +598,9 @@
     staffSearch: "",
     teacherSiteDept: "all",
     teacherSiteSearch: "",
+    awardYear: "all",
+    awardCat: "all",
+    awardSearch: "",
     searchQuery: "",
     pinned: JSON.parse(localStorage.getItem("portal_pinned") || '["lms","hr-staff","timetable"]'),
     user: JSON.parse(localStorage.getItem("portal_user") || "null"),
@@ -787,11 +792,69 @@
     return ANNOUNCEMENTS.filter((a) => a.isActive !== 0).sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0));
   }
 
-  function getYoutubeEmbedUrl(url) {
+  function getYoutubeId(url) {
     const str = String(url || "").trim();
     if (!str) return "";
     const m = str.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-    return m && m[1] ? `https://www.youtube.com/embed/${m[1]}` : "";
+    return m && m[1] ? m[1] : "";
+  }
+
+  function getYoutubeEmbedUrl(url) {
+    const id = getYoutubeId(url);
+    return id ? `https://www.youtube.com/embed/${id}` : "";
+  }
+
+  function buildGoogleCalendarUrl(ev) {
+    const title = state.lang === "th" ? ev.th : ev.en || ev.th;
+    const rawDate = String(ev.date || "").replace(/-/g, "");
+    let datesParam = "";
+    if (/^\d{8}$/.test(rawDate)) {
+      const nextDay = new Date(ev.date + "T00:00:00");
+      nextDay.setDate(nextDay.getDate() + 1);
+      const endStr = `${nextDay.getFullYear()}${String(nextDay.getMonth() + 1).padStart(2, "0")}${String(nextDay.getDate()).padStart(2, "0")}`;
+      datesParam = `&dates=${rawDate}/${endStr}`;
+    }
+    const details = `${SITE_SETTINGS.schoolNameTh || ""} (${ev.time || ""})`.trim();
+    return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}${datesParam}&details=${encodeURIComponent(details)}`;
+  }
+
+  function awardCardHTML(a) {
+    const cover = a.imageUrl
+      ? `<img src="${escapeHtml(a.imageUrl)}" alt="${escapeHtml(a.title)}" loading="lazy" decoding="async" />`
+      : "🏆";
+    return `
+      <article class="award-card" data-award-id="${escapeHtml(a.id)}" tabindex="0">
+        <div class="award-cover">${cover}</div>
+        <div class="award-body">
+          <div class="award-badges">
+            <span class="award-badge award-badge-lvl">${escapeHtml(a.level)}</span>
+            <span class="award-badge">${escapeHtml(a.category)}</span>
+            <span class="award-badge">ปี ${escapeHtml(a.academicYear)}</span>
+          </div>
+          <h3 class="award-title">${escapeHtml(a.title)}</h3>
+          ${a.recipient ? `<div class="award-recipient">👤 ${escapeHtml(a.recipient)}</div>` : ""}
+          ${a.description ? `<p class="award-desc">${escapeHtml(a.description)}</p>` : ""}
+        </div>
+      </article>
+    `;
+  }
+
+  function videoCardHTML(v) {
+    const yid = getYoutubeId(v.youtubeUrl);
+    const thumb = yid ? `https://img.youtube.com/vi/${escapeHtml(yid)}/hqdefault.jpg` : "";
+    return `
+      <article class="video-card" data-video-id="${escapeHtml(v.id)}" tabindex="0">
+        <div class="video-thumb-wrap">
+          ${thumb ? `<img src="${thumb}" alt="${escapeHtml(v.title)}" loading="lazy" decoding="async" />` : ""}
+          <div class="video-play-btn" aria-hidden="true">▶</div>
+        </div>
+        <div class="video-card-body">
+          <span class="video-card-cat">${escapeHtml(v.category)}</span>
+          <h3 class="video-card-title">${escapeHtml(v.title)}</h3>
+          ${v.description ? `<p class="video-card-desc">${escapeHtml(v.description)}</p>` : ""}
+        </div>
+      </article>
+    `;
   }
 
   function formatNewsBodyHtml(rawText) {
@@ -992,6 +1055,57 @@
     // Bento Gallery Preview (up to 5 photos; first item spans 2x2)
     const homeGal = GALLERY.slice(0, 5);
     $("#homeGalleryPreview").innerHTML = homeGal.map((g, idx) => galleryCardHTML(g, "home", idx)).join("");
+
+    // Awards Preview on Home (shown when active awards exist)
+    const activeAwards = AWARDS.filter((a) => a.isActive !== 0);
+    const homeAwardsSec = $("#homeAwardsSection");
+    const homeAwardsGrid = $("#homeAwardsGrid");
+    if (homeAwardsSec && homeAwardsGrid) {
+      homeAwardsSec.classList.toggle("hidden", activeAwards.length === 0);
+      if (activeAwards.length > 0) {
+        homeAwardsGrid.innerHTML = activeAwards.slice(0, 4).map(awardCardHTML).join("");
+      }
+    }
+
+    // Public Upcoming Calendar on Home + Google Calendar link
+    const homeEventsEl = $("#homeUpcomingEvents");
+    if (homeEventsEl) {
+      const locale = state.lang === "th" ? "th-TH" : "en-US";
+      const upcoming = CALENDAR_EVENTS.slice(0, 4);
+      homeEventsEl.innerHTML =
+        upcoming.length === 0
+          ? `<p class="panel-desc">${t("noEventsDay")}</p>`
+          : upcoming
+              .map((ev) => {
+                const d = new Date(ev.date + "T00:00:00");
+                return `
+                  <div class="home-event-card">
+                    <div class="schedule-date-box">
+                      <div>${d.getDate()}</div>
+                      <div>${d.toLocaleDateString(locale, { month: "short" })}</div>
+                    </div>
+                    <div style="min-width:0;flex:1">
+                      <div class="schedule-info-title">${escapeHtml(state.lang === "th" ? ev.th : ev.en)}</div>
+                      <div class="schedule-info-time">${escapeHtml(ev.time)}</div>
+                      <a href="${escapeHtml(buildGoogleCalendarUrl(ev))}" target="_blank" rel="noopener noreferrer" class="gcal-mini-link">
+                        ➕ เพิ่มลง Google Calendar ↗
+                      </a>
+                    </div>
+                  </div>`;
+              })
+              .join("");
+    }
+
+    // YouTube Videos Preview on Home (shown when active videos exist)
+    const activeVideos = VIDEOS.filter((v) => v.isActive !== 0);
+    const homeVidSec = $("#homeVideosSection");
+    const homeVidGrid = $("#homeVideosGrid");
+    if (homeVidSec && homeVidGrid) {
+      homeVidSec.classList.toggle("hidden", activeVideos.length === 0);
+      if (activeVideos.length > 0) {
+        homeVidGrid.innerHTML = activeVideos.slice(0, 3).map(videoCardHTML).join("");
+      }
+    }
 
     // Curriculum / Programs Grid
     const progGrid = $("#homeProgramsGrid");
@@ -1352,15 +1466,69 @@
           <div class="doc-title">
             ${d.itaCode ? `<span class="doc-ita-badge">${escapeHtml(d.itaCode)}</span>` : ""}
             ${escapeHtml(d.title)}
+            <span class="doc-dl-badge" data-doc-count="${escapeHtml(d.id)}">📥 ${Number(d.downloadCount || 0).toLocaleString()} ครั้ง</span>
           </div>
           <div class="doc-desc">${escapeHtml(d.category)}${d.docDate ? ` • ${escapeHtml(d.docDate)}` : ""}${d.description ? ` — ${escapeHtml(d.description)}` : ""}</div>
         </div>
-        <a href="${escapeHtml(d.fileUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+        <a href="${escapeHtml(d.fileUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" data-doc-download="${escapeHtml(d.id)}">
           ดาวน์โหลด / เปิดดู ↗
         </a>
       </div>`
       )
       .join("");
+  }
+
+  function renderAwardsPage() {
+    const grid = $("#awardsGrid");
+    const yearSel = $("#awardYearFilter");
+    const chipsWrap = $("#awardCategoryChips");
+    if (!grid || !yearSel || !chipsWrap) return;
+
+    const active = AWARDS.filter((a) => a.isActive !== 0);
+    const years = Array.from(new Set(active.map((a) => a.academicYear).filter(Boolean))).sort((a, b) => b.localeCompare(a));
+    yearSel.innerHTML =
+      `<option value="all">ทุกปีการศึกษา</option>` +
+      years.map((y) => `<option value="${escapeHtml(y)}" ${state.awardYear === y ? "selected" : ""}>ปีการศึกษา ${escapeHtml(y)}</option>`).join("");
+
+    const cats = ["all", ...Array.from(new Set(active.map((a) => a.category).filter(Boolean)))];
+    chipsWrap.innerHTML = cats
+      .map(
+        (c) =>
+          `<button type="button" class="chip ${state.awardCat === c ? "active" : ""}" data-award-cat="${escapeHtml(c)}">${
+            c === "all" ? t("catAll") : escapeHtml(c)
+          }</button>`
+      )
+      .join("");
+
+    const q = state.awardSearch.trim().toLowerCase();
+    const filtered = active.filter((a) => {
+      const mYear = state.awardYear === "all" || a.academicYear === state.awardYear;
+      const mCat = state.awardCat === "all" || a.category === state.awardCat;
+      const mQ = !q || `${a.title} ${a.recipient} ${a.category} ${a.level} ${a.academicYear} ${a.description}`.toLowerCase().includes(q);
+      return mYear && mCat && mQ;
+    });
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `<p class="panel-desc" style="grid-column:1/-1;text-align:center;padding:24px 0">${
+        active.length === 0
+          ? "ยังไม่มีข้อมูลรางวัลและผลงานในระบบ — ผู้ดูแลสามารถเพิ่มได้ที่หลังบ้าน เมนู “รางวัล & ผลงาน”"
+          : "ไม่พบรางวัลที่ตรงกับเงื่อนไขการค้นหา"
+      }</p>`;
+      return;
+    }
+
+    grid.innerHTML = filtered.map(awardCardHTML).join("");
+  }
+
+  function renderVideosSection() {
+    const panel = $("#newsVideosPanel");
+    const grid = $("#newsVideosGrid");
+    if (!panel || !grid) return;
+    const active = VIDEOS.filter((v) => v.isActive !== 0);
+    panel.classList.toggle("hidden", active.length === 0);
+    if (active.length > 0) {
+      grid.innerHTML = active.map(videoCardHTML).join("");
+    }
   }
 
   // ==================== CONTACT PAGE ====================
@@ -1648,6 +1816,9 @@
                 <div>
                   <div class="schedule-info-title">${escapeHtml(state.lang === "th" ? ev.th : ev.en)}</div>
                   <div class="schedule-info-time">${escapeHtml(ev.time)}</div>
+                  <a href="${escapeHtml(buildGoogleCalendarUrl(ev))}" target="_blank" rel="noopener noreferrer" class="gcal-mini-link">
+                    ➕ Google Calendar ↗
+                  </a>
                 </div>
               </div>`;
             })
@@ -1839,8 +2010,10 @@
     renderHomePage();
     renderAboutPage();
     renderNewsPage();
+    renderVideosSection();
     renderStaffPage();
     renderTeacherSitesPage();
+    renderAwardsPage();
     renderDocsPage();
     renderContactPage();
     renderGreeting();
@@ -2023,6 +2196,164 @@
     }
   }
 
+  function openAwardDetail(awardId) {
+    const a = AWARDS.find((x) => x.id === awardId);
+    if (!a) return;
+    $("#detailModalBadge").textContent = `🏆 ${a.level} • ปี ${a.academicYear}`;
+    $("#detailModalTitle").textContent = a.title;
+    $("#detailModalMeta").textContent = [a.category, a.recipient, a.awardDate].filter(Boolean).join(" • ");
+    const imgHtml = a.imageUrl
+      ? `<img class="detail-cover-img" src="${escapeHtml(a.imageUrl)}" alt="${escapeHtml(a.title)}" style="cursor:pointer" data-award-zoom="1" />`
+      : "";
+    $("#detailModalBody").innerHTML = `
+      ${imgHtml}
+      ${a.recipient ? `<p><strong>ผู้ได้รับรางวัล:</strong> ${escapeHtml(a.recipient)}</p>` : ""}
+      ${a.description ? `<p style="white-space:pre-line">${escapeHtml(a.description)}</p>` : ""}
+    `;
+    $("#detailModalBody")
+      .querySelector("[data-award-zoom]")
+      ?.addEventListener("click", () => {
+        openLightbox([{ imageUrl: a.imageUrl, caption: a.title }], 0);
+      });
+    $("#detailModalActions").innerHTML = `<button type="button" class="btn btn-primary btn-sm" data-close-modal="detailModal">${t("close")}</button>`;
+    openModal("detailModal");
+  }
+
+  function openVideoDetail(videoId) {
+    const v = VIDEOS.find((x) => x.id === videoId);
+    if (!v) return;
+    const embed = getYoutubeEmbedUrl(v.youtubeUrl);
+    $("#detailModalBadge").textContent = `📺 ${v.category}`;
+    $("#detailModalTitle").textContent = v.title;
+    $("#detailModalMeta").textContent = SITE_SETTINGS.schoolNameTh || "";
+    $("#detailModalBody").innerHTML = `
+      ${
+        embed
+          ? `<div class="news-video-wrap"><iframe src="${escapeHtml(embed)}?autoplay=1" title="${escapeHtml(v.title)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`
+          : `<p class="panel-desc">ไม่สามารถฝังวิดีโอนี้ได้โดยตรง</p>`
+      }
+      ${v.description ? `<p style="white-space:pre-line">${escapeHtml(v.description)}</p>` : ""}
+    `;
+    $("#detailModalActions").innerHTML = `
+      <a href="${escapeHtml(v.youtubeUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">เปิดใน YouTube ↗</a>
+      <button type="button" class="btn btn-primary btn-sm" data-close-modal="detailModal">${t("close")}</button>
+    `;
+    openModal("detailModal");
+  }
+
+  function renderGlobalSearch(query) {
+    const box = $("#globalSearchResults");
+    if (!box) return;
+    const q = String(query || "").trim().toLowerCase();
+    if (!q) {
+      box.innerHTML = `<p class="panel-desc" style="text-align:center;padding:18px 0">ค้นหาพร้อมกันได้ทั้ง ข่าวสาร • เอกสาร ITA • รางวัล • เว็บครู • บุคลากร • ระบบบริการ</p>`;
+      return;
+    }
+
+    const hits = [];
+    getPublishedNews().forEach((a) => {
+      if (`${a.thTitle} ${a.enTitle} ${a.thSummary} ${a.thBody}`.toLowerCase().includes(q)) {
+        hits.push({ type: "📰 ข่าวสาร", title: a.thTitle, sub: a.thDate, kind: "news", id: a.id });
+      }
+    });
+    DOCUMENTS.forEach((d) => {
+      if (`${d.itaCode} ${d.title} ${d.category} ${d.description}`.toLowerCase().includes(q)) {
+        hits.push({ type: "📄 เอกสาร/ITA", title: `${d.itaCode ? `[${d.itaCode}] ` : ""}${d.title}`, sub: d.category, kind: "link", url: d.fileUrl, docId: d.id });
+      }
+    });
+    AWARDS.filter((a) => a.isActive !== 0).forEach((a) => {
+      if (`${a.title} ${a.recipient} ${a.category} ${a.level} ${a.academicYear}`.toLowerCase().includes(q)) {
+        hits.push({ type: "🏆 รางวัล", title: a.title, sub: `ปี ${a.academicYear} • ${a.level}`, kind: "award", id: a.id });
+      }
+    });
+    TEACHER_SITES.filter((t) => t.isActive !== 0).forEach((ts) => {
+      if (`${ts.teacherName} ${ts.title} ${ts.department} ${ts.siteType}`.toLowerCase().includes(q)) {
+        hits.push({ type: "🧑‍🏫 เว็บครู", title: `${ts.teacherName} — ${ts.title}`, sub: ts.department, kind: "link", url: ts.url });
+      }
+    });
+    SERVICES.filter((s) => s.isActive !== 0).forEach((s) => {
+      if (`${s.thTitle} ${s.enTitle} ${s.thDesc}`.toLowerCase().includes(q)) {
+        hits.push({ type: "🔗 ระบบบริการ", title: s.thTitle, sub: s.thDesc, kind: "service", id: s.id });
+      }
+    });
+    TEACHERS.forEach((tc) => {
+      if (`${tc.name} ${tc.role} ${tc.assignedClass}`.toLowerCase().includes(q)) {
+        hits.push({ type: "👩‍🏫 บุคลากร", title: tc.name, sub: `${tc.role}${tc.assignedClass && tc.assignedClass !== "-" ? ` • ${tc.assignedClass}` : ""}`, kind: "page", page: "staff" });
+      }
+    });
+
+    if (hits.length === 0) {
+      box.innerHTML = `<p class="panel-desc" style="text-align:center;padding:18px 0">ไม่พบผลลัพธ์สำหรับ “${escapeHtml(query)}”</p>`;
+      return;
+    }
+
+    box.innerHTML = hits
+      .slice(0, 20)
+      .map((h) => {
+        if (h.kind === "link") {
+          return `<a href="${escapeHtml(h.url)}" target="_blank" rel="noopener noreferrer" class="gsearch-item" ${h.docId ? `data-doc-download="${escapeHtml(h.docId)}"` : ""}>
+            <div style="min-width:0"><div class="gsearch-title">${escapeHtml(h.title)}</div><div class="gsearch-sub">${escapeHtml(h.sub || "")}</div></div>
+            <span class="gsearch-type">${h.type} ↗</span>
+          </a>`;
+        }
+        return `<button type="button" class="gsearch-item" data-gsearch-kind="${escapeHtml(h.kind)}" data-gsearch-id="${escapeHtml(h.id || h.page || "")}">
+          <div style="min-width:0"><div class="gsearch-title">${escapeHtml(h.title)}</div><div class="gsearch-sub">${escapeHtml(h.sub || "")}</div></div>
+          <span class="gsearch-type">${h.type}</span>
+        </button>`;
+      })
+      .join("");
+  }
+
+  function trackDocDownload(docId) {
+    if (!docId || window.location.protocol === "file:") return;
+    const doc = DOCUMENTS.find((d) => d.id === docId);
+    if (doc) {
+      doc.downloadCount = Number(doc.downloadCount || 0) + 1;
+      const badge = document.querySelector(`[data-doc-count="${docId}"]`);
+      if (badge) badge.textContent = `📥 ${doc.downloadCount.toLocaleString()} ครั้ง`;
+    }
+    fetch("/api/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "doc_download", docId }),
+      keepalive: true,
+    }).catch(() => {});
+  }
+
+  async function trackPageView() {
+    if (window.location.protocol === "file:") return;
+    try {
+      let alreadyCounted = false;
+      try {
+        alreadyCounted = sessionStorage.getItem("portal_pv_counted") === "1";
+      } catch {
+        // ignore
+      }
+      const res = await fetch("/api/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "pageview", increment: !alreadyCounted }),
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data.ok) return;
+      if (!alreadyCounted) {
+        try {
+          sessionStorage.setItem("portal_pv_counted", "1");
+        } catch {
+          // ignore
+        }
+      }
+      const el = $("#footerVisitorStats");
+      if (el) {
+        el.innerHTML = `👁️ วันนี้ ${Number(data.todayViews || 0).toLocaleString()} • เดือนนี้ ${Number(data.monthViews || 0).toLocaleString()} • สะสม ${Number(data.totalViews || 0).toLocaleString()}`;
+        el.classList.remove("hidden");
+      }
+    } catch {
+      // ignore offline
+    }
+  }
+
   function openFooterInfo(type) {
     const content = {
       helpdesk: {
@@ -2189,6 +2520,36 @@
         return;
       }
 
+      const awardCard = e.target.closest("[data-award-id]");
+      if (awardCard) {
+        openAwardDetail(awardCard.dataset.awardId);
+        return;
+      }
+
+      const videoCard = e.target.closest("[data-video-id]");
+      if (videoCard) {
+        openVideoDetail(videoCard.dataset.videoId);
+        return;
+      }
+
+      const docDl = e.target.closest("[data-doc-download]");
+      if (docDl) {
+        trackDocDownload(docDl.dataset.docDownload);
+        return;
+      }
+
+      const gsBtn = e.target.closest("[data-gsearch-kind]");
+      if (gsBtn) {
+        const kind = gsBtn.dataset.gsearchKind;
+        const val = gsBtn.dataset.gsearchId;
+        closeModal("globalSearchModal");
+        if (kind === "news") openNewsDetail(val);
+        else if (kind === "award") openAwardDetail(val);
+        else if (kind === "service") openServiceDetail(val);
+        else if (kind === "page") navigateTo(val);
+        return;
+      }
+
       const closeBtn = e.target.closest("[data-close-modal]");
       if (closeBtn) {
         closeModal(closeBtn.dataset.closeModal);
@@ -2257,16 +2618,47 @@
       renderDocsPage();
     });
 
+    $("#openGlobalSearchBtn")?.addEventListener("click", () => {
+      openModal("globalSearchModal");
+      setTimeout(() => $("#globalSearchInput")?.focus(), 40);
+    });
+    $("#globalSearchInput")?.addEventListener("input", (e) => {
+      renderGlobalSearch(e.target.value);
+    });
+    $("#awardYearFilter")?.addEventListener("change", (e) => {
+      state.awardYear = e.target.value;
+      renderAwardsPage();
+    });
+    $("#awardSearchInput")?.addEventListener("input", (e) => {
+      state.awardSearch = e.target.value;
+      renderAwardsPage();
+    });
+    $("#awardCategoryChips")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-award-cat]");
+      if (!btn) return;
+      state.awardCat = btn.dataset.awardCat;
+      renderAwardsPage();
+    });
+
     document.addEventListener("keydown", (e) => {
-      if (e.key === "/" && document.activeElement?.tagName !== "INPUT" && state.page === "portal") {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        $("#serviceSearch")?.focus();
+        openModal("globalSearchModal");
+        setTimeout(() => $("#globalSearchInput")?.focus(), 40);
+      } else if (e.key === "/" && document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "TEXTAREA") {
+        e.preventDefault();
+        if (state.page === "portal") $("#serviceSearch")?.focus();
+        else {
+          openModal("globalSearchModal");
+          setTimeout(() => $("#globalSearchInput")?.focus(), 40);
+        }
       } else if (e.key === "Escape") {
         closeModal("loginModal");
         closeModal("detailModal");
         closeModal("lightboxModal");
         closeModal("admissionModal");
         closeModal("feedbackModal");
+        closeModal("globalSearchModal");
         closeSplashPopup();
       } else if (!$("#lightboxModal")?.classList.contains("hidden")) {
         if (e.key === "ArrowLeft") $("#lightboxPrev")?.click();
@@ -2667,6 +3059,8 @@
     if (Array.isArray(data.documents) && data.documents.length > 0) DOCUMENTS = data.documents;
     if (Array.isArray(data.menus)) MENUS = data.menus;
     if (Array.isArray(data.teacherSites)) TEACHER_SITES = data.teacherSites;
+    if (Array.isArray(data.awards)) AWARDS = data.awards;
+    if (Array.isArray(data.videos)) VIDEOS = data.videos;
     if (Array.isArray(data.bellSchedule) && data.bellSchedule.length > 0) BELL_SCHEDULE = data.bellSchedule;
     if (data.settings && Object.keys(data.settings).length > 0) {
       Object.assign(SITE_SETTINGS, data.settings);
@@ -2789,5 +3183,6 @@
   openPendingNewsFromUrl();
   startSlideAutoPlay();
   hydrateFromD1();
+  trackPageView();
   window.addEventListener("load", initGoogleSignIn);
 })();

@@ -56,9 +56,11 @@ export async function onRequestGet(context) {
       slidesRows,
       galleryRows,
       extraStaffRows,
-      documentsRows,
+      documentsRowsV2,
       menusRows,
       teacherSitesRows,
+      awardsRows,
+      videosRows,
     ] = await Promise.all([
       safeAll(env.DB, "SELECT Key, Value FROM Config"),
       safeAll(env.DB, "SELECT Key, Value FROM TT_Config"),
@@ -74,10 +76,20 @@ export async function onRequestGet(context) {
       safeAll(env.DB, "SELECT id, image_url, th_title, en_title, th_subtitle, en_subtitle, cta_label_th, cta_label_en, cta_target, sort_order, is_active FROM portal_slides ORDER BY sort_order ASC"),
       safeAll(env.DB, "SELECT id, album, image_url, th_caption, en_caption, event_date, sort_order FROM portal_gallery ORDER BY sort_order ASC, event_date DESC"),
       safeAll(env.DB, "SELECT id, group_name, name, position, department, photo_url, sort_order FROM portal_staff_extra ORDER BY sort_order ASC, name ASC"),
-      safeAll(env.DB, "SELECT id, category, ita_code, title, description, file_url, doc_date, sort_order FROM portal_documents ORDER BY sort_order ASC, doc_date DESC"),
+      safeAll(env.DB, "SELECT id, category, ita_code, title, description, file_url, doc_date, sort_order, download_count FROM portal_documents ORDER BY sort_order ASC, doc_date DESC"),
       safeAll(env.DB, "SELECT id, parent_id, th_label, en_label, url, target_blank, sort_order, is_active FROM portal_menus ORDER BY sort_order ASC, th_label ASC"),
       safeAll(env.DB, "SELECT id, teacher_name, position, department, site_type, title, description, url, photo_url, sort_order, is_active FROM portal_teacher_sites ORDER BY sort_order ASC, teacher_name ASC"),
+      safeAll(env.DB, "SELECT id, academic_year, category, level, title, recipient, description, image_url, award_date, sort_order, is_active FROM portal_awards ORDER BY sort_order ASC, academic_year DESC, award_date DESC"),
+      safeAll(env.DB, "SELECT id, category, title, youtube_url, description, sort_order, is_active FROM portal_videos ORDER BY sort_order ASC"),
     ]);
+
+    let documentsRows = documentsRowsV2;
+    if (documentsRows === null) {
+      documentsRows = await safeAll(
+        env.DB,
+        "SELECT id, category, ita_code, title, description, file_url, doc_date, sort_order FROM portal_documents ORDER BY sort_order ASC, doc_date DESC"
+      );
+    }
 
     // Fallback query if portal_announcements doesn't have newer columns yet
     let announcementsRows = announcementsRowsV3;
@@ -169,6 +181,31 @@ export async function onRequestGet(context) {
       fileUrl: d.file_url || "",
       docDate: d.doc_date || "",
       sortOrder: d.sort_order ?? 0,
+      downloadCount: Number(d.download_count || 0),
+    }));
+
+    const awards = (awardsRows || []).map((a) => ({
+      id: a.id,
+      academicYear: a.academic_year || "2569",
+      category: a.category || "วิชาการ",
+      level: a.level || "ระดับเขตพื้นที่",
+      title: a.title || "",
+      recipient: a.recipient || "",
+      description: a.description || "",
+      imageUrl: convertDriveUrl(a.image_url || "", "w1000"),
+      awardDate: a.award_date || "",
+      sortOrder: a.sort_order ?? 0,
+      isActive: a.is_active ?? 1,
+    }));
+
+    const videos = (videosRows || []).map((v) => ({
+      id: v.id,
+      category: v.category || "กิจกรรมโรงเรียน",
+      title: v.title || "",
+      youtubeUrl: v.youtube_url || "",
+      description: v.description || "",
+      sortOrder: v.sort_order ?? 0,
+      isActive: v.is_active ?? 1,
     }));
 
     const menus = (menusRows || []).map((m) => ({
@@ -209,6 +246,8 @@ export async function onRequestGet(context) {
         documents,
         menus,
         teacherSites,
+        awards,
+        videos,
         bellSchedule,
         settings,
       },

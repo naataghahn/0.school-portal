@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/styles.css?v=20261228b" />
+  <link rel="stylesheet" href="/styles.css?v=20261228c" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -76,6 +76,13 @@
       </nav>
 
       <div class="topbar-actions">
+        <button type="button" id="openGlobalSearchBtn" class="icon-btn" aria-label="ค้นหาทั้งเว็บไซต์" title="ค้นหาทั้งเว็บไซต์ (Ctrl+K)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+        </button>
+
         <div class="lang-switch" role="group" aria-label="Language switcher">
           <button type="button" class="lang-btn active" data-lang="th">TH</button>
           <button type="button" class="lang-btn" data-lang="en">EN</button>
@@ -249,6 +256,42 @@
         </div>
         <div class="gallery-bento" id="homeGalleryPreview"></div>
       </section>
+
+      <!-- Awards & Achievements Preview -->
+      <section class="home-section hidden" id="homeAwardsSection">
+        <div class="section-head">
+          <div>
+            <span class="section-eyebrow">PRIDE &amp; ACHIEVEMENTS</span>
+            <h2 class="section-title">🏆 ความภาคภูมิใจและรางวัลเด่น</h2>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" data-nav="awards">ดูรางวัลทั้งหมด →</button>
+        </div>
+        <div class="awards-grid" id="homeAwardsGrid"></div>
+      </section>
+
+      <!-- Public Upcoming Calendar + Google Calendar -->
+      <section class="home-section" id="homeCalendarSection">
+        <div class="section-head">
+          <div>
+            <span class="section-eyebrow">ACADEMIC CALENDAR</span>
+            <h2 class="section-title">📅 ปฏิทินกิจกรรมโรงเรียนที่กำลังจะมาถึง</h2>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" data-nav="portal">ดูปฏิทินแบบเดือนเต็ม →</button>
+        </div>
+        <div class="home-events-grid" id="homeUpcomingEvents"></div>
+      </section>
+
+      <!-- YouTube Video Showcase Preview -->
+      <section class="home-section hidden" id="homeVideosSection">
+        <div class="section-head">
+          <div>
+            <span class="section-eyebrow">SCHOOL VIDEO</span>
+            <h2 class="section-title">📺 วิดีโอแนะนำโรงเรียนและกิจกรรม</h2>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" data-nav="news">ดูวิดีโอทั้งหมด →</button>
+        </div>
+        <div class="videos-grid" id="homeVideosGrid"></div>
+      </section>
     </div>
   </section>
 
@@ -302,6 +345,16 @@
         </div>
         <div class="gallery-grid" id="galleryGrid"></div>
       </div>
+
+      <div class="panel hidden" id="newsVideosPanel" style="margin-top:28px">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">📺 คลังวิดีโอแนะนำโรงเรียนและกิจกรรม (YouTube)</h2>
+            <p class="panel-desc">คลิกที่ภาพปกเพื่อรับชมวิดีโอทันที</p>
+          </div>
+        </div>
+        <div class="videos-grid" id="newsVideosGrid"></div>
+      </div>
     </div>
   </section>
 
@@ -346,6 +399,31 @@
           <input type="search" id="teacherSiteSearch" class="inline-search" placeholder="ค้นหาชื่อครู / วิชา / ชื่อเว็บ..." />
         </div>
         <div id="teacherSitesGrid" class="teacher-sites-grid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 4C: AWARDS & ACHIEVEMENTS ==================== -->
+  <section id="view-awards" class="page-view hidden">
+    <div class="page-banner">
+      <div class="container">
+        <span class="section-eyebrow">AWARDS &amp; ACHIEVEMENTS</span>
+        <h1 class="page-banner-title">🏆 ผลงานและรางวัลความภาคภูมิใจ</h1>
+        <p class="page-banner-sub">รวบรวมเกียรติบัตร รางวัลนักเรียน ครู และสถานศึกษาแยกตามปีการศึกษาและหมวดหมู่</p>
+      </div>
+    </div>
+    <div class="container page-body">
+      <div class="panel">
+        <div class="panel-header">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+            <select id="awardYearFilter" class="inline-select">
+              <option value="all">ทุกปีการศึกษา</option>
+            </select>
+            <div class="category-chips" id="awardCategoryChips" style="margin-bottom:0"></div>
+          </div>
+          <input type="search" id="awardSearchInput" class="inline-search" placeholder="ค้นหาชื่อรางวัล / ผู้ได้รับ..." />
+        </div>
+        <div class="awards-grid" id="awardsGrid"></div>
       </div>
     </div>
   </section>
@@ -602,6 +680,7 @@
           <strong data-i18n="schoolName">โรงเรียนวัฒนศึกษา</strong>
         </div>
         <p class="footer-tagline" data-i18n="heroMotto">วิชาการเด่น เน้นคุณธรรม ก้าวล้ำเทคโนโลยี</p>
+        <div id="footerVisitorStats" class="footer-visitor-pill hidden"></div>
       </div>
       <div class="footer-col">
         <div class="footer-col-title" data-i18n="footerMenu">เมนูหลัก</div>
@@ -610,6 +689,7 @@
           <a href="/about" data-nav="about" data-i18n="navAbout">เกี่ยวกับโรงเรียน</a>
           <a href="/news" data-nav="news" data-i18n="navNews">ข่าวและแกลเลอรี</a>
           <a href="/staff" data-nav="staff" data-i18n="navStaff">บุคลากร</a>
+          <a href="/awards" data-nav="awards">🏆 รางวัล &amp; ผลงาน</a>
           <a href="/docs" data-nav="docs" data-i18n="navDocs">เอกสาร &amp; ITA</a>
           <a href="/portal" data-nav="portal" data-i18n="navPortal">ระบบบริการ</a>
         </div>
@@ -893,6 +973,22 @@
     </div>
   </div>
 
-  <script src="/app.js?v=20261228b"></script>
+  <!-- Global Site Search Modal -->
+  <div id="globalSearchModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="globalSearchTitle">
+    <div class="modal-card modal-detail">
+      <div class="modal-header">
+        <h3 id="globalSearchTitle">🔍 ค้นหาทั่วทั้งเว็บไซต์</h3>
+        <button type="button" class="icon-btn-sm modal-close" data-close-modal="globalSearchModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body detail-scroll-body">
+        <input type="search" id="globalSearchInput" class="global-search-input" placeholder="พิมพ์คำค้นหา เช่น รับสมัคร, ITA, O1, ชื่อครู, รางวัล, ตารางสอน..." autocomplete="off" />
+        <div id="globalSearchResults" class="global-search-results">
+          <p class="panel-desc" style="text-align:center;padding:18px 0">ค้นหาพร้อมกันได้ทั้ง ข่าวสาร • เอกสาร ITA • รางวัล • เว็บครู • บุคลากร • ระบบบริการ</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js?v=20261228c"></script>
 </body>
 </html>

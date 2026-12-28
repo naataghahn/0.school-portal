@@ -85,6 +85,21 @@ async function ensurePortalSchema(db) {
       summary TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     )`,
+    `CREATE TABLE IF NOT EXISTS portal_awards (
+      id TEXT PRIMARY KEY, academic_year TEXT NOT NULL DEFAULT '2569',
+      category TEXT NOT NULL DEFAULT 'วิชาการ', level TEXT NOT NULL DEFAULT 'ระดับเขตพื้นที่',
+      title TEXT NOT NULL, recipient TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '',
+      image_url TEXT NOT NULL DEFAULT '', award_date TEXT NOT NULL DEFAULT '',
+      sort_order INTEGER NOT NULL DEFAULT 0, is_active INTEGER NOT NULL DEFAULT 1
+    )`,
+    `CREATE TABLE IF NOT EXISTS portal_videos (
+      id TEXT PRIMARY KEY, category TEXT NOT NULL DEFAULT 'กิจกรรมโรงเรียน',
+      title TEXT NOT NULL, youtube_url TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+      sort_order INTEGER NOT NULL DEFAULT 0, is_active INTEGER NOT NULL DEFAULT 1
+    )`,
+    `CREATE TABLE IF NOT EXISTS portal_stats_daily (
+      stat_date TEXT PRIMARY KEY, views INTEGER NOT NULL DEFAULT 0
+    )`,
   ];
   for (const sql of ddl) {
     await db.prepare(sql).run();
@@ -97,6 +112,7 @@ async function ensurePortalSchema(db) {
     "ALTER TABLE portal_announcements ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1",
     "ALTER TABLE portal_announcements ADD COLUMN video_url TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE portal_announcements ADD COLUMN attachment_url TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE portal_documents ADD COLUMN download_count INTEGER NOT NULL DEFAULT 0",
   ];
   for (const sql of alters) {
     try {
@@ -152,12 +168,20 @@ export async function onRequestPost(context) {
     await ensurePortalSchema(env.DB);
 
     if (action === "get_dashboard_meta") {
-      const [admRows, fbRows, auditRows] = await Promise.all([
+      const thNow = new Date(Date.now() + 7 * 3600 * 1000);
+      const todayIso = `${thNow.getUTCFullYear()}-${String(thNow.getUTCMonth() + 1).padStart(2, "0")}-${String(thNow.getUTCDate()).padStart(2, "0")}`;
+      const monthPrefix = todayIso.slice(0, 7);
+
+      const [admRows, fbRows, auditRows, todayViewRow, monthViewRow, totalViewRow, docDlRow] = await Promise.all([
         env.DB.prepare("SELECT status, COUNT(*) as cnt FROM portal_admissions GROUP BY status").all(),
         env.DB.prepare("SELECT status, COUNT(*) as cnt FROM portal_feedback GROUP BY status").all(),
         env.DB.prepare(
           "SELECT id, actor_id, actor_name, action, target_id, summary, created_at FROM portal_audit_logs ORDER BY id DESC LIMIT 30"
         ).all(),
+        env.DB.prepare("SELECT views FROM portal_stats_daily WHERE stat_date = ?").bind(todayIso).first(),
+        env.DB.prepare("SELECT SUM(views) as s FROM portal_stats_daily WHERE stat_date LIKE ?").bind(`${monthPrefix}%`).first(),
+        env.DB.prepare("SELECT SUM(views) as s FROM portal_stats_daily").first(),
+        env.DB.prepare("SELECT SUM(COALESCE(download_count, 0)) as s FROM portal_documents").first(),
       ]);
       let totalAdmissions = 0;
       let pendingAdmissions = 0;
@@ -179,6 +203,10 @@ export async function onRequestPost(context) {
         totalAdmissions,
         pendingFeedback,
         totalFeedback,
+        todayViews: Number(todayViewRow?.views || 0),
+        monthViews: Number(monthViewRow?.s || 0),
+        totalViews: Number(totalViewRow?.s || 0),
+        totalDocDownloads: Number(docDlRow?.s || 0),
         auditLogs: auditRows?.results || [],
       });
     }
@@ -775,6 +803,134 @@ export async function onRequestPost(context) {
         );
       if (stmts.length > 0) await env.DB.batch(stmts);
       await writeAuditLog(env.DB, actor, "reorder_teacher_sites", "", `จัดเรียงเว็บครู (${stmts.length} รายการ)`);
+      return Response.json({ ok: true });
+    }
+
+    if (action === "upsert_award") {
+      const id = String(data.id || "").trim() || `award-${Date.now()}`;
+      const academicYear = String(data.academicYear || "2569").trim();
+      const category = String(data.category || "วิชาการ").trim();
+      const level = String(data.level || "ระดับเขตพื้นที่").trim();
+      const title = String(data.title || "").trim();
+      const recipient = String(data.recipient || "").trim();
+      const description = String(data.description || "").trim();
+      const imageUrl = convertDriveUrl(data.imageUrl || "", "w1000");
+      const awardDate = String(data.awardDate || "").trim();
+      const sortOrder = Number.isFinite(Number(data.sortOrder)) ? Number(data.sortOrder) : 1;
+      const isActive = data.isActive === 0 || data.isActive === false || data.isActive === "0" ? 0 : 1;
+
+      if (!title) {
+        return Response.json({ ok: false, error: "กรุณากรอกชื่อรางวัล / ผลงาน" }, { status: 400 });
+      }
+
+      await env.DB.prepare(
+        `INSERT INTO portal_awards (id, academic_year, category, level, title, recipient, description, image_url, award_date, sort_order, is_active)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           academic_year = excluded.academic_year,
+           category = excluded.category,
+           level = excluded.level,
+           title = excluded.title,
+           recipient = excluded.recipient,
+           description = excluded.description,
+           image_url = excluded.image_url,
+           award_date = excluded.award_date,
+           sort_order = excluded.sort_order,
+           is_active = excluded.is_active`
+      )
+        .bind(id, academicYear, category, level, title, recipient, description, imageUrl, awardDate, sortOrder, isActive)
+        .run();
+
+      await writeAuditLog(env.DB, actor, "upsert_award", id, `บันทึกรางวัล: ${title}`);
+      return Response.json({ ok: true, id });
+    }
+
+    if (action === "delete_award") {
+      const id = String(data.id || "").trim();
+      if (!id) return Response.json({ ok: false, error: "Missing award id" }, { status: 400 });
+      await env.DB.prepare("DELETE FROM portal_awards WHERE id = ?").bind(id).run();
+      await writeAuditLog(env.DB, actor, "delete_award", id, "ลบรางวัล / ผลงาน");
+      return Response.json({ ok: true });
+    }
+
+    if (action === "toggle_award_active") {
+      const id = String(data.id || "").trim();
+      const isActive = data.isActive === 0 || data.isActive === false ? 0 : 1;
+      if (!id) return Response.json({ ok: false, error: "Missing award id" }, { status: 400 });
+      await env.DB.prepare("UPDATE portal_awards SET is_active = ? WHERE id = ?").bind(isActive, id).run();
+      await writeAuditLog(env.DB, actor, "toggle_award_active", id, isActive ? "แสดงรางวัล" : "ซ่อนรางวัล");
+      return Response.json({ ok: true });
+    }
+
+    if (action === "reorder_awards") {
+      const items = Array.isArray(data.order) ? data.order : [];
+      const stmts = items
+        .filter((it) => it && it.id)
+        .map((it, idx) =>
+          env.DB.prepare("UPDATE portal_awards SET sort_order = ? WHERE id = ?").bind(Number(it.sortOrder ?? idx + 1), String(it.id))
+        );
+      if (stmts.length > 0) await env.DB.batch(stmts);
+      await writeAuditLog(env.DB, actor, "reorder_awards", "", `จัดเรียงรางวัล (${stmts.length} รายการ)`);
+      return Response.json({ ok: true });
+    }
+
+    if (action === "upsert_video") {
+      const id = String(data.id || "").trim() || `vid-${Date.now()}`;
+      const category = String(data.category || "กิจกรรมโรงเรียน").trim();
+      const title = String(data.title || "").trim();
+      const youtubeUrl = String(data.youtubeUrl || "").trim();
+      const description = String(data.description || "").trim();
+      const sortOrder = Number.isFinite(Number(data.sortOrder)) ? Number(data.sortOrder) : 1;
+      const isActive = data.isActive === 0 || data.isActive === false || data.isActive === "0" ? 0 : 1;
+
+      if (!title || !youtubeUrl) {
+        return Response.json({ ok: false, error: "กรุณากรอกชื่อวิดีโอและลิงก์ YouTube" }, { status: 400 });
+      }
+
+      await env.DB.prepare(
+        `INSERT INTO portal_videos (id, category, title, youtube_url, description, sort_order, is_active)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           category = excluded.category,
+           title = excluded.title,
+           youtube_url = excluded.youtube_url,
+           description = excluded.description,
+           sort_order = excluded.sort_order,
+           is_active = excluded.is_active`
+      )
+        .bind(id, category, title, youtubeUrl, description, sortOrder, isActive)
+        .run();
+
+      await writeAuditLog(env.DB, actor, "upsert_video", id, `บันทึกวิดีโอ: ${title}`);
+      return Response.json({ ok: true, id });
+    }
+
+    if (action === "delete_video") {
+      const id = String(data.id || "").trim();
+      if (!id) return Response.json({ ok: false, error: "Missing video id" }, { status: 400 });
+      await env.DB.prepare("DELETE FROM portal_videos WHERE id = ?").bind(id).run();
+      await writeAuditLog(env.DB, actor, "delete_video", id, "ลบวิดีโอ");
+      return Response.json({ ok: true });
+    }
+
+    if (action === "toggle_video_active") {
+      const id = String(data.id || "").trim();
+      const isActive = data.isActive === 0 || data.isActive === false ? 0 : 1;
+      if (!id) return Response.json({ ok: false, error: "Missing video id" }, { status: 400 });
+      await env.DB.prepare("UPDATE portal_videos SET is_active = ? WHERE id = ?").bind(isActive, id).run();
+      await writeAuditLog(env.DB, actor, "toggle_video_active", id, isActive ? "แสดงวิดีโอ" : "ซ่อนวิดีโอ");
+      return Response.json({ ok: true });
+    }
+
+    if (action === "reorder_videos") {
+      const items = Array.isArray(data.order) ? data.order : [];
+      const stmts = items
+        .filter((it) => it && it.id)
+        .map((it, idx) =>
+          env.DB.prepare("UPDATE portal_videos SET sort_order = ? WHERE id = ?").bind(Number(it.sortOrder ?? idx + 1), String(it.id))
+        );
+      if (stmts.length > 0) await env.DB.batch(stmts);
+      await writeAuditLog(env.DB, actor, "reorder_videos", "", `จัดเรียงวิดีโอ (${stmts.length} รายการ)`);
       return Response.json({ ok: true });
     }
 

@@ -11,6 +11,8 @@
     slides: { title: "สไลด์แบนเนอร์หน้าแรก", desc: "เพิ่ม แก้ไข หรือจัดลำดับภาพสไลด์ขนาดใหญ่บนหน้าแรก" },
     announcements: { title: "ข่าวสารและรูปปก", desc: "โพสต์ข่าวประชาสัมพันธ์ พร้อมรูปหน้าปกและแกลเลอรีรูปภาพในข่าว" },
     gallery: { title: "คลังภาพกิจกรรม (Gallery)", desc: "เพิ่มและจัดหมวดหมู่ภาพกิจกรรมโรงเรียน (รองรับลิงก์ Google Drive)" },
+    awards: { title: "ผลงานและรางวัลความภาคภูมิใจ (Awards)", desc: "บันทึกเกียรติบัตร รางวัลนักเรียน ครู และสถานศึกษา แยกตามปีการศึกษาและระดับรางวัล" },
+    videos: { title: "คลังวิดีโอแนะนำโรงเรียน / กิจกรรม (YouTube)", desc: "เพิ่มคลิปวิดีโอ YouTube เพื่อแสดงบนหน้าแรกและหน้าข่าวสาร-แกลเลอรี" },
     staff: { title: "บุคลากรภายนอก & แผนผังองค์กร", desc: "เพิ่มรายชื่อคณะกรรมการ/บุคคลภายนอก และอัปโหลดลิงก์รูปแผนผังองค์กร" },
     teacherSites: { title: "พอร์ทัลเว็บไซต์ครู สื่อการสอน & Portfolio", desc: "เพิ่มลิงก์เว็บไซต์ สื่อการสอน หรือ Portfolio ของครูแต่ละคน พร้อมรูปโปรไฟล์" },
     menus: { title: "จัดการเมนูหลัก & เมนูย่อย (Navbar)", desc: "เพิ่มเมนูย่อยแบบ Dropdown เชื่อมโยงได้ทั้งหน้าภายในเว็บและลิงก์ภายนอก" },
@@ -37,6 +39,8 @@
     feedback: [],
     menus: [],
     teacherSites: [],
+    awards: [],
+    videos: [],
     teachers: [],
     teachersCount: 0,
     settings: {
@@ -95,12 +99,18 @@
       feedbackStatus: "all",
       menus: "",
       teacherSites: "",
+      awards: "",
+      videos: "",
     },
     dashboard: {
       pendingAdmissions: 0,
       totalAdmissions: 0,
       pendingFeedback: 0,
       totalFeedback: 0,
+      todayViews: 0,
+      monthViews: 0,
+      totalViews: 0,
+      totalDocDownloads: 0,
       auditLogs: [],
     },
     editingSlideId: null,
@@ -111,6 +121,8 @@
     editingServiceId: null,
     editingMenuId: null,
     editingTeacherSiteId: null,
+    editingAwardId: null,
+    editingVideoId: null,
   };
 
   const $ = (s) => document.querySelector(s);
@@ -281,6 +293,8 @@
       state.documents = data.documents || [];
       state.menus = data.menus || [];
       state.teacherSites = data.teacherSites || [];
+      state.awards = data.awards || [];
+      state.videos = data.videos || [];
       state.teachers = Array.isArray(data.teachers) ? data.teachers : [];
       state.teachersCount = state.teachers.length;
       if (data.settings) Object.assign(state.settings, data.settings);
@@ -372,6 +386,10 @@
           totalAdmissions: Number(out.totalAdmissions || 0),
           pendingFeedback: Number(out.pendingFeedback || 0),
           totalFeedback: Number(out.totalFeedback || 0),
+          todayViews: Number(out.todayViews || 0),
+          monthViews: Number(out.monthViews || 0),
+          totalViews: Number(out.totalViews || 0),
+          totalDocDownloads: Number(out.totalDocDownloads || 0),
           auditLogs: Array.isArray(out.auditLogs) ? out.auditLogs : [],
         };
         if (state.tab === "overview") renderTab();
@@ -430,6 +448,14 @@
       const d = state.dashboard;
       area.innerHTML = `
         <div class="admin-overview-grid">
+          <div class="admin-stat-card" data-jump-tab="overview">
+            <div class="admin-stat-num">${d.todayViews.toLocaleString()} <span class="admin-stat-small">/ เดือน ${d.monthViews.toLocaleString()}</span></div>
+            <div class="admin-stat-lbl">👁️ ผู้เข้าชมวันนี้ (สะสม ${d.totalViews.toLocaleString()})</div>
+          </div>
+          <div class="admin-stat-card" data-jump-tab="documents">
+            <div class="admin-stat-num">${d.totalDocDownloads.toLocaleString()}</div>
+            <div class="admin-stat-lbl">📥 ยอดดาวน์โหลดเอกสาร ITA</div>
+          </div>
           <div class="admin-stat-card ${d.pendingAdmissions > 0 ? "admin-stat-alert" : ""}" data-jump-tab="admissions">
             <div class="admin-stat-num">${d.pendingAdmissions} <span class="admin-stat-small">/ ${d.totalAdmissions}</span></div>
             <div class="admin-stat-lbl">📝 ใบสมัครรอตรวจ</div>
@@ -442,29 +468,21 @@
             <div class="admin-stat-num">${state.announcements.length}</div>
             <div class="admin-stat-lbl">📰 ข่าวสารและประกาศ</div>
           </div>
-          <div class="admin-stat-card" data-jump-tab="slides">
-            <div class="admin-stat-num">${state.slides.length}</div>
-            <div class="admin-stat-lbl">🖼️ สไลด์หน้าแรก</div>
+          <div class="admin-stat-card" data-jump-tab="awards">
+            <div class="admin-stat-num">${state.awards.length}</div>
+            <div class="admin-stat-lbl">🏆 รางวัล &amp; ผลงานเด่น</div>
           </div>
-          <div class="admin-stat-card" data-jump-tab="gallery">
-            <div class="admin-stat-num">${state.gallery.length}</div>
-            <div class="admin-stat-lbl">📷 ภาพกิจกรรมในคลัง</div>
+          <div class="admin-stat-card" data-jump-tab="videos">
+            <div class="admin-stat-num">${state.videos.length}</div>
+            <div class="admin-stat-lbl">📺 คลังวิดีโอ YouTube</div>
           </div>
           <div class="admin-stat-card" data-jump-tab="teacherSites">
             <div class="admin-stat-num">${state.teacherSites.length}</div>
             <div class="admin-stat-lbl">🧑‍🏫 เว็บครู &amp; Portfolio</div>
           </div>
-          <div class="admin-stat-card" data-jump-tab="documents">
-            <div class="admin-stat-num">${state.documents.length}</div>
-            <div class="admin-stat-lbl">📄 เอกสาร &amp; งาน ITA</div>
-          </div>
-          <div class="admin-stat-card" data-jump-tab="services">
-            <div class="admin-stat-num">${state.services.length}</div>
-            <div class="admin-stat-lbl">🔗 ระบบบริการในพอร์ทัล</div>
-          </div>
-          <div class="admin-stat-card" data-jump-tab="menus">
-            <div class="admin-stat-num">${state.menus.length}</div>
-            <div class="admin-stat-lbl">🧭 เมนู &amp; เมนูย่อย</div>
+          <div class="admin-stat-card" data-jump-tab="gallery">
+            <div class="admin-stat-num">${state.gallery.length}</div>
+            <div class="admin-stat-lbl">📷 ภาพกิจกรรมในคลัง</div>
           </div>
           <div class="admin-stat-card" data-jump-tab="staff">
             <div class="admin-stat-num">${state.teachersCount}</div>
@@ -1575,6 +1593,7 @@
                 <option value="/news">ข่าวและแกลเลอรี (/news)</option>
                 <option value="/staff">บุคลากร (/staff)</option>
                 <option value="/teachers">เว็บครู &amp; สื่อการสอน (/teachers)</option>
+                <option value="/awards">รางวัลและผลงาน (/awards)</option>
                 <option value="/docs">เอกสาร &amp; ITA (/docs)</option>
                 <option value="/portal">ระบบบริการ (/portal)</option>
                 <option value="/contact">ติดต่อเรา (/contact)</option>
@@ -1813,6 +1832,277 @@
         if (await callAdminApi("upsert_teacher_site", payload)) {
           state.editingTeacherSiteId = null;
           showStatus("บันทึกเว็บไซต์ครูลง school-db เรียบร้อยแล้ว");
+        }
+      });
+      return;
+    }
+
+    if (state.tab === "awards") {
+      const editing = state.awards.find((a) => a.id === state.editingAwardId) || null;
+      const q = (state.search.awards || "").trim().toLowerCase();
+      const visible = q
+        ? state.awards.filter((a) => `${a.academicYear} ${a.category} ${a.level} ${a.title} ${a.recipient}`.toLowerCase().includes(q))
+        : state.awards;
+      const cats = ["วิชาการ", "กีฬา", "ศิลปะและดนตรี", "เทคโนโลยีและนวัตกรรม", "คุณธรรมและสถานศึกษา"];
+      const levels = ["ระดับโรงเรียน", "ระดับเขตพื้นที่", "ระดับจังหวัด", "ระดับภาค", "ระดับประเทศ", "ระดับนานาชาติ"];
+      const curBeYear = String(new Date().getFullYear() + 543);
+
+      area.innerHTML = `
+        <div class="admin-split-wide">
+          <div class="panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+              <div class="sub-heading" style="margin:0">รางวัลและผลงานทั้งหมด (${state.awards.length})</div>
+              <input type="search" id="searchAwards" class="inline-search" placeholder="ค้นหารางวัล / ปี / ผู้รับ..." value="${esc(state.search.awards)}" />
+            </div>
+            <div class="admin-list" style="max-height:600px">
+              ${visible
+                .map((a) => {
+                  const idx = state.awards.findIndex((x) => x.id === a.id);
+                  const hidden = a.isActive === 0;
+                  return `
+                <div class="admin-item ${hidden ? "admin-item-muted" : ""}">
+                  ${a.imageUrl ? `<img class="admin-item-thumb" src="${esc(a.imageUrl)}" alt="" />` : ""}
+                  <div class="admin-item-info">
+                    <div class="admin-item-title">🏆 ${esc(a.title)}${hidden ? '<span class="admin-badge-hidden">ซ่อนอยู่</span>' : ""}</div>
+                    <div class="admin-item-sub">ปี ${esc(a.academicYear)} • ${esc(a.category)} • ${esc(a.level)}${a.recipient ? ` • ${esc(a.recipient)}` : ""}</div>
+                  </div>
+                  <div class="admin-item-actions" style="flex-wrap:wrap">
+                    <button type="button" class="btn btn-secondary btn-sm" data-move-award="${esc(a.id)}" data-dir="-1" ${idx <= 0 ? "disabled" : ""} title="เลื่อนขึ้น">▲</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-move-award="${esc(a.id)}" data-dir="1" ${idx >= state.awards.length - 1 ? "disabled" : ""} title="เลื่อนลง">▼</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-toggle-award="${esc(a.id)}" data-next-active="${hidden ? 1 : 0}">${hidden ? "แสดง" : "ซ่อน"}</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-edit-award="${esc(a.id)}">แก้ไข</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-del-award="${esc(a.id)}">ลบ</button>
+                  </div>
+                </div>`;
+                })
+                .join("") || '<p class="panel-desc">ยังไม่มีข้อมูลรางวัล — เพิ่มได้จากฟอร์มด้านขวา</p>'}
+            </div>
+          </div>
+          <form id="awardForm" class="admin-form panel">
+            <h4>${editing ? "แก้ไขรางวัล / ผลงาน" : "เพิ่มรางวัล / ความภาคภูมิใจใหม่"}</h4>
+            <input type="hidden" name="id" value="${editing ? esc(editing.id) : ""}" />
+            <div class="admin-grid-2">
+              <div class="form-group"><label>ปีการศึกษา (พ.ศ.)</label><input type="text" name="academicYear" required value="${editing ? esc(editing.academicYear) : curBeYear}" /></div>
+              <div class="form-group"><label>หมวดหมู่</label>
+                <select name="category">
+                  ${cats.map((c) => `<option value="${c}" ${editing?.category === c ? "selected" : ""}>${c}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+            <div class="admin-grid-2">
+              <div class="form-group"><label>ระดับรางวัล</label>
+                <select name="level">
+                  ${levels.map((l) => `<option value="${l}" ${editing?.level === l ? "selected" : ""}>${l}</option>`).join("")}
+                </select>
+              </div>
+              <div class="form-group"><label>วันที่ได้รับรางวัล</label><input type="date" name="awardDate" value="${editing ? esc(editing.awardDate) : todayISO()}" /></div>
+            </div>
+            <div class="form-group"><label>ชื่อรางวัล / รายการแข่งขัน</label><input type="text" name="title" required value="${editing ? esc(editing.title) : ""}" placeholder="เช่น รางวัลเหรียญทอง ศิลปหัตถกรรมนักเรียน..." /></div>
+            <div class="form-group"><label>ผู้ได้รับรางวัล (ชื่อนักเรียน / ครู / ทีม)</label><input type="text" name="recipient" value="${editing ? esc(editing.recipient) : ""}" placeholder="เช่น ด.ญ. มานี ใจดี และคณะครูผู้ฝึกสอน" /></div>
+            <div class="form-group"><label>รายละเอียดเพิ่มเติม</label><textarea name="description" rows="2">${editing ? esc(editing.description) : ""}</textarea></div>
+            <div class="form-group"><label>ลิงก์รูปภาพรับรางวัล / เกียรติบัตร (Google Drive หรือ URL)</label>
+              <input type="text" id="awardImgInput" name="imageUrl" value="${editing ? esc(editing.imageUrl || "") : ""}" placeholder="https://drive.google.com/file/d/.../view" />
+              <div id="awardImgPreview"></div>
+            </div>
+            <div class="admin-grid-2">
+              <div class="form-group"><label>ลำดับการแสดง</label><input type="number" name="sortOrder" value="${editing?.sortOrder ?? state.awards.length + 1}" min="1" /></div>
+              <div class="form-group" style="display:flex;align-items:center;padding-top:20px">
+                <label><input type="checkbox" name="isActive" value="1" ${editing?.isActive !== 0 ? "checked" : ""} /> แสดงบนหน้าเว็บ</label>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button type="submit" class="btn btn-primary" style="flex:1">${editing ? "บันทึกรางวัล" : "เพิ่มรางวัล"}</button>
+              ${editing ? '<button type="button" id="cancelAwardEdit" class="btn btn-secondary">ยกเลิก</button>' : ""}
+            </div>
+          </form>
+        </div>
+      `;
+      bindImagePreview(area, "#awardImgInput", "#awardImgPreview", "w1000");
+      area.querySelector("#searchAwards")?.addEventListener("input", (e) => {
+        state.search.awards = e.target.value;
+        renderTab();
+        const inp = area.querySelector("#searchAwards");
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      });
+      area.querySelectorAll("[data-move-award]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          const dir = Number(b.dataset.dir);
+          const list = [...state.awards];
+          const idx = list.findIndex((x) => x.id === b.dataset.moveAward);
+          const targetIdx = idx + dir;
+          if (idx < 0 || targetIdx < 0 || targetIdx >= list.length) return;
+          const tmp = list[idx]; list[idx] = list[targetIdx]; list[targetIdx] = tmp;
+          const order = list.map((x, i) => ({ id: x.id, sortOrder: i + 1 }));
+          if (await callAdminApi("reorder_awards", { order })) showStatus("อัปเดตลำดับรางวัลเรียบร้อยแล้ว");
+        })
+      );
+      area.querySelectorAll("[data-toggle-award]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          const next = Number(b.dataset.nextActive);
+          if (await callAdminApi("toggle_award_active", { id: b.dataset.toggleAward, isActive: next })) {
+            showStatus(next === 1 ? "แสดงรางวัลแล้ว" : "ซ่อนรางวัลแล้ว");
+          }
+        })
+      );
+      area.querySelectorAll("[data-edit-award]").forEach((b) =>
+        b.addEventListener("click", () => {
+          state.editingAwardId = b.dataset.editAward;
+          renderTab();
+        })
+      );
+      area.querySelectorAll("[data-del-award]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          if (!confirm("ยืนยันการลบรางวัลนี้?")) return;
+          if (await callAdminApi("delete_award", { id: b.dataset.delAward })) showStatus("ลบรางวัลเรียบร้อยแล้ว");
+        })
+      );
+      area.querySelector("#cancelAwardEdit")?.addEventListener("click", () => {
+        state.editingAwardId = null;
+        renderTab();
+      });
+      area.querySelector("#awardForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const payload = Object.fromEntries(fd.entries());
+        payload.isActive = fd.get("isActive") === "1" ? 1 : 0;
+        payload.imageUrl = convertDriveUrlClient(payload.imageUrl, "w1000");
+        if (await callAdminApi("upsert_award", payload)) {
+          state.editingAwardId = null;
+          showStatus("บันทึกรางวัลลง school-db เรียบร้อยแล้ว");
+        }
+      });
+      return;
+    }
+
+    if (state.tab === "videos") {
+      const editing = state.videos.find((v) => v.id === state.editingVideoId) || null;
+      const q = (state.search.videos || "").trim().toLowerCase();
+      const visible = q ? state.videos.filter((v) => `${v.category} ${v.title} ${v.description}`.toLowerCase().includes(q)) : state.videos;
+      const vCats = ["แนะนำโรงเรียน", "กิจกรรมโรงเรียน", "วิชาการและสื่อการสอน", "ผลงานนักเรียน"];
+      const getYtId = (u) => {
+        const m = String(u || "").match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+        return m ? m[1] : "";
+      };
+
+      area.innerHTML = `
+        <div class="admin-split-wide">
+          <div class="panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+              <div class="sub-heading" style="margin:0">คลังวิดีโอ YouTube (${state.videos.length})</div>
+              <input type="search" id="searchVideos" class="inline-search" placeholder="ค้นหาชื่อวิดีโอ..." value="${esc(state.search.videos)}" />
+            </div>
+            <div class="admin-list" style="max-height:600px">
+              ${visible
+                .map((v) => {
+                  const idx = state.videos.findIndex((x) => x.id === v.id);
+                  const hidden = v.isActive === 0;
+                  const yid = getYtId(v.youtubeUrl);
+                  return `
+                <div class="admin-item ${hidden ? "admin-item-muted" : ""}">
+                  ${yid ? `<img class="admin-item-thumb" src="https://img.youtube.com/vi/${esc(yid)}/hqdefault.jpg" alt="" />` : ""}
+                  <div class="admin-item-info">
+                    <div class="admin-item-title">📺 ${esc(v.title)}${hidden ? '<span class="admin-badge-hidden">ซ่อนอยู่</span>' : ""}</div>
+                    <div class="admin-item-sub">${esc(v.category)} • ลำดับ ${idx + 1}</div>
+                  </div>
+                  <div class="admin-item-actions" style="flex-wrap:wrap">
+                    <button type="button" class="btn btn-secondary btn-sm" data-move-vid="${esc(v.id)}" data-dir="-1" ${idx <= 0 ? "disabled" : ""} title="เลื่อนขึ้น">▲</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-move-vid="${esc(v.id)}" data-dir="1" ${idx >= state.videos.length - 1 ? "disabled" : ""} title="เลื่อนลง">▼</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-toggle-vid="${esc(v.id)}" data-next-active="${hidden ? 1 : 0}">${hidden ? "แสดง" : "ซ่อน"}</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-edit-vid="${esc(v.id)}">แก้ไข</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-del-vid="${esc(v.id)}">ลบ</button>
+                  </div>
+                </div>`;
+                })
+                .join("") || '<p class="panel-desc">ยังไม่มีวิดีโอ — เพิ่มลิงก์ YouTube ได้จากฟอร์มด้านขวา</p>'}
+            </div>
+          </div>
+          <form id="videoForm" class="admin-form panel">
+            <h4>${editing ? "แก้ไขวิดีโอ" : "เพิ่มวิดีโอ YouTube ใหม่"}</h4>
+            <input type="hidden" name="id" value="${editing ? esc(editing.id) : ""}" />
+            <div class="form-group"><label>หมวดหมู่</label>
+              <select name="category">
+                ${vCats.map((c) => `<option value="${c}" ${editing?.category === c ? "selected" : ""}>${c}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group"><label>ชื่อวิดีโอ</label><input type="text" name="title" required value="${editing ? esc(editing.title) : ""}" placeholder="เช่น แนะนำโรงเรียนวัฒนศึกษา 2569" /></div>
+            <div class="form-group"><label>ลิงก์ YouTube (watch, youtu.be หรือ shorts)</label>
+              <input type="url" id="ytUrlInput" name="youtubeUrl" required value="${editing ? esc(editing.youtubeUrl) : ""}" placeholder="https://www.youtube.com/watch?v=..." />
+              <div id="ytThumbPreview"></div>
+            </div>
+            <div class="form-group"><label>คำอธิบายสั้น</label><textarea name="description" rows="2">${editing ? esc(editing.description) : ""}</textarea></div>
+            <div class="admin-grid-2">
+              <div class="form-group"><label>ลำดับการแสดง</label><input type="number" name="sortOrder" value="${editing?.sortOrder ?? state.videos.length + 1}" min="1" /></div>
+              <div class="form-group" style="display:flex;align-items:center;padding-top:20px">
+                <label><input type="checkbox" name="isActive" value="1" ${editing?.isActive !== 0 ? "checked" : ""} /> แสดงบนหน้าเว็บ</label>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button type="submit" class="btn btn-primary" style="flex:1">${editing ? "บันทึกวิดีโอ" : "เพิ่มวิดีโอ"}</button>
+              ${editing ? '<button type="button" id="cancelVidEdit" class="btn btn-secondary">ยกเลิก</button>' : ""}
+            </div>
+          </form>
+        </div>
+      `;
+      const updateYtPreview = () => {
+        const yid = getYtId(area.querySelector("#ytUrlInput")?.value);
+        const box = area.querySelector("#ytThumbPreview");
+        if (!box) return;
+        box.innerHTML = yid
+          ? `<div class="img-preview-card"><img class="img-preview-thumb" src="https://img.youtube.com/vi/${esc(yid)}/hqdefault.jpg" alt="" /><div class="img-preview-meta"><div class="img-preview-status ok">✓ พบรหัสวิดีโอ YouTube: ${esc(yid)}</div></div></div>`
+          : "";
+      };
+      area.querySelector("#ytUrlInput")?.addEventListener("input", updateYtPreview);
+      updateYtPreview();
+      area.querySelector("#searchVideos")?.addEventListener("input", (e) => {
+        state.search.videos = e.target.value;
+        renderTab();
+        const inp = area.querySelector("#searchVideos");
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      });
+      area.querySelectorAll("[data-move-vid]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          const dir = Number(b.dataset.dir);
+          const list = [...state.videos];
+          const idx = list.findIndex((x) => x.id === b.dataset.moveVid);
+          const targetIdx = idx + dir;
+          if (idx < 0 || targetIdx < 0 || targetIdx >= list.length) return;
+          const tmp = list[idx]; list[idx] = list[targetIdx]; list[targetIdx] = tmp;
+          const order = list.map((x, i) => ({ id: x.id, sortOrder: i + 1 }));
+          if (await callAdminApi("reorder_videos", { order })) showStatus("อัปเดตลำดับวิดีโอเรียบร้อยแล้ว");
+        })
+      );
+      area.querySelectorAll("[data-toggle-vid]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          const next = Number(b.dataset.nextActive);
+          if (await callAdminApi("toggle_video_active", { id: b.dataset.toggleVid, isActive: next })) {
+            showStatus(next === 1 ? "แสดงวิดีโอแล้ว" : "ซ่อนวิดีโอแล้ว");
+          }
+        })
+      );
+      area.querySelectorAll("[data-edit-vid]").forEach((b) =>
+        b.addEventListener("click", () => {
+          state.editingVideoId = b.dataset.editVid;
+          renderTab();
+        })
+      );
+      area.querySelectorAll("[data-del-vid]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          if (!confirm("ยืนยันการลบวิดีโอนี้?")) return;
+          if (await callAdminApi("delete_video", { id: b.dataset.delVid })) showStatus("ลบวิดีโอเรียบร้อยแล้ว");
+        })
+      );
+      area.querySelector("#cancelVidEdit")?.addEventListener("click", () => {
+        state.editingVideoId = null;
+        renderTab();
+      });
+      area.querySelector("#videoForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const payload = Object.fromEntries(fd.entries());
+        payload.isActive = fd.get("isActive") === "1" ? 1 : 0;
+        if (await callAdminApi("upsert_video", payload)) {
+          state.editingVideoId = null;
+          showStatus("บันทึกวิดีโอลง school-db เรียบร้อยแล้ว");
         }
       });
       return;
