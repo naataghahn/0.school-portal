@@ -1,6 +1,7 @@
 // Cloudflare Pages Function: POST /api/admin
 // Protected CRUD endpoint for school website & portal tables in school-db.
 import { getAdminActor } from "../../lib/auth.js";
+import { sendLinePushNotification } from "../../lib/line.js";
 
 function convertDriveUrl(url, size = "w1200") {
   if (!url) return "";
@@ -112,6 +113,8 @@ async function ensurePortalSchema(db) {
     "ALTER TABLE portal_announcements ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1",
     "ALTER TABLE portal_announcements ADD COLUMN video_url TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE portal_announcements ADD COLUMN attachment_url TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE portal_announcements ADD COLUMN submitted_by TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE portal_teacher_sites ADD COLUMN owner_teacher_id TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE portal_documents ADD COLUMN download_count INTEGER NOT NULL DEFAULT 0",
   ];
   for (const sql of alters) {
@@ -934,6 +937,22 @@ export async function onRequestPost(context) {
       return Response.json({ ok: true });
     }
 
+    if (action === "test_line_notify") {
+      const result = await sendLinePushNotification(
+        env,
+        `✅ ทดสอบแจ้งเตือน LINE จากระบบหลังบ้านโรงเรียน\nส่งโดย: ${actor.name}\nเวลา: ${new Date(Date.now() + 7 * 3600 * 1000).toISOString().replace("T", " ").slice(0, 16)} น.`,
+        { force: true }
+      );
+      if (result.sent > 0) {
+        await writeAuditLog(env.DB, actor, "test_line_notify", "line", `ทดสอบส่งแจ้งเตือน LINE สำเร็จ (${result.sent} ปลายทาง)`);
+        return Response.json({ ok: true, sent: result.sent, total: result.total });
+      }
+      return Response.json(
+        { ok: false, error: result.reason || (result.errors && result.errors.join("; ")) || "ส่งข้อความ LINE ไม่สำเร็จ" },
+        { status: 400 }
+      );
+    }
+
     if (action === "upsert_settings") {
       const allowedKeys = [
         "schoolNameTh",
@@ -987,11 +1006,18 @@ export async function onRequestPost(context) {
         "agenciesJson",
         "seoDescription",
         "seoImage",
+        "lineNotifyEnabled",
+        "lineChannelToken",
+        "lineNotifyTargets",
+        "lineNotifyAdmins",
       ];
       const stmts = [];
       for (const k of allowedKeys) {
         if (k in data) {
           let val = String(data[k] ?? "");
+          if (k === "lineChannelToken" && !val.trim()) {
+            continue; // Keep existing secret token unless admin explicitly types a new one
+          }
           if (k === "logoUrl" || k === "principalPhoto") {
             val = convertDriveUrl(val, "w800");
           } else if (k === "orgChartImage" || k === "popupImage" || k === "seoImage") {

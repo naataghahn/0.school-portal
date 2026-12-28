@@ -84,6 +84,10 @@
       agenciesJson: "",
       seoDescription: "เว็บไซต์อย่างเป็นทางการโรงเรียนวัฒนศึกษา ศูนย์รวมข่าวสาร กิจกรรม ระบบบริการออนไลน์ เอกสาร ITA และระบบรับสมัครนักเรียน",
       seoImage: "",
+      lineNotifyEnabled: "0",
+      hasLineChannelToken: "",
+      lineNotifyTargets: "",
+      lineNotifyAdmins: "1",
     },
     search: {
       slides: "",
@@ -693,7 +697,7 @@
                 <div class="admin-item ${isDraft ? "admin-item-muted" : ""}">
                   ${a.coverImage ? `<img class="admin-item-thumb" src="${esc(a.coverImage)}" alt="" />` : ""}
                   <div class="admin-item-info">
-                    <div class="admin-item-title">${isPinned ? '<span class="admin-badge-pin">📌 ปักหมุด</span>' : ""}${esc(a.thTitle)}${isDraft ? '<span class="admin-badge-hidden">ฉบับร่าง</span>' : ""}</div>
+                    <div class="admin-item-title">${isPinned ? '<span class="admin-badge-pin">📌 ปักหมุด</span>' : ""}${esc(a.thTitle)}${isDraft ? '<span class="admin-badge-hidden">ฉบับร่าง</span>' : ""}${a.submittedBy ? '<span class="admin-badge-pin" style="margin-left:6px;background:#dbeafe;color:#1e40af">👩‍🏫 ส่งโดยครู</span>' : ""}</div>
                     <div class="admin-item-sub">${esc(a.cat)} • ${esc(a.thDate)}${a.videoUrl ? " • 📺 วิดีโอ" : ""}${a.attachmentUrl ? " • 📎 ไฟล์แนบ" : ""}</div>
                   </div>
                   <div class="admin-item-actions" style="flex-wrap:wrap">
@@ -2258,6 +2262,37 @@
             </div>
           </div>
         </div>
+        <div style="margin-top:16px;padding-top:16px;border-top:1px dashed var(--border)">
+          <h4 style="margin:0 0 12px">📲 แจ้งเตือนเข้า LINE อัตโนมัติ (LINE Messaging API)</h4>
+          <p class="panel-desc" style="margin-bottom:12px">แจ้งเตือนเข้า LINE ทันทีเมื่อมี <strong>ใบสมัครเรียนใหม่</strong>, <strong>เรื่องสายตรง ผอ.</strong> หรือ <strong>ครูส่งข่าวรออนุมัติ</strong></p>
+          <div class="admin-split-wide">
+            <div>
+              <div class="admin-grid-2">
+                <div class="form-group"><label>เปิดแจ้งเตือนเข้า LINE</label>
+                  <select name="lineNotifyEnabled">
+                    <option value="0" ${s.lineNotifyEnabled !== "1" ? "selected" : ""}>ปิดใช้งาน</option>
+                    <option value="1" ${s.lineNotifyEnabled === "1" ? "selected" : ""}>เปิดใช้งาน</option>
+                  </select>
+                </div>
+                <div class="form-group"><label>ดึง LINE_UID ของ Admin จากตาราง Teachers</label>
+                  <select name="lineNotifyAdmins">
+                    <option value="1" ${s.lineNotifyAdmins !== "0" ? "selected" : ""}>เปิด (ส่งหา Admin ที่มี LINE_UID)</option>
+                    <option value="0" ${s.lineNotifyAdmins === "0" ? "selected" : ""}>ปิด (ใช้เฉพาะ ID ด้านขวา)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group"><label>LINE Channel Access Token (Long-lived) ${s.hasLineChannelToken === "1" ? '<span style="color:#15803d;font-weight:700">✓ บันทึกไว้แล้ว</span>' : ""}</label>
+                <input type="password" name="lineChannelToken" value="" placeholder="${s.hasLineChannelToken === "1" ? "เว้นว่างไว้เพื่อใช้ Token เดิม หรือวาง Token ใหม่เพื่อเปลี่ยน" : "วาง Channel Access Token จาก LINE Developers (หรือตั้งใน CF Env)"}" autocomplete="new-password" />
+              </div>
+            </div>
+            <div>
+              <div class="form-group"><label>LINE User ID / Group ID ปลายทางเพิ่มเติม (บรรทัดละ 1 ID เช่น Uxxxx หรือ Cxxxx)</label>
+                <textarea name="lineNotifyTargets" rows="3" placeholder="U1234567890abcdef...&#10;C1234567890abcdef...">${esc(s.lineNotifyTargets || "")}</textarea>
+              </div>
+              <button type="button" id="testLineNotifyBtn" class="btn btn-secondary btn-sm">📲 บันทึกก่อนแล้วกดทดสอบส่งเข้า LINE</button>
+            </div>
+          </div>
+        </div>
         <button type="submit" class="btn btn-primary btn-full" style="margin-top:12px">บันทึกการตั้งค่าเว็บไซต์ลง school-db</button>
       </form>
     `;
@@ -2265,6 +2300,15 @@
     bindImagePreview(area, "#cfgPrincipalPhotoInput", "#cfgPrincipalPhotoPreview", "w800");
     bindImagePreview(area, "#cfgPopupImgInput", "#cfgPopupImgPreview", "w1200");
     bindImagePreview(area, "#cfgSeoImgInput", "#cfgSeoImgPreview", "w1200");
+    area.querySelector("#testLineNotifyBtn")?.addEventListener("click", async () => {
+      const btn = area.querySelector("#testLineNotifyBtn");
+      if (btn) btn.disabled = true;
+      const out = await callAdminApi("test_line_notify", {});
+      if (btn) btn.disabled = false;
+      if (out && out.ok) {
+        showStatus(`ส่งข้อความทดสอบเข้า LINE สำเร็จ (${out.sent}/${out.total} ปลายทาง)`);
+      }
+    });
     area.querySelector("#settingsForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const payload = Object.fromEntries(new FormData(e.target).entries());

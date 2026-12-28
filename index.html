@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/styles.css?v=20261228c" />
+  <link rel="stylesheet" href="/styles.css?v=20261228d" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -72,7 +72,6 @@
         <a href="/docs" class="nav-link" data-nav="docs" data-i18n="navDocs">เอกสาร &amp; ITA</a>
         <a href="/portal" class="nav-link nav-link-portal" data-nav="portal" data-i18n="navPortal">ระบบบริการ</a>
         <a href="/contact" class="nav-link" data-nav="contact" data-i18n="navContact">ติดต่อเรา</a>
-        <a href="/admin.html" id="navAdminConfig" class="nav-link nav-link-admin hidden" data-i18n="navConfig">⚙️ จัดการหลังบ้าน</a>
       </nav>
 
       <div class="topbar-actions">
@@ -98,10 +97,6 @@
           </svg>
         </button>
 
-        <a href="/admin.html" id="headerAdminBtn" class="btn btn-dark btn-sm hidden" data-i18n="adminShortBtn">
-          ⚙️ หลังบ้าน
-        </a>
-
         <div class="auth-menu-wrap">
           <button type="button" id="headerAuthBtn" class="btn btn-primary btn-sm">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
@@ -120,6 +115,9 @@
             <a href="/admin.html" id="dropdownAdminLink" class="account-dropdown-item hidden" data-i18n="navConfig">
               ⚙️ จัดการหลังบ้าน
             </a>
+            <button type="button" id="dropdownTeacherBtn" class="account-dropdown-item hidden">
+              👩‍🏫 พื้นที่ครู (เว็บครู &amp; ส่งข่าว)
+            </button>
             <a href="/portal" class="account-dropdown-item" data-nav="portal" data-i18n="navPortal">
               🧭 ระบบบริการ
             </a>
@@ -555,6 +553,9 @@
               <button type="button" id="openAdminBtn" class="btn btn-dark btn-full hidden" style="margin-bottom:10px" data-i18n="openAdminConsole">
                 จัดการเว็บไซต์ & พอร์ทัล (Admin)
               </button>
+              <button type="button" id="openTeacherPanelBtn" class="btn btn-primary btn-full hidden" style="margin-bottom:10px">
+                👩‍🏫 จัดการเว็บครูของฉัน / ส่งข่าว
+              </button>
               <div class="user-card-actions">
                 <button type="button" id="switchRoleBtn" class="btn btn-secondary btn-sm" data-i18n="switchAccount">สลับบัญชี</button>
                 <button type="button" id="logoutBtn" class="btn btn-ghost btn-sm" data-i18n="signOut">ออกจากระบบ</button>
@@ -989,6 +990,130 @@
     </div>
   </div>
 
-  <script src="/app.js?v=20261228c"></script>
+  <!-- Teacher Self-Service Modal (Manage Own Sites & Submit News Draft) -->
+  <div id="teacherSelfModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="teacherSelfTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div>
+          <h3 id="teacherSelfTitle">👩‍🏫 พื้นที่ครู &amp; บุคลากร (Teacher Self-Service)</h3>
+          <p class="panel-desc" id="teacherSelfSub">จัดการลิงก์เว็บไซต์/Portfolio ของตัวเอง และส่งข่าวกิจกรรมเข้าคิวรอ Admin อนุมัติ</p>
+        </div>
+        <button type="button" class="icon-btn-sm modal-close" data-close-modal="teacherSelfModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body detail-scroll-body">
+        <div class="admin-tabs" style="margin-bottom:14px">
+          <button type="button" class="admin-tab active" data-tself-mode="sites">🧑‍🏫 เว็บไซต์ / Portfolio ของฉัน</button>
+          <button type="button" class="admin-tab" data-tself-mode="news">📰 ส่งข่าวกิจกรรม (รออนุมัติ)</button>
+        </div>
+        <div id="teacherSelfStatus" class="form-status hidden"></div>
+
+        <!-- Panel 1: My Websites -->
+        <div id="tselfSitesPane">
+          <div class="admin-split">
+            <div>
+              <div class="sub-heading">เว็บไซต์ / สื่อการสอนของฉัน</div>
+              <div id="tselfSitesList" class="admin-list"></div>
+            </div>
+            <form id="tselfSiteForm" class="admin-form">
+              <h4 id="tselfSiteFormTitle">เพิ่มเว็บไซต์ / Portfolio ของฉัน</h4>
+              <input type="hidden" name="id" id="tselfSiteId" value="" />
+              <div class="admin-grid-2">
+                <div class="form-group">
+                  <label>กลุ่มสาระการเรียนรู้</label>
+                  <select name="department" id="tselfDept">
+                    <option value="คณิตศาสตร์">คณิตศาสตร์</option>
+                    <option value="วิทยาศาสตร์และเทคโนโลยี">วิทยาศาสตร์และเทคโนโลยี</option>
+                    <option value="ภาษาไทย">ภาษาไทย</option>
+                    <option value="ภาษาต่างประเทศ">ภาษาต่างประเทศ</option>
+                    <option value="สังคมศึกษา">สังคมศึกษา</option>
+                    <option value="สุขศึกษาและพลศึกษา">สุขศึกษาและพลศึกษา</option>
+                    <option value="ศิลปะ">ศิลปะ</option>
+                    <option value="การงานอาชีพ">การงานอาชีพ</option>
+                    <option value="ปฐมวัย">ปฐมวัย</option>
+                    <option value="กิจกรรมพัฒนาผู้เรียน">กิจกรรมพัฒนาผู้เรียน</option>
+                    <option value="กลุ่มสาระทั่วไป">กลุ่มสาระทั่วไป</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>ประเภท</label>
+                  <select name="siteType" id="tselfSiteType">
+                    <option value="เว็บไซต์/สื่อการสอน">เว็บไซต์/สื่อการสอน</option>
+                    <option value="Portfolio">Portfolio</option>
+                    <option value="Google Sites">Google Sites</option>
+                    <option value="E-Learning / เกม">E-Learning / เกม</option>
+                    <option value="YouTube / วิดีโอ">YouTube / วิดีโอ</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>ชื่อเว็บไซต์ / สื่อการสอน / Portfolio</label>
+                <input type="text" name="title" id="tselfTitle" required placeholder="เช่น ห้องเรียนคณิตศาสตร์ ป.6" />
+              </div>
+              <div class="form-group">
+                <label>ลิงก์ URL เว็บไซต์ (https://...)</label>
+                <input type="url" name="url" id="tselfUrl" required placeholder="https://sites.google.com/..." />
+              </div>
+              <div class="form-group">
+                <label>คำอธิบายสั้น</label>
+                <textarea name="description" id="tselfDesc" rows="2" placeholder="สรุปสื่อการสอนหรือผลงานในเว็บไซต์..."></textarea>
+              </div>
+              <div class="form-group">
+                <label>ลิงก์รูปโปรไฟล์ครู (เว้นว่างใช้รูปจากทำเนียบครู school-db)</label>
+                <input type="text" name="photoUrl" id="tselfPhoto" placeholder="https://drive.google.com/file/d/.../view" />
+              </div>
+              <div style="display:flex;gap:8px">
+                <button type="submit" class="btn btn-primary btn-sm" style="flex:1">บันทึกเว็บไซต์ของฉัน</button>
+                <button type="button" id="tselfCancelEdit" class="btn btn-secondary btn-sm hidden">ยกเลิก</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Panel 2: Submit News Draft -->
+        <div id="tselfNewsPane" class="hidden">
+          <div class="admin-split">
+            <div>
+              <div class="sub-heading">ข่าวที่ฉันส่งเข้าคิว</div>
+              <div id="tselfNewsList" class="admin-list"></div>
+            </div>
+            <form id="tselfNewsForm" class="admin-form">
+              <h4>ส่งข่าวกิจกรรมเข้าคิว (รอ Admin อนุมัติ)</h4>
+              <div class="form-group">
+                <label>ประเภทข่าว</label>
+                <select name="cat">
+                  <option value="activity">กิจกรรม</option>
+                  <option value="academic">วิชาการ</option>
+                  <option value="urgent">สำคัญ</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>หัวข้อข่าว</label>
+                <input type="text" name="thTitle" required placeholder="เช่น กิจกรรมโครงงานวิทยาศาสตร์ ป.5" />
+              </div>
+              <div class="form-group">
+                <label>สรุปสั้น</label>
+                <input type="text" name="thSummary" placeholder="สรุป 1-2 บรรทัด" />
+              </div>
+              <div class="form-group">
+                <label>รายละเอียดข่าว</label>
+                <textarea name="thBody" rows="4" required placeholder="พิมพ์รายละเอียดกิจกรรม..."></textarea>
+              </div>
+              <div class="form-group">
+                <label>ลิงก์รูปหน้าปก (Google Drive หรือ URL)</label>
+                <input type="text" name="coverImage" placeholder="https://drive.google.com/file/d/.../view" />
+              </div>
+              <div class="form-group">
+                <label>ลิงก์วิดีโอ YouTube (ถ้ามี)</label>
+                <input type="url" name="videoUrl" placeholder="https://youtu.be/..." />
+              </div>
+              <button type="submit" class="btn btn-primary btn-full btn-sm">ส่งข่าวเข้าคิวรอ Admin อนุมัติ</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js?v=20261228d"></script>
 </body>
 </html>

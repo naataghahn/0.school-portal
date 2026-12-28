@@ -1,5 +1,6 @@
 // Cloudflare Pages Function: /api/feedback
 // Public POST to submit feedback / complaint to Director & GET (?q=FB-...) to track status & reply.
+import { sendLinePushNotification } from "../../lib/line.js";
 
 async function ensureFeedbackTable(db) {
   await db
@@ -98,6 +99,13 @@ export async function onRequestPost(context) {
         if (attempt === 4) throw insertErr;
       }
     }
+
+    const notifyTask = sendLinePushNotification(
+      env,
+      `📢 สายตรงผู้อำนวยการ (เรื่องใหม่)\nเลขที่: ${id}\nประเภท: ${topicType}\nหัวข้อ: ${subject}\nผู้ส่ง: ${senderName}${contact ? ` (${contact})` : ""}`
+    );
+    if (typeof context.waitUntil === "function") context.waitUntil(notifyTask);
+    else await notifyTask;
 
     return Response.json({ ok: true, id, status: "รับเรื่องแล้ว" });
   } catch (err) {

@@ -70,7 +70,7 @@ export async function onRequestGet(context) {
       safeAll(env.DB, "SELECT id, icon, category, roles, th_title, en_title, th_desc, en_desc, url, color, sort_order, is_active FROM portal_services ORDER BY sort_order ASC"),
       safeAll(
         env.DB,
-        "SELECT id, cat, th_date, en_date, th_title, en_title, th_summary, en_summary, th_body, en_body, cover_image, gallery_json, is_pinned, is_active, video_url, attachment_url FROM portal_announcements ORDER BY is_pinned DESC, created_at DESC LIMIT 40"
+        "SELECT id, cat, th_date, en_date, th_title, en_title, th_summary, en_summary, th_body, en_body, cover_image, gallery_json, is_pinned, is_active, video_url, attachment_url, submitted_by FROM portal_announcements ORDER BY is_pinned DESC, created_at DESC LIMIT 40"
       ),
       safeAll(env.DB, "SELECT id, event_date, event_time, th_title, en_title FROM portal_events ORDER BY event_date ASC LIMIT 50"),
       safeAll(env.DB, "SELECT id, image_url, th_title, en_title, th_subtitle, en_subtitle, cta_label_th, cta_label_en, cta_target, sort_order, is_active FROM portal_slides ORDER BY sort_order ASC"),
@@ -93,6 +93,12 @@ export async function onRequestGet(context) {
 
     // Fallback query if portal_announcements doesn't have newer columns yet
     let announcementsRows = announcementsRowsV3;
+    if (announcementsRows === null) {
+      announcementsRows = await safeAll(
+        env.DB,
+        "SELECT id, cat, th_date, en_date, th_title, en_title, th_summary, en_summary, th_body, en_body, cover_image, gallery_json, is_pinned, is_active, video_url, attachment_url FROM portal_announcements ORDER BY is_pinned DESC, created_at DESC LIMIT 40"
+      );
+    }
     if (announcementsRows === null) {
       announcementsRows = await safeAll(
         env.DB,
@@ -132,6 +138,11 @@ export async function onRequestGet(context) {
     }
 
     for (const row of portalSettingsRows || []) {
+      if (row.key === "lineChannelToken") {
+        // Never leak LINE Channel Access Token publicly — only expose whether one is saved
+        if (row.value && String(row.value).trim()) settings.hasLineChannelToken = "1";
+        continue;
+      }
       if (row.value !== undefined && row.value !== null && row.value !== "") {
         settings[row.key] =
           row.key === "logoUrl" || row.key === "principalPhoto"
@@ -297,6 +308,7 @@ function mapAnnouncements(rows) {
     isActive: row.is_active ?? 1,
     videoUrl: row.video_url || "",
     attachmentUrl: row.attachment_url || "",
+    submittedBy: row.submitted_by || "",
   }));
 }
 

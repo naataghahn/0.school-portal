@@ -1,5 +1,6 @@
 // Cloudflare Pages Function: /api/admissions
 // Public POST to submit student admission & GET (?q=code_or_phone) to check application status.
+import { sendLinePushNotification } from "../../lib/line.js";
 
 async function ensureAdmissionsTable(db) {
   await db
@@ -102,6 +103,13 @@ export async function onRequestPost(context) {
         if (attempt === 4) throw insertErr;
       }
     }
+
+    const notifyTask = sendLinePushNotification(
+      env,
+      `📝 มีใบสมัครเรียนออนไลน์ใหม่!\nเลขที่: ${id}\nนักเรียน: ${studentName}\nระดับชั้น: ${level}\nผู้ปกครอง: ${parentName} (${parentPhone})`
+    );
+    if (typeof context.waitUntil === "function") context.waitUntil(notifyTask);
+    else await notifyTask;
 
     return Response.json({ ok: true, id, status: "รอตรวจสอบ" });
   } catch (err) {

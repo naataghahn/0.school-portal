@@ -605,6 +605,9 @@
     pinned: JSON.parse(localStorage.getItem("portal_pinned") || '["lms","hr-staff","timetable"]'),
     user: JSON.parse(localStorage.getItem("portal_user") || "null"),
     adminToken: localStorage.getItem("portal_admin_token") || "",
+    teacherToken: localStorage.getItem("portal_teacher_token") || "",
+    teacherSitesMine: [],
+    teacherSubmissionsMine: [],
     openNewsId: null,
     pendingNewsId: new URLSearchParams(window.location.search || "").get("id") || "",
     lightboxItems: [],
@@ -1715,10 +1718,10 @@
     if (!state.user) {
       loggedOut.classList.remove("hidden");
       loggedIn.classList.add("hidden");
-      $("#headerAdminBtn")?.classList.add("hidden");
-      $("#navAdminConfig")?.classList.add("hidden");
+      $("#openTeacherPanelBtn")?.classList.add("hidden");
+      $("#dropdownTeacherBtn")?.classList.add("hidden");
       $("#mobileNavAdminConfig")?.classList.add("hidden");
-    $("#accountDropdown")?.classList.add("hidden");
+      $("#accountDropdown")?.classList.add("hidden");
       headerBtn.querySelector("span").textContent = t("signIn");
       return;
     }
@@ -1753,11 +1756,12 @@
         : "roleParent";
     $("#userRoleBadge").textContent = t(roleKey);
     const isAdmin = state.user.role === "admin";
+    const isStaff = isAdmin || state.user.role === "teacher";
     $("#openAdminBtn")?.classList.toggle("hidden", !isAdmin);
-    $("#headerAdminBtn")?.classList.toggle("hidden", !isAdmin);
-    $("#navAdminConfig")?.classList.toggle("hidden", !isAdmin);
+    $("#openTeacherPanelBtn")?.classList.toggle("hidden", !isStaff);
     $("#mobileNavAdminConfig")?.classList.toggle("hidden", !isAdmin);
     $("#dropdownAdminLink")?.classList.toggle("hidden", !isAdmin);
+    $("#dropdownTeacherBtn")?.classList.toggle("hidden", !isStaff);
     if ($("#dropdownUserName")) $("#dropdownUserName").textContent = state.lang === "th" ? state.user.thName : state.user.enName;
     if ($("#dropdownUserSub")) $("#dropdownUserSub").textContent = state.lang === "th" ? state.user.thSub : state.user.enSub;
     $("#userName").textContent = state.lang === "th" ? state.user.thName : state.user.enName;
@@ -1902,9 +1906,7 @@
       })
       .join("");
 
-    mainNav.innerHTML =
-      desktopHtml +
-      `<a href="/admin.html" id="navAdminConfig" class="nav-link nav-link-admin${isAdmin ? "" : " hidden"}" data-i18n="navConfig">${t("navConfig")}</a>`;
+    mainNav.innerHTML = desktopHtml;
 
     const mobileHtml = parents
       .map((p) => {
@@ -2405,17 +2407,145 @@
   function signOut() {
     state.user = null;
     state.adminToken = "";
+    state.teacherToken = "";
     state.roleFilter = "all";
     localStorage.removeItem("portal_user");
     localStorage.removeItem("portal_admin_token");
+    localStorage.removeItem("portal_teacher_token");
     $("#openAdminBtn")?.classList.add("hidden");
-    $("#headerAdminBtn")?.classList.add("hidden");
-    $("#navAdminConfig")?.classList.add("hidden");
+    $("#openTeacherPanelBtn")?.classList.add("hidden");
+    $("#dropdownTeacherBtn")?.classList.add("hidden");
     $("#mobileNavAdminConfig")?.classList.add("hidden");
     $("#accountDropdown")?.classList.add("hidden");
     $$(".role-tab").forEach((b) => b.classList.toggle("active", b.dataset.role === "all"));
     fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
     renderAll();
+  }
+
+  // ==================== TEACHER SELF-SERVICE ====================
+  function showTeacherSelfStatus(msg, isError = false) {
+    const el = $("#teacherSelfStatus");
+    if (!el) return;
+    el.textContent = msg;
+    el.className = isError ? "form-error" : "form-status";
+    el.classList.remove("hidden");
+    setTimeout(() => el.classList.add("hidden"), isError ? 7000 : 3500);
+  }
+
+  async function callTeacherApi(action, data = {}) {
+    const headers = { "Content-Type": "application/json" };
+    const tok = state.teacherToken || state.adminToken;
+    if (tok) headers.Authorization = `Bearer ${tok}`;
+    try {
+      const res = await fetch("/api/teacher", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ action, data }),
+      });
+      const out = await res.json();
+      if (!res.ok || !out.ok) {
+        showTeacherSelfStatus(out.error || "ไม่สามารถดำเนินการได้ กรุณาเข้าสู่ระบบใหม่อีกครั้ง", true);
+        return null;
+      }
+      return out;
+    } catch (err) {
+      showTeacherSelfStatus(err.message || "เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ", true);
+      return null;
+    }
+  }
+
+  function renderTeacherSelfLists() {
+    const sitesEl = $("#tselfSitesList");
+    if (sitesEl) {
+      sitesEl.innerHTML =
+        state.teacherSitesMine.length === 0
+          ? '<p class="panel-desc">ยังไม่มีเว็บไซต์ของฉัน — เพิ่มได้จากฟอร์มทางขวา</p>'
+          : state.teacherSitesMine
+              .map(
+                (s) => `
+              <div class="admin-item">
+                <div class="admin-item-info">
+                  <div class="admin-item-title">${escapeHtml(s.title)}</div>
+                  <div class="admin-item-sub">${escapeHtml(s.department)} • ${escapeHtml(s.siteType)}</div>
+                </div>
+                <div class="admin-item-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" data-tself-edit="${escapeHtml(s.id)}">แก้ไข</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-tself-del="${escapeHtml(s.id)}">ลบ</button>
+                </div>
+              </div>`
+              )
+              .join("");
+
+      sitesEl.querySelectorAll("[data-tself-edit]").forEach((btn) =>
+        btn.addEventListener("click", () => {
+          const item = state.teacherSitesMine.find((x) => x.id === btn.dataset.tselfEdit);
+          if (!item) return;
+          $("#tselfSiteId").value = item.id;
+          $("#tselfDept").value = item.department || "กลุ่มสาระทั่วไป";
+          $("#tselfSiteType").value = item.siteType || "เว็บไซต์/สื่อการสอน";
+          $("#tselfTitle").value = item.title || "";
+          $("#tselfUrl").value = item.url || "";
+          $("#tselfDesc").value = item.description || "";
+          $("#tselfPhoto").value = item.pic || "";
+          $("#tselfSiteFormTitle").textContent = "แก้ไขเว็บไซต์ของฉัน";
+          $("#tselfCancelEdit")?.classList.remove("hidden");
+        })
+      );
+      sitesEl.querySelectorAll("[data-tself-del]").forEach((btn) =>
+        btn.addEventListener("click", async () => {
+          if (!confirm("ยืนยันการลบเว็บไซต์นี้?")) return;
+          const out = await callTeacherApi("delete_my_site", { id: btn.dataset.tselfDel });
+          if (out && out.ok) {
+            showTeacherSelfStatus("ลบเว็บไซต์เรียบร้อยแล้ว");
+            await loadTeacherSelfItems();
+            hydrateFromD1();
+          }
+        })
+      );
+    }
+
+    const newsEl = $("#tselfNewsList");
+    if (newsEl) {
+      newsEl.innerHTML =
+        state.teacherSubmissionsMine.length === 0
+          ? '<p class="panel-desc">ยังไม่มีข่าวที่ส่งเข้าคิว</p>'
+          : state.teacherSubmissionsMine
+              .map(
+                (n) => `
+              <div class="admin-item">
+                <div class="admin-item-info">
+                  <div class="admin-item-title">${escapeHtml(n.thTitle)}</div>
+                  <div class="admin-item-sub">${escapeHtml(n.thDate)} • ${n.isActive ? '<span style="color:#15803d;font-weight:700">✓ เผยแพร่แล้ว</span>' : '<span style="color:#b45309;font-weight:700">⏳ รอ Admin อนุมัติ</span>'}</div>
+                </div>
+              </div>`
+              )
+              .join("");
+    }
+  }
+
+  async function loadTeacherSelfItems() {
+    const out = await callTeacherApi("list_my_items", {});
+    if (!out || !out.ok) return;
+    state.teacherSitesMine = out.sites || [];
+    state.teacherSubmissionsMine = out.submissions || [];
+    if (out.actor && $("#teacherSelfSub")) {
+      $("#teacherSelfSub").textContent = `เข้าสู่ระบบในนาม: ${out.actor.name} (${out.actor.role})`;
+    }
+    renderTeacherSelfLists();
+  }
+
+  function resetTeacherSiteForm() {
+    $("#tselfSiteForm")?.reset();
+    if ($("#tselfSiteId")) $("#tselfSiteId").value = "";
+    if ($("#tselfSiteFormTitle")) $("#tselfSiteFormTitle").textContent = "เพิ่มเว็บไซต์ / Portfolio ของฉัน";
+    $("#tselfCancelEdit")?.classList.add("hidden");
+  }
+
+  function openTeacherSelfPanel() {
+    $("#accountDropdown")?.classList.add("hidden");
+    resetTeacherSiteForm();
+    openModal("teacherSelfModal");
+    loadTeacherSelfItems();
   }
 
   // ==================== AUTH CONFIG ====================
@@ -2659,6 +2789,7 @@
         closeModal("admissionModal");
         closeModal("feedbackModal");
         closeModal("globalSearchModal");
+        closeModal("teacherSelfModal");
         closeSplashPopup();
       } else if (!$("#lightboxModal")?.classList.contains("hidden")) {
         if (e.key === "ArrowLeft") $("#lightboxPrev")?.click();
@@ -2751,6 +2882,39 @@
     $("#openAdminBtn")?.addEventListener("click", () => {
       window.location.href = "/admin.html";
     });
+    $("#openTeacherPanelBtn")?.addEventListener("click", openTeacherSelfPanel);
+    $("#dropdownTeacherBtn")?.addEventListener("click", openTeacherSelfPanel);
+
+    $$("[data-tself-mode]").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.tselfMode;
+        $$("[data-tself-mode]").forEach((b) => b.classList.toggle("active", b === btn));
+        $("#tselfSitesPane")?.classList.toggle("hidden", mode !== "sites");
+        $("#tselfNewsPane")?.classList.toggle("hidden", mode !== "news");
+      })
+    );
+    $("#tselfCancelEdit")?.addEventListener("click", resetTeacherSiteForm);
+    $("#tselfSiteForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = Object.fromEntries(new FormData(e.target).entries());
+      const out = await callTeacherApi("upsert_my_site", payload);
+      if (out && out.ok) {
+        resetTeacherSiteForm();
+        showTeacherSelfStatus("บันทึกเว็บไซต์ของคุณลงหน้า “เว็บครู” เรียบร้อยแล้ว!");
+        await loadTeacherSelfItems();
+        hydrateFromD1();
+      }
+    });
+    $("#tselfNewsForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = Object.fromEntries(new FormData(e.target).entries());
+      const out = await callTeacherApi("submit_news_draft", payload);
+      if (out && out.ok) {
+        e.target.reset();
+        showTeacherSelfStatus("ส่งข่าวเข้าคิวรอ Admin อนุมัติเรียบร้อยแล้ว!");
+        await loadTeacherSelfItems();
+      }
+    });
 
     $("#loginForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -2776,6 +2940,10 @@
         if (detectedRole === "admin" && data.token) {
           state.adminToken = data.token;
           localStorage.setItem("portal_admin_token", data.token);
+        }
+        if ((detectedRole === "teacher" || detectedRole === "admin") && (data.ssoToken || data.token)) {
+          state.teacherToken = data.ssoToken || data.token;
+          localStorage.setItem("portal_teacher_token", state.teacherToken);
         }
 
         const displayName = (state.lang === "th" ? data.user?.thName : data.user?.enName) || username;
@@ -3139,6 +3307,10 @@
       } else {
         state.adminToken = "";
         localStorage.removeItem("portal_admin_token");
+      }
+      if ((detectedRole === "teacher" || detectedRole === "admin") && (data.ssoToken || data.token)) {
+        state.teacherToken = data.ssoToken || data.token;
+        localStorage.setItem("portal_teacher_token", state.teacherToken);
       }
 
       const displayName = (state.lang === "th" ? data.user?.thName : data.user?.enName) || "Teacher";
