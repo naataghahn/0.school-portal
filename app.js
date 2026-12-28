@@ -1179,13 +1179,20 @@
     }
   }
 
+  function formatHomeroomLabel(assignedClass) {
+    const raw = String(assignedClass || "").trim();
+    if (!raw || raw === "-" || raw.toLowerCase() === "all") return "";
+    return state.lang === "th" ? `ครูประจำชั้น ${raw}` : `Homeroom: ${raw}`;
+  }
+
   function renderOrgChartBlock() {
     const imgUrl = SITE_SETTINGS.orgChartImage;
-    const leaders = TEACHERS.filter((tc) => {
-      const r = String(tc.role || "").toLowerCase();
-      return r.includes("director") || r.includes("ผู้อำนวยการ") || r.includes("รอง") || r.includes("admin");
-    });
-    const board = EXTRA_STAFF.filter((x) => x.groupName.includes("คณะกรรมการ") || x.groupName.includes("ที่ปรึกษา"));
+    const board = EXTRA_STAFF.filter(
+      (x) =>
+        x.groupName.includes("คณะกรรมการ") ||
+        x.groupName.includes("ที่ปรึกษา") ||
+        x.groupName.includes("ผู้บริหาร")
+    );
 
     return `
       <div class="panel org-chart-panel" style="margin-top:24px">
@@ -1210,21 +1217,11 @@
             </div>
           </div>
           ${
-            leaders.length > 0 || board.length > 0
+            board.length > 0
               ? `<div class="org-connector"></div>
                  <div class="org-tier">
-                   ${leaders
-                     .slice(0, 4)
-                     .map(
-                       (l) => `
-                     <div class="org-node">
-                       <div class="org-node-role">${escapeHtml(l.role)}</div>
-                       <div class="org-node-name">${escapeHtml(l.name)}</div>
-                     </div>`
-                     )
-                     .join("")}
                    ${board
-                     .slice(0, 4)
+                     .slice(0, 6)
                      .map(
                        (b) => `
                      <div class="org-node org-node-board">
@@ -1327,9 +1324,16 @@
       (tc) =>
         !q ||
         tc.name.toLowerCase().includes(q) ||
-        tc.role.toLowerCase().includes(q) ||
         (tc.assignedClass || "").toLowerCase().includes(q)
-    );
+    ).sort((a, b) => {
+      const aDir = /ผ\.?อ\.?|ผู้อำนวยการ/.test(a.name || "") ? 0 : 1;
+      const bDir = /ผ\.?อ\.?|ผู้อำนวยการ/.test(b.name || "") ? 0 : 1;
+      if (aDir !== bDir) return aDir - bDir;
+      const aHasClass = formatHomeroomLabel(a.assignedClass) ? 0 : 1;
+      const bHasClass = formatHomeroomLabel(b.assignedClass) ? 0 : 1;
+      if (aHasClass !== bHasClass) return aHasClass - bHasClass;
+      return String(a.assignedClass || "").localeCompare(String(b.assignedClass || ""), "th", { numeric: true });
+    });
     const extList = EXTRA_STAFF.filter(
       (ex) =>
         !q ||
@@ -1355,23 +1359,26 @@
           }</p>`
         : list
             .map((tc) => {
-              const initials = (tc.name || "TC").slice(0, 2);
+              const cleanName = String(tc.name || "TC").replace(/^(ผ\.?อ\.?|ครู|นางสาว|นาง|นาย|ดร\.)\s*/g, "");
+              const initials = (cleanName || tc.name || "TC").slice(0, 2);
+              const homeroom = formatHomeroomLabel(tc.assignedClass);
+              const isDirector = /ผ\.?อ\.?|ผู้อำนวยการ/.test(tc.name || "");
+              const subBadge = isDirector
+                ? state.lang === "th"
+                  ? "ผู้อำนวยการสถานศึกษา"
+                  : "School Director"
+                : homeroom || (state.lang === "th" ? "ครูและบุคลากรทางการศึกษา" : "Faculty & Staff");
               return `
               <article class="staff-card">
                 <div class="staff-avatar">
                   ${
                     tc.pic
-                      ? `<img src="${escapeHtml(tc.pic)}" alt="${escapeHtml(tc.name)}" loading="lazy" onerror="this.parentElement.textContent='${escapeHtml(initials)}'" />`
+                      ? `<img src="${escapeHtml(tc.pic)}" alt="${escapeHtml(tc.name)}" loading="lazy" decoding="async" onerror="this.parentElement.textContent='${escapeHtml(initials)}'" />`
                       : escapeHtml(initials)
                   }
                 </div>
                 <h3 class="staff-name">${escapeHtml(tc.name)}</h3>
-                <span class="staff-role">${escapeHtml(tc.role || "Teacher")}</span>
-                <div class="staff-class">${
-                  tc.assignedClass && tc.assignedClass !== "-"
-                    ? `${state.lang === "th" ? "ที่ปรึกษา" : "Advisor"}: ${escapeHtml(tc.assignedClass)}`
-                    : escapeHtml(tc.id)
-                }</div>
+                <span class="staff-role">${escapeHtml(subBadge)}</span>
               </article>`;
             })
             .join("");
@@ -2307,8 +2314,15 @@
       }
     });
     TEACHERS.forEach((tc) => {
-      if (`${tc.name} ${tc.role} ${tc.assignedClass}`.toLowerCase().includes(q)) {
-        hits.push({ type: "👩‍🏫 บุคลากร", title: tc.name, sub: `${tc.role}${tc.assignedClass && tc.assignedClass !== "-" ? ` • ${tc.assignedClass}` : ""}`, kind: "page", page: "staff" });
+      const homeroom = formatHomeroomLabel(tc.assignedClass);
+      if (`${tc.name} ${tc.assignedClass}`.toLowerCase().includes(q)) {
+        hits.push({
+          type: "👩‍🏫 บุคลากร",
+          title: tc.name,
+          sub: homeroom || (state.lang === "th" ? "ครูและบุคลากรทางการศึกษา" : "Faculty & Staff"),
+          kind: "page",
+          page: "staff",
+        });
       }
     });
 
