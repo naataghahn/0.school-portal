@@ -2049,6 +2049,14 @@
         const avatarHtml = item.pic
           ? `<img src="${escapeHtml(item.pic)}" alt="${escapeHtml(item.teacherName)}" loading="lazy" decoding="async" />`
           : escapeHtml(initials);
+        const hasUrl = Boolean(item.url && /^https?:\/\//i.test(String(item.url).trim()));
+        const btnHtml = hasUrl
+          ? `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm teacher-site-btn">
+               เปิดเว็บไซต์ครู ↗
+             </a>`
+          : `<span class="btn btn-secondary btn-sm teacher-site-btn" style="opacity:0.65;cursor:default">
+               ยังไม่มีลิงก์เว็บไซต์
+             </span>`;
         return `
           <article class="teacher-site-card">
             <div class="teacher-site-head">
@@ -2064,9 +2072,7 @@
             </div>
             <h3 class="teacher-site-title">${escapeHtml(item.title)}</h3>
             <p class="teacher-site-desc">${escapeHtml(item.description || "")}</p>
-            <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm teacher-site-btn">
-              เปิดเว็บไซต์ครู ↗
-            </a>
+            ${btnHtml}
           </article>
         `;
       })

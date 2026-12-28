@@ -1713,7 +1713,10 @@
           <div class="panel">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
               <div class="sub-heading" style="margin:0">เว็บไซต์และ Portfolio ครู (${state.teacherSites.length})</div>
-              <input type="search" id="searchTeacherSites" class="inline-search" placeholder="ค้นหาชื่อครู / กลุ่มสาระ..." value="${esc(state.search.teacherSites)}" />
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <button type="button" id="seedTeacherSitesBtn" class="btn btn-dark btn-sm">+ ดึงรายชื่อครูทั้งหมด (${state.teachers.length})</button>
+                <input type="search" id="searchTeacherSites" class="inline-search" placeholder="ค้นหาชื่อครู / กลุ่มสาระ..." value="${esc(state.search.teacherSites)}" />
+              </div>
             </div>
             <div class="admin-list" style="max-height:600px">
               ${visible
@@ -1724,7 +1727,7 @@
                 <div class="admin-item ${hidden ? "admin-item-muted" : ""}">
                   ${t.pic ? `<img class="admin-item-thumb" src="${esc(t.pic)}" alt="" style="border-radius:50%;width:42px;height:42px;object-fit:cover" />` : ""}
                   <div class="admin-item-info">
-                    <div class="admin-item-title">${esc(t.teacherName)} — ${esc(t.title)}${hidden ? '<span class="admin-badge-hidden">ซ่อนอยู่</span>' : ""}</div>
+                    <div class="admin-item-title">${esc(t.teacherName)} — ${esc(t.title)}${hidden ? '<span class="admin-badge-hidden">ซ่อนอยู่</span>' : ""}${!t.url || t.url === "#" ? '<span class="admin-badge-pin" style="margin-left:6px">ยังไม่ใส่ลิงก์</span>' : ""}</div>
                     <div class="admin-item-sub">${esc(t.department)} • ${esc(t.siteType)} • ลำดับ ${idx + 1}</div>
                   </div>
                   <div class="admin-item-actions" style="flex-wrap:wrap">
@@ -1766,7 +1769,7 @@
             </div>
             <div class="form-group"><label>ชื่อเว็บไซต์ / สื่อการสอน / Portfolio</label><input type="text" name="title" required value="${editing ? esc(editing.title) : ""}" placeholder="เช่น ห้องเรียนคณิตศาสตร์ ป.6" /></div>
             <div class="form-group"><label>คำอธิบายสั้น</label><textarea name="description" rows="2" placeholder="สรุปเนื้อหา สื่อ หรือผลงานในเว็บไซต์...">${editing ? esc(editing.description) : ""}</textarea></div>
-            <div class="form-group"><label>ลิงก์เว็บไซต์ครู (URL)</label><input type="url" name="url" required value="${editing ? esc(editing.url) : "https://"}" placeholder="https://sites.google.com/..." /></div>
+            <div class="form-group"><label>ลิงก์เว็บไซต์ครู (URL — เว้นว่างได้ก่อนค่อยมาเติม)</label><input type="text" name="url" value="${editing ? esc(editing.url || "") : ""}" placeholder="https://sites.google.com/..." /></div>
             <div class="form-group"><label>ลิงก์รูปโปรไฟล์ครู (Google Drive หรือ URL)</label>
               <input type="text" id="tsPhotoUrl" name="photoUrl" value="${editing ? esc(editing.pic || "") : ""}" placeholder="https://drive.google.com/file/d/.../view" />
               <div id="tsPhotoPreview"></div>
@@ -1785,6 +1788,16 @@
         </div>
       `;
       bindImagePreview(area, "#tsPhotoUrl", "#tsPhotoPreview", "w500");
+      area.querySelector("#seedTeacherSitesBtn")?.addEventListener("click", async () => {
+        if (!confirm(`ดึงรายชื่อครูทั้งหมด (${state.teachers.length} ท่าน) พร้อมรูปและชั้นประจำชั้นเข้ามาที่หน้า “เว็บครู” เลยไหม?\n(รายการที่คุณเคยแก้ลิงก์ไว้แล้วจะไม่ถูกเขียนทับ)`)) return;
+        const btn = area.querySelector("#seedTeacherSitesBtn");
+        if (btn) btn.disabled = true;
+        const out = await callAdminApi("seed_teacher_sites_from_teachers", {});
+        if (btn) btn.disabled = false;
+        if (out && out.ok) {
+          showStatus(`ดึงรายชื่อครูเรียบร้อยแล้ว (${out.count} ท่าน) กดปุ่ม “แก้ไข” เพื่อใส่ลิงก์เว็บไซต์แต่ละท่านได้เลยครับ`);
+        }
+      });
       area.querySelectorAll("[data-move-tsite]").forEach((b) =>
         b.addEventListener("click", async () => {
           const dir = Number(b.dataset.dir);

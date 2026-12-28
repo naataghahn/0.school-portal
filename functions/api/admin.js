@@ -840,8 +840,8 @@ export async function onRequestPost(context) {
       const sortOrder = Number.isFinite(Number(data.sortOrder)) ? Number(data.sortOrder) : 1;
       const isActive = data.isActive === 0 || data.isActive === false || data.isActive === "0" ? 0 : 1;
 
-      if (!teacherName || !title || !url) {
-        return Response.json({ ok: false, error: "กรุณากรอกชื่อครู ชื่อเว็บไซต์ และลิงก์ URL" }, { status: 400 });
+      if (!teacherName || !title) {
+        return Response.json({ ok: false, error: "กรุณากรอกชื่อครูและชื่อเว็บไซต์" }, { status: 400 });
       }
 
       await env.DB.prepare(
@@ -893,6 +893,43 @@ export async function onRequestPost(context) {
       if (stmts.length > 0) await env.DB.batch(stmts);
       await writeAuditLog(env.DB, actor, "reorder_teacher_sites", "", `จัดเรียงเว็บครู (${stmts.length} รายการ)`);
       return Response.json({ ok: true });
+    }
+
+    if (action === "seed_teacher_sites_from_teachers") {
+      const { results: teachers } = await env.DB.prepare(
+        "SELECT TeacherID, Name, Assigned_Class, Pic FROM Teachers ORDER BY Name ASC"
+      ).all();
+      const rows = teachers || [];
+      if (rows.length === 0) {
+        return Response.json({ ok: false, error: "ไม่พบรายชื่อครูในตาราง Teachers" }, { status: 404 });
+      }
+      const stmts = [];
+      let idx = 0;
+      for (const tc of rows) {
+        idx++;
+        const tid = String(tc.TeacherID || "").trim();
+        const name = String(tc.Name || "").trim();
+        if (!name) continue;
+        const rawClass = String(tc.Assigned_Class || "").trim();
+        const isValidClass = rawClass && rawClass !== "-" && rawClass.toLowerCase() !== "all";
+        const isDirector = /ผ\.?อ\.?|ผู้อำนวยการ/.test(name);
+        const position = isDirector
+          ? "ผู้อำนวยการสถานศึกษา"
+          : isValidClass
+          ? `ครูประจำชั้น ${rawClass}`
+          : "ครูและบุคลากรทางการศึกษา";
+        const id = tid ? `ts-${tid}` : `ts-auto-${idx}`;
+        const photoUrl = convertDriveUrl(tc.Pic || "", "w500");
+        stmts.push(
+          env.DB.prepare(
+            `INSERT OR IGNORE INTO portal_teacher_sites (id, teacher_name, position, department, site_type, title, description, url, photo_url, sort_order, is_active, owner_teacher_id)
+             VALUES (?, ?, ?, 'กลุ่มสาระทั่วไป', 'เว็บไซต์/สื่อการสอน', ?, '', '', ?, ?, 1, ?)`
+          ).bind(id, name, position, `เว็บไซต์และสื่อการสอน ${name}`, photoUrl, isDirector ? 0 : idx, tid)
+        );
+      }
+      if (stmts.length > 0) await env.DB.batch(stmts);
+      await writeAuditLog(env.DB, actor, "seed_teacher_sites_from_teachers", "teachers", `ดึงรายชื่อครูเข้าหน้าเว็บครู (${stmts.length} ท่าน)`);
+      return Response.json({ ok: true, count: stmts.length });
     }
 
     if (action === "upsert_award") {
