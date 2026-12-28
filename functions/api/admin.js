@@ -721,14 +721,15 @@ export async function onRequestPost(context) {
 
     if (action === "seed_default_menus") {
       const defaults = [
-        ["m-home", "", "หน้าแรก", "Home", "#home", 0, 1, 1],
-        ["m-about", "", "เกี่ยวกับโรงเรียน", "About", "#about", 0, 2, 1],
-        ["m-news", "", "ข่าวและแกลเลอรี", "News & Gallery", "#news", 0, 3, 1],
-        ["m-staff", "", "บุคลากร", "Staff", "#staff", 0, 4, 1],
-        ["m-teachers", "", "เว็บครู & สื่อการสอน", "Teacher Sites", "#teachers", 0, 5, 1],
-        ["m-docs", "", "เอกสาร & ITA", "Docs & ITA", "#docs", 0, 6, 1],
-        ["m-portal", "", "ระบบบริการ", "Services Portal", "#portal", 0, 7, 1],
-        ["m-contact", "", "ติดต่อเรา", "Contact", "#contact", 0, 8, 1],
+        ["m-home", "", "หน้าแรก", "Home", "/", 0, 1, 1],
+        ["m-about", "", "เกี่ยวกับโรงเรียน", "About", "/about", 0, 2, 1],
+        ["m-news", "", "ข่าวและแกลเลอรี", "News & Gallery", "/news", 0, 3, 1],
+        ["m-staff", "", "บุคลากร", "Staff", "/staff", 0, 4, 1],
+        ["m-teachers", "", "เว็บครู & สื่อการสอน", "Teacher Sites", "/teachers", 0, 5, 1],
+        ["m-awards", "", "รางวัล & ผลงาน", "Awards", "/awards", 0, 6, 1],
+        ["m-docs", "", "เอกสาร & ITA", "Docs & ITA", "/docs", 0, 7, 1],
+        ["m-portal", "", "ระบบบริการ", "Services Portal", "/portal", 0, 8, 1],
+        ["m-contact", "", "ติดต่อเรา", "Contact", "/contact", 0, 9, 1],
       ];
       const stmts = defaults.map((d) =>
         env.DB.prepare(
@@ -738,6 +739,91 @@ export async function onRequestPost(context) {
       );
       await env.DB.batch(stmts);
       await writeAuditLog(env.DB, actor, "seed_default_menus", "menus", "นำเข้าเมนูมาตรฐาน");
+      return Response.json({ ok: true });
+    }
+
+    if (action === "migrate_wtn_data") {
+      const settingsEntries = [
+        ["schoolNameTh", "โรงเรียนวัฒนศึกษา"],
+        ["schoolNameEn", "Wattanasuksa School"],
+        ["taglineTh", "อำเภอพาน จังหวัดเชียงราย • 公立中华学校"],
+        ["taglineEn", "Phan, Chiang Rai • 公立中华学校"],
+        ["heroMottoTh", "จรรยาดี มีวินัย ใฝ่ศึกษา พัฒนาสังคม"],
+        ["heroMottoEn", "Good Conduct, Discipline, Lifelong Learning, Community Development"],
+        ["statFounded", "2491"],
+        ["historyTh", "พ.ศ. 2491 ก่อตั้งโดยคณะพ่อค้าชาวจีนตลาดอำเภอพาน ในชื่อโรงเรียนจงหัว (中国教学) เปิดสอน ป.1–ป.4 โดยมีภาษาจีนกลางเป็นวิชาเลือก\nพ.ศ. 2497 เปลี่ยนชื่อเป็นโรงเรียนวัฒนศึกษา\nพ.ศ. 2521 ขยายชั้นเรียนถึง ป.6 และมีภาษาอังกฤษเป็นวิชาเลือก\nปัจจุบัน เปิดสอนระดับชั้น ป.1 – ม.3 เน้นการสอนภาษาจีน มีอาคารเรียน 6 หลัง พร้อมอาคารศูนย์การเรียนรู้และศูนย์วัฒนธรรมภาษาจีน"],
+        ["visionTh", "1. พัฒนางานวิชาการ\n2. สร้างสรรค์สังคมแห่งการเรียนรู้ควบคู่เทคโนโลยี\n3. ส่งเสริมความมีระเบียบวินัย คุณธรรม จริยธรรม\n4. มีการจัดการอย่างเป็นระบบโดยการมีส่วนร่วมของทุกฝ่าย\n5. รักษ์ความเป็นประชาธิปไตย\n6. จัดการศึกษาที่เน้นการสอนภาษาจีน"],
+        ["missionTh", "1. ส่งเสริมผู้เรียนให้มีทักษะชีวิตตามที่หลักสูตรกำหนด\n2. พัฒนาการจัดการเรียนรู้ให้ผู้เรียนกล้าพูดกล้าแสดงออก คิดเป็น ทำเป็น แก้ปัญหาได้มีความคิดสร้างสรรค์\n3. ส่งเสริมผู้เรียนให้มีคุณธรรม จริยธรรมและค่านิยมที่พึงประสงค์\n4. ส่งเสริมให้ผู้เรียนมีทักษะการใช้ภาษาต่างประเทศในการสื่อสารได้อย่างเหมาะสม\n5. พัฒนากระบวนการบริหารและการจัดการศึกษาที่เป็นระบบอย่างมีคุณภาพ\n6. ส่งเสริมให้ครูผู้สอนพัฒนากระบวนการจัดการเรียนรู้ที่เน้นผู้เรียนเป็นสำคัญ"],
+        ["principalNameTh", "นางอรทัย ชุมพลกุล"],
+        ["principalTitleTh", "ผู้อำนวยการโรงเรียนวัฒนศึกษา"],
+        ["contactAddressTh", "1221 หมู่ที่ 12 ถนนพหลโยธิน ตำบลเมืองพาน อำเภอพาน จังหวัดเชียงราย 57120"],
+        ["contactPhone", "053-721266"],
+        ["contactEmail", "office@wtn.ac.th"],
+        ["facebookUrl", "https://www.facebook.com/WattanasuksaOfficials"],
+        ["youtubeUrl", "https://www.youtube.com/channel/UCJx5m3xT_7IFmWSRijkXAug"],
+        ["admissionsBannerEnabled", "1"],
+        ["admissionsBannerTitle", "เปิดรับสมัครนักเรียนใหม่ ระดับ ป.1 – ม.3 (เน้นภาษาจีน)"],
+        ["admissionsBannerSub", "สมัครด้วยตนเองได้ที่ห้องธุรการ หรือกรอกใบสมัครออนไลน์ตลอด 24 ชม. • โทร. 053-721266"],
+        ["programsJson", "📘 | ประถมศึกษาตอนต้น (ป.1–ป.3) | ปูพื้นฐานวิชาหลักควบคู่ภาษาจีนกลางโดยครูเจ้าของภาษา และทักษะการใช้ชีวิต\n🧪 | ประถมศึกษาตอนปลาย (ป.4–ป.6) | พัฒนาการคิดวิเคราะห์ ภาษาอังกฤษ–จีน วิทยาศาสตร์ และเทคโนโลยีดิจิทัล\n🎓 | มัธยมศึกษาตอนต้น (ม.1–ม.3) | เรียนรู้เชิงรุก (Active Learning) โครงงานนวัตกรรม และการสื่อสารภาษาต่างประเทศ\n🇨🇳 | เอกลักษณ์ภาษาจีน | เน้นการทักทายและการสื่อสารภาษาจีนขั้นพื้นฐาน พร้อมอาคารศูนย์วัฒนธรรมภาษาจีน"],
+        ["seoDescription", "โรงเรียนวัฒนศึกษา (Wattanasuksa School) อ.พาน จ.เชียงราย เปิดสอน ป.1–ม.3 เน้นภาษาจีน จรรยาดี มีวินัย ใฝ่ศึกษา พัฒนาสังคม"],
+      ];
+
+      const stmts = settingsEntries.map(([k, v]) =>
+        env.DB.prepare(
+          "INSERT INTO portal_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+        ).bind(k, v)
+      );
+
+      // Foundation & school executive board
+      const execs = [
+        ["ext-wtn-1", "ผู้บริหารมูลนิธิเมืองพานสงเคราะห์", "นายสุรพัฒน์ ศรีธรรม", "ประธานฝ่ายการศึกษามูลนิธิเมืองพานสงเคราะห์", "มูลนิธิเมืองพานสงเคราะห์", "", 1],
+        ["ext-wtn-2", "ผู้บริหารโรงเรียน", "นางรัชนีกร วณิชกุลวิริยะ", "ผู้รับใบอนุญาตโรงเรียนวัฒนศึกษา", "ฝ่ายบริหาร", "", 2],
+        ["ext-wtn-3", "ผู้บริหารโรงเรียน", "นายรังสรรค์ จันทร์ประสิทธิ์", "ผู้จัดการโรงเรียนวัฒนศึกษา", "ฝ่ายบริหาร", "", 3],
+      ];
+      for (const e of execs) {
+        stmts.push(
+          env.DB.prepare(
+            `INSERT OR IGNORE INTO portal_staff_extra (id, group_name, name, position, department, photo_url, sort_order)
+             VALUES (?, ?, ?, ?, ?, ?, ?)`
+          ).bind(...e)
+        );
+      }
+
+      // Real external school systems
+      const services = [
+        ["wtn-mis", "book", "academic", '["student","teacher","parent"]', "ระบบสารสนเทศโรงเรียน (MIS)", "MIS School System", "เช็กชื่อ ผลการเรียน ข้อมูลนักเรียน และงานวิชาการ", "Attendance, grades, and academic records", "https://mis.wtn.ac.th/", "#ca8a04", 1, 1],
+        ["wtn-hr", "users", "admin", '["teacher"]', "ระบบบุคลากร (HR System)", "HR & Staff Portal", "ลงเวลาปฏิบัติงาน ยื่นใบลา และงานพัสดุบุคลากร", "Staff check-in, leave, and inventory", "https://hr.wtn.ac.th/", "#18181b", 2, 1],
+        ["wtn-kiosk", "shield", "campus", '["student","teacher","parent"]', "ระบบสแกนบัตร (Kiosk)", "Card Scan Kiosk", "ตรวจสอบเวลาเข้า–ออกโรงเรียนของนักเรียน", "Student campus check-in kiosk", "https://mis.wtn.ac.th/Page_Kiosk.html", "#0f766e", 3, 1],
+        ["wtn-sis", "clipboard", "campus", '["teacher","parent"]', "ระบบเยี่ยมบ้านนักเรียน (SIS)", "Home Visit System", "บันทึกข้อมูลและปักหมุดพิกัดเยี่ยมบ้านนักเรียน", "Home visit logs and GPS pins", "https://www.wtn.ac.th/sis", "#d97706", 4, 1],
+      ];
+      for (const s of services) {
+        stmts.push(
+          env.DB.prepare(
+            `INSERT OR IGNORE INTO portal_services (id, icon, category, roles, th_title, en_title, th_desc, en_desc, url, color, sort_order, is_active)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          ).bind(...s)
+        );
+      }
+
+      // Real documents (SAR 2568 PDF)
+      stmts.push(
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO portal_documents (id, category, ita_code, title, description, file_url, doc_date, sort_order, download_count)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)`
+        ).bind(
+          "doc-sar-2568",
+          "ITA / ข้อมูลสาธารณะ",
+          "O1",
+          "รายงานการประเมินตนเองของสถานศึกษา (SAR) ปีการศึกษา 2568",
+          "เอกสารรายงานผลการประเมินตนเอง (PDF 37 หน้า) โรงเรียนวัฒนศึกษา",
+          "https://drive.google.com/file/d/1p78aBjSKjsh0l5-5JqwcgaKPLUNDg7PS/view",
+          "2026-05-01",
+          1
+        )
+      );
+
+      await env.DB.batch(stmts);
+      await writeAuditLog(env.DB, actor, "migrate_wtn_data", "school-db", "นำเข้าข้อมูลจริงจาก www.wtn.ac.th สำเร็จ");
       return Response.json({ ok: true });
     }
 

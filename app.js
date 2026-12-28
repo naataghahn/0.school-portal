@@ -236,42 +236,42 @@
 
   let SITE_SETTINGS = {
     schoolNameTh: "โรงเรียนวัฒนศึกษา",
-    schoolNameEn: "Watthanashuksa School",
-    taglineTh: "ศูนย์รวมระบบบริการการศึกษา",
-    taglineEn: "Unified Education Services Portal",
-    semesterTh: "ภาคเรียนที่ 1 / 2569",
-    semesterEn: "Semester 1 / 2026",
+    schoolNameEn: "Wattanasuksa School",
+    taglineTh: "อำเภอพาน จังหวัดเชียงราย • 公立中华学校",
+    taglineEn: "Phan, Chiang Rai • 公立中华学校",
+    semesterTh: "ภาคเรียนที่ 2 / 2569",
+    semesterEn: "Semester 2 / 2026",
     primaryColor: "#eab308",
     accentColor: "#18181b",
-    logoUrl: "https://drive.google.com/thumbnail?id=1I9gfOYHPcNMftZabvUzLgbctmOvkTbVt&sz=w500",
-    heroMottoTh: "วิชาการเด่น เน้นคุณธรรม ก้าวล้ำเทคโนโลยี",
-    heroMottoEn: "Excellence in Knowledge, Virtue, and Innovation",
-    visionTh: "มุ่งพัฒนาผู้เรียนให้มีความเป็นเลิศทางวิชาการ มีคุณธรรมจริยธรรม และทักษะดิจิทัลที่ก้าวทันโลกยุคใหม่",
-    visionEn: "To nurture students with academic excellence, strong ethics, and modern digital competencies.",
-    missionTh: "1. จัดการเรียนรู้เชิงรุก (Active Learning) ที่ผู้เรียนเป็นศูนย์กลาง\n2. ส่งเสริมคุณธรรม จริยธรรม และจิตสาธารณะ\n3. พัฒนาระบบสารสนเทศและสิ่งแวดล้อมที่เอื้อต่อการเรียนรู้",
-    missionEn: "1. Deliver student-centered Active Learning.\n2. Cultivate integrity and community spirit.\n3. Advance digital infrastructure for modern education.",
-    historyTh: "โรงเรียนวัฒนศึกษามุ่งมั่นจัดการศึกษาที่มีคุณภาพ ผสานองค์ความรู้สมัยใหม่เข้ากับภูมิปัญญาไทย พร้อมนำระบบดิจิทัลมาเชื่อมโยงการดูแลนักเรียน ครู และผู้ปกครองอย่างใกล้ชิด",
-    historyEn: "Watthanashuksa School is dedicated to quality education that blends modern innovation with strong values, connecting students, teachers, and parents seamlessly.",
-    principalNameTh: "ผู้อำนวยการโรงเรียนวัฒนศึกษา",
-    principalNameEn: "School Director",
-    principalTitleTh: "ผู้อำนวยการสถานศึกษา",
-    principalTitleEn: "Director of Watthanashuksa School",
-    principalPhoto: "https://drive.google.com/thumbnail?id=1I9gfOYHPcNMftZabvUzLgbctmOvkTbVt&sz=w500",
+    logoUrl: "https://drive.google.com/thumbnail?id=1I9gfOYHPcNMftZabvUzLgbctmOvkTbVt&sz=w800",
+    heroMottoTh: "จรรยาดี มีวินัย ใฝ่ศึกษา พัฒนาสังคม",
+    heroMottoEn: "Good Conduct, Discipline, Lifelong Learning, Community Development",
+    visionTh: "1. พัฒนางานวิชาการ\n2. สร้างสรรค์สังคมแห่งการเรียนรู้ควบคู่เทคโนโลยี\n3. ส่งเสริมความมีระเบียบวินัย คุณธรรม จริยธรรม\n4. มีการจัดการอย่างเป็นระบบโดยการมีส่วนร่วมของทุกฝ่าย\n5. รักษ์ความเป็นประชาธิปไตย\n6. จัดการศึกษาที่เน้นการสอนภาษาจีน",
+    visionEn: "To develop academic excellence, ethics, discipline, technology skills, and Chinese language proficiency.",
+    missionTh: "1. ส่งเสริมผู้เรียนให้มีทักษะชีวิตตามที่หลักสูตรกำหนด\n2. พัฒนาการจัดการเรียนรู้ให้ผู้เรียนกล้าพูดกล้าแสดงออก คิดเป็น ทำเป็น แก้ปัญหาได้มีความคิดสร้างสรรค์\n3. ส่งเสริมให้ผู้เรียนมีคุณธรรม จริยธรรมและค่านิยมที่พึงประสงค์\n4. ส่งเสริมให้ผู้เรียนมีทักษะการใช้ภาษาต่างประเทศในการสื่อสารได้อย่างเหมาะสม\n5. พัฒนากระบวนการบริหารและการจัดการศึกษาที่เป็นระบบอย่างมีคุณภาพ\n6. ส่งเสริมให้ครูผู้สอนพัฒนากระบวนการจัดการเรียนรู้ที่เน้นผู้เรียนเป็นสำคัญ",
+    missionEn: "1. Build life skills.\n2. Foster creative thinking.\n3. Cultivate integrity.\n4. Strengthen foreign language communication.\n5. Deliver quality school management.\n6. Empower student-centered teaching.",
+    historyTh: "พ.ศ. 2491 ก่อตั้งโดยคณะพ่อค้าชาวจีนตลาดอำเภอพาน ในชื่อโรงเรียนจงหัว (中国教学)\nพ.ศ. 2497 เปลี่ยนชื่อเป็นโรงเรียนวัฒนศึกษา\nพ.ศ. 2521 ขยายชั้นเรียนถึง ป.6\nปัจจุบัน เปิดสอนระดับชั้น ป.1 – ม.3 เน้นการสอนภาษาจีน มีอาคารเรียน 6 หลัง",
+    historyEn: "Founded in 1948 as Chonghua School and renamed Wattanasuksa School in 1954, offering Primary 1 to Secondary 3 with Chinese language focus.",
+    principalNameTh: "นางอรทัย ชุมพลกุล",
+    principalNameEn: "Mrs. Orathai Chumpolkul",
+    principalTitleTh: "ผู้อำนวยการโรงเรียนวัฒนศึกษา",
+    principalTitleEn: "Director of Wattanasuksa School",
+    principalPhoto: "https://drive.google.com/thumbnail?id=1I9gfOYHPcNMftZabvUzLgbctmOvkTbVt&sz=w800",
     principalQuoteTh: "เราเชื่อว่าการศึกษาที่ดีคือการสร้างพื้นที่แห่งโอกาส ความสุข และการเติบโตอย่างรอบด้านให้กับนักเรียนทุกคน",
     principalQuoteEn: "We believe great education creates space for opportunity, joy, and holistic growth for every student.",
-    statStudents: "850+",
-    statTeachers: "65+",
+    statStudents: "603",
+    statTeachers: "36",
     statAwards: "120+",
-    statFounded: "2535",
-    contactEmail: "info@watthanashuksa.ac.th",
-    contactPhone: "02-123-4567",
-    contactAddressTh: "โรงเรียนวัฒนศึกษา",
-    contactAddressEn: "Watthanashuksa School",
+    statFounded: "2491",
+    contactEmail: "office@wtn.ac.th",
+    contactPhone: "053-721266",
+    contactAddressTh: "1221 หมู่ที่ 12 ถนนพหลโยธิน ตำบลเมืองพาน อำเภอพาน จังหวัดเชียงราย 57120",
+    contactAddressEn: "1221 Moo 12, Phahonyothin Rd., Mueang Phan, Phan, Chiang Rai 57120",
     mapEmbedUrl: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3759.843820742765!2d99.73816306584577!3d19.54831759903775!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x30d771cba49caf01%3A0x459d8847386e58b4!2z4LmC4Lij4LiH4LmA4Lij4Li14Lii4LiZ4Lin4Lix4LiS4LiZ4Lio4Li24LiB4Lip4Liy!5e0!3m2!1sth!2sth!4v1797869162196!5m2!1sth!2sth",
     orgChartImage: "",
-    facebookUrl: "https://facebook.com",
-    lineUrl: "https://line.me",
-    youtubeUrl: "https://youtube.com",
+    facebookUrl: "https://www.facebook.com/WattanasuksaOfficials",
+    lineUrl: "",
+    youtubeUrl: "https://www.youtube.com/channel/UCJx5m3xT_7IFmWSRijkXAug",
     tickerEnabled: "1",
     tickerText: "",
     popupEnabled: "0",
@@ -280,19 +280,19 @@
     popupLink: "",
     popupButtonText: "ดูรายละเอียดเพิ่มเติม",
     admissionsBannerEnabled: "1",
-    admissionsBannerTitle: "เปิดรับสมัครนักเรียนใหม่ ประจำปีการศึกษา 2570",
-    admissionsBannerSub: "เปิดรับสมัครระดับชั้นอนุบาล ประถมศึกษา และมัธยมศึกษา สมัครออนไลน์หรือตรวจสอบสถานะได้ตลอด 24 ชั่วโมง",
+    admissionsBannerTitle: "เปิดรับสมัครนักเรียนใหม่ ระดับ ป.1 – ม.3 (เน้นภาษาจีน)",
+    admissionsBannerSub: "สมัครด้วยตนเองได้ที่ห้องธุรการ หรือกรอกใบสมัครออนไลน์ตลอด 24 ชม. • โทร. 053-721266",
     programsJson: "",
     agenciesJson: "",
-    seoDescription: "เว็บไซต์อย่างเป็นทางการโรงเรียนวัฒนศึกษา ศูนย์รวมข่าวสาร กิจกรรม ระบบบริการออนไลน์ เอกสาร ITA และระบบรับสมัครนักเรียน",
+    seoDescription: "โรงเรียนวัฒนศึกษา (Wattanasuksa School) อ.พาน จ.เชียงราย เปิดสอน ป.1–ม.3 เน้นภาษาจีน จรรยาดี มีวินัย ใฝ่ศึกษา พัฒนาสังคม",
     seoImage: "",
   };
 
   const DEFAULT_PROGRAMS = [
-    { icon: "🌱", title: "ระดับปฐมวัย (อนุบาล 1–3)", desc: "ส่งเสริมพัฒนาการรอบด้าน 4 มิติ ผ่านการเล่นและการลงมือปฏิบัติจริงอย่างมีความสุข" },
-    { icon: "📘", title: "ระดับประถมศึกษา (ป.1–ป.6)", desc: "ปูพื้นฐานภาษาไทย ภาษาอังกฤษ คณิตศาสตร์ วิทยาศาสตร์ และทักษะการใช้เทคโนโลยีดิจิทัล" },
-    { icon: "🧪", title: "มัธยมศึกษาตอนต้น (ม.1–ม.3)", desc: "เรียนรู้เชิงรุก (Active Learning) ค้นหาความถนัด พัฒนาโครงงาน และทักษะการทำงานเป็นทีม" },
-    { icon: "💻", title: "แผนการเรียนพิเศษ / เทคโนโลยี", desc: "มุ่งสู่ทักษะศตวรรษที่ 21 นวัตกรรม โค้ดดิ้ง และภาษาต่างประเทศ เพื่อต่อยอดสู่ระดับสูง" },
+    { icon: "📘", title: "ประถมศึกษาตอนต้น (ป.1–ป.3)", desc: "ปูพื้นฐานวิชาหลักควบคู่ภาษาจีนกลางโดยครูเจ้าของภาษา และทักษะการใช้ชีวิต" },
+    { icon: "🧪", title: "ประถมศึกษาตอนปลาย (ป.4–ป.6)", desc: "พัฒนาการคิดวิเคราะห์ ภาษาอังกฤษ–จีน วิทยาศาสตร์ และเทคโนโลยีดิจิทัล" },
+    { icon: "🎓", title: "มัธยมศึกษาตอนต้น (ม.1–ม.3)", desc: "เรียนรู้เชิงรุก (Active Learning) โครงงานนวัตกรรม และการสื่อสารภาษาต่างประเทศ" },
+    { icon: "🇨🇳", title: "เอกลักษณ์ภาษาจีน", desc: "เน้นการทักทายและการสื่อสารภาษาจีนขั้นพื้นฐาน พร้อมอาคารศูนย์วัฒนธรรมภาษาจีน" },
   ];
 
   const DEFAULT_AGENCIES = [
@@ -307,11 +307,11 @@
   let SLIDES = [
     {
       id: "slide-1",
-      imageUrl: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1400&q=80",
-      thTitle: "มุ่งสู่ความเป็นเลิศทางวิชาการและคุณธรรม",
+      imageUrl: "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1400&q=80",
+      thTitle: "จรรยาดี มีวินัย ใฝ่ศึกษา พัฒนาสังคม",
       enTitle: "Empowering Learners for a Brighter Future",
-      thSubtitle: "โรงเรียนวัฒนศึกษา — สถานศึกษาแห่งการเรียนรู้ยุคดิจิทัล เชื่อมโยงนักเรียน ครู และผู้ปกครองไว้ในที่เดียว",
-      enSubtitle: "Watthanashuksa School — A modern learning community connecting students, teachers, and parents.",
+      thSubtitle: "โรงเรียนวัฒนศึกษา — สถานศึกษาแห่งการเรียนรู้ยุคดิจิทัล ระดับ ป.1–ม.3 เน้นภาษาจีน",
+      enSubtitle: "Wattanasuksa School — Primary 1 to Secondary 3 with Chinese language focus.",
       ctaLabelTh: "เข้าสู่ระบบบริการ",
       ctaLabelEn: "Open Portal",
       ctaTarget: "portal",
@@ -497,12 +497,12 @@
       enDate: "21 Dec 2026",
       thTitle: "เปิดรับสมัครนักเรียนใหม่ ประจำปีการศึกษา 2570",
       enTitle: "New Student Admissions Open — Academic Year 2027",
-      thSummary: "เปิดรับสมัครระดับชั้นอนุบาล ประถมศึกษา และมัธยมศึกษา พร้อมทุนส่งเสริมความสามารถพิเศษ",
-      enSummary: "Admissions open for Kindergarten, Primary, and Secondary levels with talent scholarships.",
-      thBody: "โรงเรียนวัฒนศึกษาเปิดรับสมัครนักเรียนใหม่ประจำปีการศึกษา 2570 สามารถติดต่อสอบถามได้ที่ห้องธุรการ หรือติดตามรายละเอียดกำหนดการสอบคัดเลือกผ่านเว็บไซต์โรงเรียน",
-      enBody: "Watthanashuksa School welcomes applications for Academic Year 2027. Visit the Admissions Office or check the portal calendar for exam dates.",
+      thSummary: "เปิดรับสมัครระดับชั้นประถมศึกษาปีที่ 1 ถึงมัธยมศึกษาปีที่ 3 (เน้นภาษาจีน)",
+      enSummary: "Admissions open for Primary 1 to Secondary 3 (Chinese language focus).",
+      thBody: "โรงเรียนวัฒนศึกษาเปิดรับสมัครนักเรียนใหม่ ระดับ ป.1 – ม.3 สามารถติดต่อสอบถามได้ที่ห้องธุรการ โทร. 053-721266 หรือกรอกใบสมัครออนไลน์ผ่านเว็บไซต์โรงเรียน",
+      enBody: "Wattanasuksa School welcomes applications for Primary 1 to Secondary 3. Visit the Admissions Office or apply online.",
       coverImage: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=1000&q=80",
-      gallery: ["https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=900&q=80"],
+      gallery: [],
     },
     {
       id: "ann-2",
@@ -632,6 +632,29 @@
       .replace(/"/g, "&quot;");
   }
 
+  function cleanQuote(raw) {
+    return String(raw || "").trim().replace(/^[“”"']+|[“”"']+$/g, "").trim();
+  }
+
+  function stripLeadingHeading(text, patterns) {
+    const lines = String(text || "").split(/\r?\n/);
+    if (lines.length > 1) {
+      const first = lines[0].trim();
+      if (patterns.some((p) => p.test(first))) {
+        return lines.slice(1).join("\n").trim();
+      }
+    }
+    return String(text || "").trim();
+  }
+
+  function formatThaiDocDate(raw) {
+    const s = String(raw || "").trim();
+    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return s;
+    const months = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+    return `${Number(m[3])} ${months[Number(m[2]) - 1]} ${Number(m[1]) + 543}`;
+  }
+
   function convertDriveUrlClient(url, size = "w1200") {
     if (!url) return "";
     const str = String(url).trim();
@@ -694,7 +717,9 @@
     }
     if (logoImg && logoSvg) {
       if (SITE_SETTINGS.logoUrl) {
-        logoImg.src = SITE_SETTINGS.logoUrl;
+        if (logoImg.getAttribute?.("src") !== SITE_SETTINGS.logoUrl && logoImg.src !== SITE_SETTINGS.logoUrl) {
+          logoImg.src = SITE_SETTINGS.logoUrl;
+        }
         logoImg.classList.remove("hidden");
         logoSvg.classList.add("hidden");
         logoWrap?.classList.add("has-img");
@@ -751,6 +776,11 @@
     const activeSlides = SLIDES.filter((s) => s.isActive !== 0);
     const list = activeSlides.length > 0 ? activeSlides : SLIDES;
     if (state.slideIdx >= list.length) state.slideIdx = 0;
+
+    const showNav = list.length > 1;
+    $("#slidePrev")?.classList.toggle("hidden", !showNav);
+    $("#slideNext")?.classList.toggle("hidden", !showNav);
+    $("#slideDots")?.classList.toggle("hidden", !showNav);
 
     $("#homeSlider").innerHTML = list
       .map(
@@ -989,7 +1019,7 @@
       </div>
       <div>
         <span class="section-eyebrow">${state.lang === "th" ? "สารจากผู้บริหาร" : "DIRECTOR'S MESSAGE"}</span>
-        <p class="director-quote">“${escapeHtml(state.lang === "th" ? SITE_SETTINGS.principalQuoteTh : SITE_SETTINGS.principalQuoteEn)}”</p>
+        <p class="director-quote">“${escapeHtml(cleanQuote(state.lang === "th" ? SITE_SETTINGS.principalQuoteTh : SITE_SETTINGS.principalQuoteEn))}”</p>
         <div class="director-name">${escapeHtml(state.lang === "th" ? SITE_SETTINGS.principalNameTh : SITE_SETTINGS.principalNameEn)}</div>
         <div class="director-role">${escapeHtml(state.lang === "th" ? SITE_SETTINGS.principalTitleTh : SITE_SETTINGS.principalTitleEn)}</div>
       </div>
@@ -1219,7 +1249,7 @@
           ${
             board.length > 0
               ? `<div class="org-connector"></div>
-                 <div class="org-tier">
+                 <div class="org-tier${board.length > 1 ? " has-branches" : ""}">
                    ${board
                      .slice(0, 6)
                      .map(
@@ -1255,19 +1285,22 @@
 
   // ==================== ABOUT PAGE ====================
   function renderAboutPage() {
+    const historyText = stripLeadingHeading(state.lang === "th" ? SITE_SETTINGS.historyTh : SITE_SETTINGS.historyEn, [/^ประวัติ/]);
+    const visionText = stripLeadingHeading(state.lang === "th" ? SITE_SETTINGS.visionTh : SITE_SETTINGS.visionEn, [/^วิสัยทัศน์/i, /^vision/i]);
+    const missionText = stripLeadingHeading(state.lang === "th" ? SITE_SETTINGS.missionTh : SITE_SETTINGS.missionEn, [/^พันธกิจ/i, /^mission/i]);
     $("#aboutContent").innerHTML = `
       <div class="about-grid">
         <article class="about-card">
           <h3>${state.lang === "th" ? "ประวัติความเป็นมา" : "School History"}</h3>
-          <p>${escapeHtml(state.lang === "th" ? SITE_SETTINGS.historyTh : SITE_SETTINGS.historyEn)}</p>
+          <p style="white-space:pre-line">${escapeHtml(historyText)}</p>
         </article>
         <article class="about-card">
           <h3>${state.lang === "th" ? "วิสัยทัศน์ (Vision)" : "Vision"}</h3>
-          <p>${escapeHtml(state.lang === "th" ? SITE_SETTINGS.visionTh : SITE_SETTINGS.visionEn)}</p>
+          <p style="white-space:pre-line">${escapeHtml(visionText)}</p>
         </article>
         <article class="about-card">
           <h3>${state.lang === "th" ? "พันธกิจ (Mission)" : "Mission"}</h3>
-          <p>${escapeHtml(state.lang === "th" ? SITE_SETTINGS.missionTh : SITE_SETTINGS.missionEn)}</p>
+          <p style="white-space:pre-line">${escapeHtml(missionText)}</p>
         </article>
       </div>
       <div class="director-card">
@@ -1276,7 +1309,7 @@
         </div>
         <div>
           <span class="section-eyebrow">${state.lang === "th" ? "ผู้บริหารสถานศึกษา" : "LEADERSHIP"}</span>
-          <p class="director-quote">“${escapeHtml(state.lang === "th" ? SITE_SETTINGS.principalQuoteTh : SITE_SETTINGS.principalQuoteEn)}”</p>
+          <p class="director-quote">“${escapeHtml(cleanQuote(state.lang === "th" ? SITE_SETTINGS.principalQuoteTh : SITE_SETTINGS.principalQuoteEn))}”</p>
           <div class="director-name">${escapeHtml(state.lang === "th" ? SITE_SETTINGS.principalNameTh : SITE_SETTINGS.principalNameEn)}</div>
           <div class="director-role">${escapeHtml(state.lang === "th" ? SITE_SETTINGS.principalTitleTh : SITE_SETTINGS.principalTitleEn)}</div>
         </div>
@@ -1478,7 +1511,7 @@
             ${escapeHtml(d.title)}
             <span class="doc-dl-badge" data-doc-count="${escapeHtml(d.id)}">📥 ${Number(d.downloadCount || 0).toLocaleString()} ครั้ง</span>
           </div>
-          <div class="doc-desc">${escapeHtml(d.category)}${d.docDate ? ` • ${escapeHtml(d.docDate)}` : ""}${d.description ? ` — ${escapeHtml(d.description)}` : ""}</div>
+          <div class="doc-desc">${escapeHtml(d.category)}${d.docDate ? ` • ${escapeHtml(state.lang === "th" ? formatThaiDocDate(d.docDate) : d.docDate)}` : ""}${d.description ? ` — ${escapeHtml(d.description)}` : ""}</div>
         </div>
         <a href="${escapeHtml(d.fileUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" data-doc-download="${escapeHtml(d.id)}">
           ดาวน์โหลด / เปิดดู ↗
@@ -1521,7 +1554,7 @@
     if (filtered.length === 0) {
       grid.innerHTML = `<p class="panel-desc" style="grid-column:1/-1;text-align:center;padding:24px 0">${
         active.length === 0
-          ? "ยังไม่มีข้อมูลรางวัลและผลงานในระบบ — ผู้ดูแลสามารถเพิ่มได้ที่หลังบ้าน เมนู “รางวัล & ผลงาน”"
+          ? "ขณะนี้อยู่ระหว่างอัปเดตข้อมูลรางวัลและผลงานความภาคภูมิใจของโรงเรียน"
           : "ไม่พบรางวัลที่ตรงกับเงื่อนไขการค้นหา"
       }</p>`;
       return;
@@ -1564,11 +1597,11 @@
             </div>
             <div class="contact-row">
               <div class="contact-row-label">${state.lang === "th" ? "โทรศัพท์" : "Phone"}</div>
-              <div class="contact-row-val">${escapeHtml(SITE_SETTINGS.contactPhone)}</div>
+              <div class="contact-row-val"><a href="tel:${escapeHtml(String(SITE_SETTINGS.contactPhone || "").replace(/[^0-9+]/g, ""))}" style="color:inherit;text-decoration:underline">${escapeHtml(SITE_SETTINGS.contactPhone)}</a></div>
             </div>
             <div class="contact-row">
               <div class="contact-row-label">${state.lang === "th" ? "อีเมล" : "Email"}</div>
-              <div class="contact-row-val">${escapeHtml(SITE_SETTINGS.contactEmail)}</div>
+              <div class="contact-row-val"><a href="mailto:${escapeHtml(SITE_SETTINGS.contactEmail)}" style="color:inherit;text-decoration:underline">${escapeHtml(SITE_SETTINGS.contactEmail)}</a></div>
             </div>
           </div>
           <div class="social-links">
@@ -1577,7 +1610,7 @@
             ${SITE_SETTINGS.youtubeUrl ? `<a class="btn btn-secondary btn-sm" target="_blank" rel="noopener noreferrer" href="${escapeHtml(SITE_SETTINGS.youtubeUrl)}">YouTube ↗</a>` : ""}
           </div>
         </div>
-        <div>${mapHtml}</div>
+        <div class="contact-map-card">${mapHtml}</div>
       </div>
       <div class="feedback-banner-card">
         <div>
@@ -2004,7 +2037,7 @@
     if (filtered.length === 0) {
       grid.innerHTML = `<p class="panel-desc" style="grid-column:1/-1;text-align:center;padding:24px 0">${
         active.length === 0
-          ? "ยังไม่มีเว็บไซต์ครูในระบบ — ผู้ดูแลสามารถเพิ่มได้ที่หลังบ้าน เมนู “เว็บครู & สื่อการสอน”"
+          ? "ขณะนี้อยู่ระหว่างรวบรวมข้อมูลเว็บไซต์และสื่อการสอนของคณะครู"
           : "ไม่พบเว็บไซต์ครูที่ตรงกับคำค้นหา"
       }</p>`;
       return;

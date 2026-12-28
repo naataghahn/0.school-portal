@@ -503,6 +503,7 @@
             <button type="button" class="btn btn-secondary btn-sm" data-jump-tab="menus">🧭 จัดการเมนูย่อย</button>
             <button type="button" class="btn btn-secondary btn-sm" data-jump-tab="admissions">📝 ตรวจใบสมัครเรียน</button>
             <button type="button" class="btn btn-secondary btn-sm" data-jump-tab="settings">⚙️ ตั้งค่าข้อมูลโรงเรียน</button>
+            <button type="button" id="migrateWtnBtn" class="btn btn-dark btn-sm">📥 นำเข้าข้อมูลจริงจาก www.wtn.ac.th</button>
           </div>
         </div>
         <div class="panel">
@@ -532,6 +533,16 @@
         el.addEventListener("click", () => switchTab(el.dataset.jumpTab))
       );
       area.querySelector("#refreshAuditBtn")?.addEventListener("click", loadDashboardMeta);
+      area.querySelector("#migrateWtnBtn")?.addEventListener("click", async () => {
+        if (!confirm("นำเข้าข้อมูลจริงจาก www.wtn.ac.th (ชื่ออังกฤษ, คำขวัญ, ประวัติ 2491, วิสัยทัศน์, พันธกิจ, ป.1–ม.3, ผู้บริหาร, MIS/HR/Kiosk/SIS, SAR 2568) ลง school-db ใช่ไหม?")) return;
+        const btn = area.querySelector("#migrateWtnBtn");
+        if (btn) btn.disabled = true;
+        const out = await callAdminApi("migrate_wtn_data", {});
+        if (btn) btn.disabled = false;
+        if (out && out.ok) {
+          showStatus("นำเข้าข้อมูลจริงจาก www.wtn.ac.th ลง school-db เรียบร้อยแล้ว!");
+        }
+      });
       return;
     }
 

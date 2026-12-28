@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/styles.css?v=20261228f" />
+  <link rel="stylesheet" href="/styles.css?v=20261228g" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -48,7 +48,7 @@
           <img
             id="brandLogoImg"
             class="brand-logo-img"
-            src="https://drive.google.com/thumbnail?id=1I9gfOYHPcNMftZabvUzLgbctmOvkTbVt&sz=w500"
+            src="https://drive.google.com/thumbnail?id=1I9gfOYHPcNMftZabvUzLgbctmOvkTbVt&sz=w800"
             alt="School Logo"
           />
           <svg id="brandLogoSvg" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -140,6 +140,7 @@
           <a href="/news" class="nav-link" data-nav="news" data-i18n="navNews">ข่าวและแกลเลอรี</a>
           <a href="/staff" class="nav-link" data-nav="staff" data-i18n="navStaff">บุคลากร</a>
           <a href="/teachers" class="nav-link" data-nav="teachers" data-i18n="navTeachers">เว็บครู</a>
+          <a href="/awards" class="nav-link" data-nav="awards">รางวัล &amp; ผลงาน</a>
           <a href="/docs" class="nav-link" data-nav="docs" data-i18n="navDocs">เอกสาร &amp; ITA</a>
           <a href="/portal" class="nav-link nav-link-portal" data-nav="portal" data-i18n="navPortal">ระบบบริการ</a>
           <a href="/contact" class="nav-link" data-nav="contact" data-i18n="navContact">ติดต่อเรา</a>
@@ -154,6 +155,7 @@
       <a href="/news" class="mobile-nav-link" data-nav="news" data-i18n="navNews">ข่าวและแกลเลอรี</a>
       <a href="/staff" class="mobile-nav-link" data-nav="staff" data-i18n="navStaff">บุคลากร</a>
       <a href="/teachers" class="mobile-nav-link" data-nav="teachers" data-i18n="navTeachers">เว็บครู</a>
+      <a href="/awards" class="mobile-nav-link" data-nav="awards">รางวัล &amp; ผลงาน</a>
       <a href="/docs" class="mobile-nav-link" data-nav="docs" data-i18n="navDocs">เอกสาร &amp; ITA</a>
       <a href="/portal" class="mobile-nav-link" data-nav="portal" data-i18n="navPortal">ระบบบริการ</a>
       <a href="/contact" class="mobile-nav-link" data-nav="contact" data-i18n="navContact">ติดต่อเรา</a>
@@ -207,8 +209,8 @@
         <div class="admission-cta-card">
           <div class="admission-cta-text">
             <span class="admission-cta-pill">🎓 ADMISSIONS OPEN</span>
-            <h2 id="admBannerTitle" class="admission-cta-title">เปิดรับสมัครนักเรียนใหม่ ประจำปีการศึกษา 2570</h2>
-            <p id="admBannerSub" class="admission-cta-sub">เปิดรับสมัครระดับชั้นอนุบาล ประถมศึกษา และมัธยมศึกษา สมัครออนไลน์หรือตรวจสอบสถานะได้ตลอด 24 ชั่วโมง</p>
+            <h2 id="admBannerTitle" class="admission-cta-title">เปิดรับสมัครนักเรียนใหม่ ระดับ ป.1 – ม.3 (เน้นภาษาจีน)</h2>
+            <p id="admBannerSub" class="admission-cta-sub">สมัครด้วยตนเองได้ที่ห้องธุรการ หรือกรอกใบสมัครออนไลน์ตลอด 24 ชม. • โทร. 053-721266</p>
           </div>
           <div class="admission-cta-actions">
             <button type="button" class="btn btn-dark" data-open-admission="1">📝 สมัครเรียนออนไลน์</button>
@@ -715,7 +717,7 @@
     <div class="footer-bottom">
       <div class="container footer-bottom-inner">
         <p data-i18n="footerCopy">© 2569 โรงเรียนวัฒนศึกษา — งานเทคโนโลยีสารสนเทศเพื่อการศึกษา</p>
-        <p>Powered by Cloudflare Pages &amp; school-db</p>
+        <p>โรงเรียนวัฒนศึกษา (Wattanasuksa School)</p>
       </div>
     </div>
   </footer>
@@ -728,7 +730,7 @@
         <div class="login-logo-wrap">
           <img
             id="loginLogoImg"
-            src="https://drive.google.com/thumbnail?id=1I9gfOYHPcNMftZabvUzLgbctmOvkTbVt&sz=w500"
+            src="https://drive.google.com/thumbnail?id=1I9gfOYHPcNMftZabvUzLgbctmOvkTbVt&sz=w800"
             alt="School Logo"
           />
         </div>
@@ -758,7 +760,7 @@
                 <path d="M7 11V7a5 5 0 0 1 10 0v4" />
               </svg>
             </span>
-            <input type="password" id="loginPassword" required placeholder="วันเกิด เช่น 07012560 หรือรหัสผ่าน" />
+            <input type="password" id="loginPassword" autocomplete="current-password" required placeholder="วันเกิด เช่น 07012560 หรือรหัสผ่าน" />
           </div>
           <small class="field-hint" data-i18n="studentPassHint">
             💡 นักเรียน: เกิดวันที่ 7 มกราคม 2560 ให้ป้อนเลข 07012560
@@ -803,7 +805,7 @@
     <button type="button" class="lightbox-close" data-close-modal="lightboxModal" aria-label="Close">✕</button>
     <button type="button" class="lightbox-nav prev" id="lightboxPrev" aria-label="Previous photo">‹</button>
     <div class="lightbox-stage">
-      <img id="lightboxImg" src="" alt="Gallery Photo" />
+      <img id="lightboxImg" alt="Gallery Photo" />
       <p id="lightboxCaption" class="lightbox-caption"></p>
     </div>
     <button type="button" class="lightbox-nav next" id="lightboxNext" aria-label="Next photo">›</button>
@@ -832,13 +834,15 @@
             <div class="form-group">
               <label data-i18n="admLevel">ระดับชั้นที่สมัคร</label>
               <select name="level" required>
-                <option value="อนุบาล 1">อนุบาล 1</option>
-                <option value="อนุบาล 2">อนุบาล 2</option>
-                <option value="อนุบาล 3">อนุบาล 3</option>
-                <option value="ประถมศึกษาปีที่ 1">ประถมศึกษาปีที่ 1</option>
-                <option value="มัธยมศึกษาปีที่ 1">มัธยมศึกษาปีที่ 1</option>
-                <option value="มัธยมศึกษาปีที่ 4">มัธยมศึกษาปีที่ 4</option>
-                <option value="ย้ายเข้า / ระดับอื่น">ย้ายเข้า / ระดับอื่น</option>
+                <option value="ประถมศึกษาปีที่ 1">ประถมศึกษาปีที่ 1 (ป.1)</option>
+                <option value="ประถมศึกษาปีที่ 2">ประถมศึกษาปีที่ 2 (ป.2)</option>
+                <option value="ประถมศึกษาปีที่ 3">ประถมศึกษาปีที่ 3 (ป.3)</option>
+                <option value="ประถมศึกษาปีที่ 4">ประถมศึกษาปีที่ 4 (ป.4)</option>
+                <option value="ประถมศึกษาปีที่ 5">ประถมศึกษาปีที่ 5 (ป.5)</option>
+                <option value="ประถมศึกษาปีที่ 6">ประถมศึกษาปีที่ 6 (ป.6)</option>
+                <option value="มัธยมศึกษาปีที่ 1">มัธยมศึกษาปีที่ 1 (ม.1)</option>
+                <option value="มัธยมศึกษาปีที่ 2">มัธยมศึกษาปีที่ 2 (ม.2)</option>
+                <option value="มัธยมศึกษาปีที่ 3">มัธยมศึกษาปีที่ 3 (ม.3)</option>
               </select>
             </div>
             <div class="form-group">
@@ -955,8 +959,12 @@
       </button>
     </div>
     <button type="button" id="fabToggle" class="fab-toggle" aria-label="ติดต่อด่วน" aria-expanded="false">
-      <span class="fab-icon-open">💬</span>
-      <span class="fab-icon-close hidden">✕</span>
+      <span class="fab-icon-open" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+      </span>
+      <span class="fab-icon-close hidden" aria-hidden="true">✕</span>
     </button>
   </div>
 
@@ -965,7 +973,7 @@
     <div class="modal-card splash-modal-card">
       <button type="button" class="icon-btn-sm modal-close splash-close-btn" id="splashCloseBtn" data-close-modal="splashPopupModal" aria-label="Close">✕</button>
       <div id="splashImageWrap" class="splash-image-wrap hidden">
-        <img id="splashPopupImg" class="splash-img" src="" alt="Announcement" />
+        <img id="splashPopupImg" class="splash-img" alt="Announcement" />
       </div>
       <div class="splash-body">
         <h3 id="splashPopupTitle" class="splash-title"></h3>
@@ -1121,6 +1129,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=20261228f"></script>
+  <script src="/app.js?v=20261228g"></script>
 </body>
 </html>
