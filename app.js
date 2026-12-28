@@ -783,10 +783,52 @@
     }, 6000);
   }
 
+  function getPublishedNews() {
+    return ANNOUNCEMENTS.filter((a) => a.isActive !== 0).sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0));
+  }
+
+  function getYoutubeEmbedUrl(url) {
+    const str = String(url || "").trim();
+    if (!str) return "";
+    const m = str.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+    return m && m[1] ? `https://www.youtube.com/embed/${m[1]}` : "";
+  }
+
+  function formatNewsBodyHtml(rawText) {
+    const safe = escapeHtml(rawText || "");
+    const lines = safe.split(/\r?\n/);
+    const out = [];
+    let inList = false;
+
+    const inlineFormat = (line) =>
+      line
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="news-inline-link">$1 ↗</a>');
+
+    for (const rawLine of lines) {
+      const trimmed = rawLine.trim();
+      if (trimmed.startsWith("### ")) {
+        if (inList) { out.push("</ul>"); inList = false; }
+        out.push(`<h4 class="news-body-heading">${inlineFormat(trimmed.slice(4))}</h4>`);
+      } else if (trimmed.startsWith("- ")) {
+        if (!inList) { out.push('<ul class="news-body-list">'); inList = true; }
+        out.push(`<li>${inlineFormat(trimmed.slice(2))}</li>`);
+      } else if (trimmed === "") {
+        if (inList) { out.push("</ul>"); inList = false; }
+      } else {
+        if (inList) { out.push("</ul>"); inList = false; }
+        out.push(`<p>${inlineFormat(trimmed)}</p>`);
+      }
+    }
+    if (inList) out.push("</ul>");
+    return out.join("");
+  }
+
   function newsCardHTML(a) {
     const tagKey = a.cat === "urgent" ? "newsUrgent" : a.cat === "academic" ? "newsAcademic" : "newsActivity";
+    const pinBadge = a.isPinned ? `<span class="news-pin-badge">📌 ${state.lang === "th" ? "ปักหมุด" : "Pinned"}</span>` : "";
     const coverHtml = a.coverImage
-      ? `<img src="${escapeHtml(a.coverImage)}" alt="${escapeHtml(state.lang === "th" ? a.thTitle : a.enTitle)}" loading="lazy" />`
+      ? `<img src="${escapeHtml(a.coverImage)}" alt="${escapeHtml(state.lang === "th" ? a.thTitle : a.enTitle)}" loading="lazy" decoding="async" />`
       : `<div class="news-card-cover-placeholder">${escapeHtml(state.lang === "th" ? SITE_SETTINGS.schoolNameTh : SITE_SETTINGS.schoolNameEn)}</div>`;
 
     return `
@@ -794,6 +836,7 @@
         <div class="news-card-cover">${coverHtml}</div>
         <div class="news-card-body">
           <div class="news-meta">
+            ${pinBadge}
             <span class="news-tag ${a.cat}">${t(tagKey)}</span>
             <span class="news-date">${escapeHtml(state.lang === "th" ? a.thDate : a.enDate)}</span>
           </div>
@@ -834,7 +877,7 @@
         .map((txt) => `<span class="ticker-item"><span class="ticker-dot"></span>${escapeHtml(txt)}</span>`)
         .join("");
     } else {
-      const topNews = ANNOUNCEMENTS.slice(0, 4);
+      const topNews = getPublishedNews().slice(0, 4);
       if (topNews.length === 0) {
         bar.classList.add("hidden");
         return;
@@ -887,15 +930,16 @@
     `;
 
     // Latest News — Magazine layout (1 featured lead + up to 3 compact side cards)
-    const latest = ANNOUNCEMENTS.slice(0, 4);
+    const latest = getPublishedNews().slice(0, 4);
     if (latest.length === 0) {
       $("#homeLatestNews").innerHTML = `<p class="panel-desc">${state.lang === "th" ? "ยังไม่มีข่าวประชาสัมพันธ์" : "No announcements yet."}</p>`;
     } else {
       const lead = latest[0];
       const sideItems = latest.slice(1);
       const leadTagKey = lead.cat === "urgent" ? "newsUrgent" : lead.cat === "academic" ? "newsAcademic" : "newsActivity";
+      const leadPin = lead.isPinned ? `<span class="news-pin-badge">📌 ${state.lang === "th" ? "ปักหมุด" : "Pinned"}</span>` : "";
       const leadCover = lead.coverImage
-        ? `<img src="${escapeHtml(lead.coverImage)}" alt="${escapeHtml(state.lang === "th" ? lead.thTitle : lead.enTitle)}" loading="lazy" />`
+        ? `<img src="${escapeHtml(lead.coverImage)}" alt="${escapeHtml(state.lang === "th" ? lead.thTitle : lead.enTitle)}" loading="lazy" decoding="async" />`
         : `<div class="news-card-cover-placeholder">${escapeHtml(state.lang === "th" ? SITE_SETTINGS.schoolNameTh : SITE_SETTINGS.schoolNameEn)}</div>`;
 
       const leadHtml = `
@@ -903,6 +947,7 @@
           <div class="news-card-cover">${leadCover}</div>
           <div class="news-card-body">
             <div class="news-meta">
+              ${leadPin}
               <span class="news-tag ${lead.cat}">${t(leadTagKey)}</span>
               <span class="news-date">${escapeHtml(state.lang === "th" ? lead.thDate : lead.enDate)}</span>
             </div>
@@ -915,14 +960,16 @@
       const sideHtml = sideItems
         .map((a) => {
           const tagKey = a.cat === "urgent" ? "newsUrgent" : a.cat === "academic" ? "newsAcademic" : "newsActivity";
+          const pinBadge = a.isPinned ? `<span class="news-pin-badge">📌</span>` : "";
           const thumb = a.coverImage
-            ? `<img src="${escapeHtml(a.coverImage)}" alt="${escapeHtml(state.lang === "th" ? a.thTitle : a.enTitle)}" loading="lazy" />`
+            ? `<img src="${escapeHtml(a.coverImage)}" alt="${escapeHtml(state.lang === "th" ? a.thTitle : a.enTitle)}" loading="lazy" decoding="async" />`
             : `<div class="news-card-cover-placeholder" style="font-size:0.7rem">${escapeHtml(state.lang === "th" ? "ข่าว" : "NEWS")}</div>`;
           return `
             <article class="news-mag-side" data-news-id="${escapeHtml(a.id)}" tabindex="0">
               <div class="news-mag-side-cover">${thumb}</div>
               <div class="news-mag-side-body">
                 <div class="news-meta">
+                  ${pinBadge}
                   <span class="news-tag ${a.cat}">${t(tagKey)}</span>
                   <span class="news-date">${escapeHtml(state.lang === "th" ? a.thDate : a.enDate)}</span>
                 </div>
@@ -1131,7 +1178,7 @@
 
   function renderNewsPage() {
     const q = state.newsSearch.trim().toLowerCase();
-    const filteredNews = ANNOUNCEMENTS.filter((a) => {
+    const filteredNews = getPublishedNews().filter((a) => {
       const matchCat = state.newsFilter === "all" || a.cat === state.newsFilter;
       const matchQ =
         !q ||
@@ -1463,7 +1510,7 @@
 
   function renderAnnouncements() {
     const q = state.searchQuery.trim().toLowerCase();
-    const items = ANNOUNCEMENTS.filter((a) => {
+    const items = getPublishedNews().filter((a) => {
       const matchCat = state.newsFilter === "all" || a.cat === state.newsFilter;
       const matchSearch =
         !q ||
@@ -1882,17 +1929,24 @@
   }
 
   function openNewsDetail(newsId, options = {}) {
-    const ann = ANNOUNCEMENTS.find((a) => a.id === newsId);
+    const ann = getPublishedNews().find((a) => a.id === newsId);
     if (!ann) return false;
     const tagKey = ann.cat === "urgent" ? "newsUrgent" : ann.cat === "academic" ? "newsAcademic" : "newsActivity";
     const title = state.lang === "th" ? ann.thTitle : ann.enTitle;
-    $("#detailModalBadge").textContent = t(tagKey);
+    $("#detailModalBadge").textContent = (ann.isPinned ? "📌 " : "") + t(tagKey);
     $("#detailModalTitle").textContent = title;
     $("#detailModalMeta").textContent = state.lang === "th" ? ann.thDate : ann.enDate;
 
     const allPhotos = [ann.coverImage, ...(ann.gallery || [])].filter(Boolean);
     const coverHtml = ann.coverImage
       ? `<img class="detail-cover-img" src="${escapeHtml(ann.coverImage)}" alt="Cover" data-news-photo="0" style="cursor:pointer" />`
+      : "";
+    const ytEmbed = getYoutubeEmbedUrl(ann.videoUrl);
+    const videoHtml = ytEmbed
+      ? `<div class="news-video-wrap"><iframe src="${escapeHtml(ytEmbed)}" title="YouTube video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`
+      : "";
+    const attachHtml = ann.attachmentUrl
+      ? `<div class="news-attach-box"><a href="${escapeHtml(ann.attachmentUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">📎 ${state.lang === "th" ? "ดาวน์โหลดไฟล์แนบ / เอกสารประกอบข่าว ↗" : "Download Attachment ↗"}</a></div>`
       : "";
     const extraPhotosHtml =
       ann.gallery && ann.gallery.length > 0
@@ -1903,7 +1957,9 @@
 
     $("#detailModalBody").innerHTML = `
       ${coverHtml}
-      <p style="white-space:pre-line">${escapeHtml(state.lang === "th" ? ann.thBody : ann.enBody)}</p>
+      <div class="news-rich-body">${formatNewsBodyHtml(state.lang === "th" ? ann.thBody : ann.enBody)}</div>
+      ${videoHtml}
+      ${attachHtml}
       ${extraPhotosHtml}
     `;
 

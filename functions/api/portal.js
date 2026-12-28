@@ -66,7 +66,10 @@ export async function onRequestGet(context) {
       safeAll(env.DB, "SELECT TeacherID, Name, Role, Assigned_Class, Pic FROM Teachers ORDER BY Role ASC, Name ASC"),
       safeAll(env.DB, "SELECT key, value FROM portal_settings"),
       safeAll(env.DB, "SELECT id, icon, category, roles, th_title, en_title, th_desc, en_desc, url, color, sort_order, is_active FROM portal_services ORDER BY sort_order ASC"),
-      safeAll(env.DB, "SELECT id, cat, th_date, en_date, th_title, en_title, th_summary, en_summary, th_body, en_body, cover_image, gallery_json FROM portal_announcements ORDER BY created_at DESC LIMIT 30"),
+      safeAll(
+        env.DB,
+        "SELECT id, cat, th_date, en_date, th_title, en_title, th_summary, en_summary, th_body, en_body, cover_image, gallery_json, is_pinned, is_active, video_url, attachment_url FROM portal_announcements ORDER BY is_pinned DESC, created_at DESC LIMIT 40"
+      ),
       safeAll(env.DB, "SELECT id, event_date, event_time, th_title, en_title FROM portal_events ORDER BY event_date ASC LIMIT 50"),
       safeAll(env.DB, "SELECT id, image_url, th_title, en_title, th_subtitle, en_subtitle, cta_label_th, cta_label_en, cta_target, sort_order, is_active FROM portal_slides ORDER BY sort_order ASC"),
       safeAll(env.DB, "SELECT id, album, image_url, th_caption, en_caption, event_date, sort_order FROM portal_gallery ORDER BY sort_order ASC, event_date DESC"),
@@ -76,12 +79,18 @@ export async function onRequestGet(context) {
       safeAll(env.DB, "SELECT id, teacher_name, position, department, site_type, title, description, url, photo_url, sort_order, is_active FROM portal_teacher_sites ORDER BY sort_order ASC, teacher_name ASC"),
     ]);
 
-    // Fallback query if portal_announcements doesn't have cover_image/gallery_json yet
+    // Fallback query if portal_announcements doesn't have newer columns yet
     let announcementsRows = announcementsRowsV3;
     if (announcementsRows === null) {
       announcementsRows = await safeAll(
         env.DB,
-        "SELECT id, cat, th_date, en_date, th_title, en_title, th_summary, en_summary, th_body, en_body FROM portal_announcements ORDER BY created_at DESC LIMIT 30"
+        "SELECT id, cat, th_date, en_date, th_title, en_title, th_summary, en_summary, th_body, en_body, cover_image, gallery_json FROM portal_announcements ORDER BY created_at DESC LIMIT 40"
+      );
+    }
+    if (announcementsRows === null) {
+      announcementsRows = await safeAll(
+        env.DB,
+        "SELECT id, cat, th_date, en_date, th_title, en_title, th_summary, en_summary, th_body, en_body FROM portal_announcements ORDER BY created_at DESC LIMIT 40"
       );
     }
 
@@ -245,6 +254,10 @@ function mapAnnouncements(rows) {
     enBody: row.en_body,
     coverImage: convertDriveUrl(row.cover_image || "", "w1200"),
     gallery: safeJsonArray(row.gallery_json),
+    isPinned: row.is_pinned ?? 0,
+    isActive: row.is_active ?? 1,
+    videoUrl: row.video_url || "",
+    attachmentUrl: row.attachment_url || "",
   }));
 }
 

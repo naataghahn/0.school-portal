@@ -1,6 +1,6 @@
 // Cloudflare Pages Function: POST /api/admin
 // Protected CRUD endpoint for school website & portal tables in school-db.
-import { verifyAdminToken } from "../../lib/auth.js";
+import { getAdminActor } from "../../lib/auth.js";
 
 function convertDriveUrl(url, size = "w1200") {
   if (!url) return "";
@@ -76,6 +76,15 @@ async function ensurePortalSchema(db) {
       title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', url TEXT NOT NULL,
       photo_url TEXT NOT NULL DEFAULT '', sort_order INTEGER NOT NULL DEFAULT 0, is_active INTEGER NOT NULL DEFAULT 1
     )`,
+    `CREATE TABLE IF NOT EXISTS portal_audit_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      actor_id TEXT NOT NULL DEFAULT '',
+      actor_name TEXT NOT NULL DEFAULT '',
+      action TEXT NOT NULL,
+      target_id TEXT NOT NULL DEFAULT '',
+      summary TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`,
   ];
   for (const sql of ddl) {
     await db.prepare(sql).run();
@@ -84,6 +93,10 @@ async function ensurePortalSchema(db) {
     "ALTER TABLE portal_services ADD COLUMN color TEXT NOT NULL DEFAULT '#eab308'",
     "ALTER TABLE portal_announcements ADD COLUMN cover_image TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE portal_announcements ADD COLUMN gallery_json TEXT NOT NULL DEFAULT '[]'",
+    "ALTER TABLE portal_announcements ADD COLUMN is_pinned INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE portal_announcements ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1",
+    "ALTER TABLE portal_announcements ADD COLUMN video_url TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE portal_announcements ADD COLUMN attachment_url TEXT NOT NULL DEFAULT ''",
   ];
   for (const sql of alters) {
     try {
@@ -94,6 +107,25 @@ async function ensurePortalSchema(db) {
   }
 }
 
+async function writeAuditLog(db, actor, action, targetId = "", summary = "") {
+  try {
+    await db
+      .prepare(
+        "INSERT INTO portal_audit_logs (actor_id, actor_name, action, target_id, summary) VALUES (?, ?, ?, ?, ?)"
+      )
+      .bind(
+        String(actor?.teacherId || ""),
+        String(actor?.name || "Admin"),
+        String(action || ""),
+        String(targetId || ""),
+        String(summary || "").slice(0, 240)
+      )
+      .run();
+  } catch {
+    // Non-fatal
+  }
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
@@ -101,8 +133,8 @@ export async function onRequestPost(context) {
     return Response.json({ ok: false, error: "D1 binding 'DB' (school-db) is not configured" }, { status: 503 });
   }
 
-  const isAuthorized = await verifyAdminToken(request, env);
-  if (!isAuthorized) {
+  const actor = await getAdminActor(request, env);
+  if (!actor) {
     return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
 
@@ -118,6 +150,38 @@ export async function onRequestPost(context) {
 
   try {
     await ensurePortalSchema(env.DB);
+
+    if (action === "get_dashboard_meta") {
+      const [admRows, fbRows, auditRows] = await Promise.all([
+        env.DB.prepare("SELECT status, COUNT(*) as cnt FROM portal_admissions GROUP BY status").all(),
+        env.DB.prepare("SELECT status, COUNT(*) as cnt FROM portal_feedback GROUP BY status").all(),
+        env.DB.prepare(
+          "SELECT id, actor_id, actor_name, action, target_id, summary, created_at FROM portal_audit_logs ORDER BY id DESC LIMIT 30"
+        ).all(),
+      ]);
+      let totalAdmissions = 0;
+      let pendingAdmissions = 0;
+      for (const r of admRows?.results || []) {
+        const c = Number(r.cnt || 0);
+        totalAdmissions += c;
+        if (r.status === "รอตรวจสอบ") pendingAdmissions += c;
+      }
+      let totalFeedback = 0;
+      let pendingFeedback = 0;
+      for (const r of fbRows?.results || []) {
+        const c = Number(r.cnt || 0);
+        totalFeedback += c;
+        if (r.status === "รับเรื่องแล้ว" || r.status === "กำลังดำเนินการ") pendingFeedback += c;
+      }
+      return Response.json({
+        ok: true,
+        pendingAdmissions,
+        totalAdmissions,
+        pendingFeedback,
+        totalFeedback,
+        auditLogs: auditRows?.results || [],
+      });
+    }
     if (action === "upsert_service") {
       const id = String(data.id || "").trim() || `svc-${Date.now()}`;
       const icon = String(data.icon || "book");
@@ -155,6 +219,7 @@ export async function onRequestPost(context) {
         .bind(id, icon, category, roles, thTitle, enTitle, thDesc, enDesc, url, color, sortOrder, isActive)
         .run();
 
+      await writeAuditLog(env.DB, actor, "upsert_service", id, `บันทึกระบบบริการ: ${thTitle}`);
       return Response.json({ ok: true, id });
     }
 
@@ -162,6 +227,7 @@ export async function onRequestPost(context) {
       const id = String(data.id || "").trim();
       if (!id) return Response.json({ ok: false, error: "Missing service id" }, { status: 400 });
       await env.DB.prepare("DELETE FROM portal_services WHERE id = ?").bind(id).run();
+      await writeAuditLog(env.DB, actor, "delete_service", id, "ลบระบบบริการ");
       return Response.json({ ok: true });
     }
 
@@ -170,6 +236,7 @@ export async function onRequestPost(context) {
       const isActive = data.isActive === 0 || data.isActive === false ? 0 : 1;
       if (!id) return Response.json({ ok: false, error: "Missing service id" }, { status: 400 });
       await env.DB.prepare("UPDATE portal_services SET is_active = ? WHERE id = ?").bind(isActive, id).run();
+      await writeAuditLog(env.DB, actor, "toggle_service_active", id, isActive ? "แสดงระบบบริการ" : "ซ่อนระบบบริการ");
       return Response.json({ ok: true });
     }
 
@@ -181,6 +248,7 @@ export async function onRequestPost(context) {
           env.DB.prepare("UPDATE portal_services SET sort_order = ? WHERE id = ?").bind(Number(it.sortOrder ?? idx + 1), String(it.id))
         );
       if (stmts.length > 0) await env.DB.batch(stmts);
+      await writeAuditLog(env.DB, actor, "reorder_services", "", `จัดเรียงระบบบริการ (${stmts.length} รายการ)`);
       return Response.json({ ok: true });
     }
 
@@ -196,6 +264,10 @@ export async function onRequestPost(context) {
       const thBody = String(data.thBody || thSummary).trim();
       const enBody = String(data.enBody || thBody).trim();
       const coverImage = convertDriveUrl(data.coverImage || "", "w1200");
+      const isPinned = data.isPinned === 1 || data.isPinned === true || data.isPinned === "1" ? 1 : 0;
+      const isActive = data.isActive === 0 || data.isActive === false || data.isActive === "0" ? 0 : 1;
+      const videoUrl = String(data.videoUrl || "").trim();
+      const attachmentUrl = String(data.attachmentUrl || "").trim();
       const rawGallery = Array.isArray(data.gallery)
         ? data.gallery
         : String(data.gallery || "")
@@ -209,8 +281,8 @@ export async function onRequestPost(context) {
       }
 
       await env.DB.prepare(
-        `INSERT INTO portal_announcements (id, cat, th_date, en_date, th_title, en_title, th_summary, en_summary, th_body, en_body, cover_image, gallery_json)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO portal_announcements (id, cat, th_date, en_date, th_title, en_title, th_summary, en_summary, th_body, en_body, cover_image, gallery_json, is_pinned, is_active, video_url, attachment_url)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            cat = excluded.cat,
            th_date = excluded.th_date,
@@ -222,18 +294,42 @@ export async function onRequestPost(context) {
            th_body = excluded.th_body,
            en_body = excluded.en_body,
            cover_image = excluded.cover_image,
-           gallery_json = excluded.gallery_json`
+           gallery_json = excluded.gallery_json,
+           is_pinned = excluded.is_pinned,
+           is_active = excluded.is_active,
+           video_url = excluded.video_url,
+           attachment_url = excluded.attachment_url`
       )
-        .bind(id, cat, thDate, enDate, thTitle, enTitle, thSummary, enSummary, thBody, enBody, coverImage, galleryJson)
+        .bind(id, cat, thDate, enDate, thTitle, enTitle, thSummary, enSummary, thBody, enBody, coverImage, galleryJson, isPinned, isActive, videoUrl, attachmentUrl)
         .run();
 
+      await writeAuditLog(env.DB, actor, "upsert_announcement", id, `${isActive ? "เผยแพร่" : "ฉบับร่าง"}ข่าว: ${thTitle}`);
       return Response.json({ ok: true, id });
+    }
+
+    if (action === "toggle_announcement_active") {
+      const id = String(data.id || "").trim();
+      const isActive = data.isActive === 0 || data.isActive === false ? 0 : 1;
+      if (!id) return Response.json({ ok: false, error: "Missing announcement id" }, { status: 400 });
+      await env.DB.prepare("UPDATE portal_announcements SET is_active = ? WHERE id = ?").bind(isActive, id).run();
+      await writeAuditLog(env.DB, actor, "toggle_announcement_active", id, isActive ? "เผยแพร่ข่าว" : "ซ่อนข่าว (ฉบับร่าง)");
+      return Response.json({ ok: true });
+    }
+
+    if (action === "toggle_announcement_pin") {
+      const id = String(data.id || "").trim();
+      const isPinned = data.isPinned === 1 || data.isPinned === true ? 1 : 0;
+      if (!id) return Response.json({ ok: false, error: "Missing announcement id" }, { status: 400 });
+      await env.DB.prepare("UPDATE portal_announcements SET is_pinned = ? WHERE id = ?").bind(isPinned, id).run();
+      await writeAuditLog(env.DB, actor, "toggle_announcement_pin", id, isPinned ? "ปักหมุดข่าวเด่น" : "เลิกปักหมุดข่าว");
+      return Response.json({ ok: true });
     }
 
     if (action === "delete_announcement") {
       const id = String(data.id || "").trim();
       if (!id) return Response.json({ ok: false, error: "Missing announcement id" }, { status: 400 });
       await env.DB.prepare("DELETE FROM portal_announcements WHERE id = ?").bind(id).run();
+      await writeAuditLog(env.DB, actor, "delete_announcement", id, "ลบข่าวประชาสัมพันธ์");
       return Response.json({ ok: true });
     }
 
@@ -272,6 +368,7 @@ export async function onRequestPost(context) {
         .bind(id, imageUrl, thTitle, enTitle, thSubtitle, enSubtitle, ctaLabelTh, ctaLabelEn, ctaTarget, sortOrder, isActive)
         .run();
 
+      await writeAuditLog(env.DB, actor, "upsert_slide", id, `บันทึกสไลด์: ${thTitle}`);
       return Response.json({ ok: true, id });
     }
 
@@ -279,6 +376,7 @@ export async function onRequestPost(context) {
       const id = String(data.id || "").trim();
       if (!id) return Response.json({ ok: false, error: "Missing slide id" }, { status: 400 });
       await env.DB.prepare("DELETE FROM portal_slides WHERE id = ?").bind(id).run();
+      await writeAuditLog(env.DB, actor, "delete_slide", id, "ลบสไลด์หน้าแรก");
       return Response.json({ ok: true });
     }
 
@@ -287,6 +385,7 @@ export async function onRequestPost(context) {
       const isActive = data.isActive === 0 || data.isActive === false ? 0 : 1;
       if (!id) return Response.json({ ok: false, error: "Missing slide id" }, { status: 400 });
       await env.DB.prepare("UPDATE portal_slides SET is_active = ? WHERE id = ?").bind(isActive, id).run();
+      await writeAuditLog(env.DB, actor, "toggle_slide_active", id, isActive ? "แสดงสไลด์" : "ซ่อนสไลด์");
       return Response.json({ ok: true });
     }
 
@@ -298,6 +397,7 @@ export async function onRequestPost(context) {
           env.DB.prepare("UPDATE portal_slides SET sort_order = ? WHERE id = ?").bind(Number(it.sortOrder ?? idx + 1), String(it.id))
         );
       if (stmts.length > 0) await env.DB.batch(stmts);
+      await writeAuditLog(env.DB, actor, "reorder_slides", "", `จัดเรียงสไลด์ (${stmts.length} รายการ)`);
       return Response.json({ ok: true });
     }
 
@@ -328,6 +428,7 @@ export async function onRequestPost(context) {
         .bind(id, album, imageUrl, thCaption, enCaption, eventDate, sortOrder)
         .run();
 
+      await writeAuditLog(env.DB, actor, "upsert_gallery", id, `บันทึกภาพคลังกิจกรรม: ${thCaption}`);
       return Response.json({ ok: true, id });
     }
 
@@ -335,6 +436,19 @@ export async function onRequestPost(context) {
       const id = String(data.id || "").trim();
       if (!id) return Response.json({ ok: false, error: "Missing gallery id" }, { status: 400 });
       await env.DB.prepare("DELETE FROM portal_gallery WHERE id = ?").bind(id).run();
+      await writeAuditLog(env.DB, actor, "delete_gallery", id, "ลบภาพกิจกรรม");
+      return Response.json({ ok: true });
+    }
+
+    if (action === "reorder_gallery") {
+      const items = Array.isArray(data.order) ? data.order : [];
+      const stmts = items
+        .filter((it) => it && it.id)
+        .map((it, idx) =>
+          env.DB.prepare("UPDATE portal_gallery SET sort_order = ? WHERE id = ?").bind(Number(it.sortOrder ?? idx + 1), String(it.id))
+        );
+      if (stmts.length > 0) await env.DB.batch(stmts);
+      await writeAuditLog(env.DB, actor, "reorder_gallery", "", `จัดเรียงคลังภาพ (${stmts.length} รายการ)`);
       return Response.json({ ok: true });
     }
 
@@ -354,6 +468,7 @@ export async function onRequestPost(context) {
         .bind(eventDate, eventTime, thTitle, enTitle)
         .run();
 
+      await writeAuditLog(env.DB, actor, "create_event", eventDate, `เพิ่มกิจกรรมปฏิทิน: ${thTitle}`);
       return Response.json({ ok: true });
     }
 
@@ -361,6 +476,7 @@ export async function onRequestPost(context) {
       const id = Number(data.id);
       if (!Number.isFinite(id)) return Response.json({ ok: false, error: "Invalid event id" }, { status: 400 });
       await env.DB.prepare("DELETE FROM portal_events WHERE id = ?").bind(id).run();
+      await writeAuditLog(env.DB, actor, "delete_event", String(id), "ลบกิจกรรมปฏิทิน");
       return Response.json({ ok: true });
     }
 
@@ -413,6 +529,7 @@ export async function onRequestPost(context) {
       const status = String(data.status || "รอตรวจสอบ").trim();
       if (!id) return Response.json({ ok: false, error: "Missing admission id" }, { status: 400 });
       await env.DB.prepare("UPDATE portal_admissions SET status = ? WHERE id = ?").bind(status, id).run();
+      await writeAuditLog(env.DB, actor, "update_admission_status", id, `ปรับสถานะใบสมัครเป็น: ${status}`);
       return Response.json({ ok: true });
     }
 
@@ -420,6 +537,7 @@ export async function onRequestPost(context) {
       const id = String(data.id || "").trim();
       if (!id) return Response.json({ ok: false, error: "Missing admission id" }, { status: 400 });
       await env.DB.prepare("DELETE FROM portal_admissions WHERE id = ?").bind(id).run();
+      await writeAuditLog(env.DB, actor, "delete_admission", id, "ลบใบสมัครเรียน");
       return Response.json({ ok: true });
     }
 
@@ -459,6 +577,19 @@ export async function onRequestPost(context) {
       const id = String(data.id || "").trim();
       if (!id) return Response.json({ ok: false, error: "Missing document id" }, { status: 400 });
       await env.DB.prepare("DELETE FROM portal_documents WHERE id = ?").bind(id).run();
+      await writeAuditLog(env.DB, actor, "delete_document", id, "ลบเอกสาร / ข้อมูล ITA");
+      return Response.json({ ok: true });
+    }
+
+    if (action === "reorder_documents") {
+      const items = Array.isArray(data.order) ? data.order : [];
+      const stmts = items
+        .filter((it) => it && it.id)
+        .map((it, idx) =>
+          env.DB.prepare("UPDATE portal_documents SET sort_order = ? WHERE id = ?").bind(Number(it.sortOrder ?? idx + 1), String(it.id))
+        );
+      if (stmts.length > 0) await env.DB.batch(stmts);
+      await writeAuditLog(env.DB, actor, "reorder_documents", "", `จัดเรียงเอกสาร (${stmts.length} รายการ)`);
       return Response.json({ ok: true });
     }
 
@@ -477,6 +608,7 @@ export async function onRequestPost(context) {
       await env.DB.prepare("UPDATE portal_feedback SET status = ?, reply_note = ? WHERE id = ?")
         .bind(status, replyNote, id)
         .run();
+      await writeAuditLog(env.DB, actor, "update_feedback", id, `ตอบกลับสายตรง ผอ. (${status})`);
       return Response.json({ ok: true });
     }
 
@@ -484,6 +616,7 @@ export async function onRequestPost(context) {
       const id = String(data.id || "").trim();
       if (!id) return Response.json({ ok: false, error: "Missing feedback id" }, { status: 400 });
       await env.DB.prepare("DELETE FROM portal_feedback WHERE id = ?").bind(id).run();
+      await writeAuditLog(env.DB, actor, "delete_feedback", id, "ลบเรื่องสายตรง ผอ.");
       return Response.json({ ok: true });
     }
 
@@ -519,6 +652,7 @@ export async function onRequestPost(context) {
         .bind(id, parentId, thLabel, enLabel, url, targetBlank, sortOrder, isActive)
         .run();
 
+      await writeAuditLog(env.DB, actor, "upsert_menu", id, `บันทึกเมนู: ${thLabel}`);
       return Response.json({ ok: true, id });
     }
 
@@ -529,6 +663,7 @@ export async function onRequestPost(context) {
         env.DB.prepare("DELETE FROM portal_menus WHERE parent_id = ?").bind(id),
         env.DB.prepare("DELETE FROM portal_menus WHERE id = ?").bind(id),
       ]);
+      await writeAuditLog(env.DB, actor, "delete_menu", id, "ลบเมนู");
       return Response.json({ ok: true });
     }
 
@@ -537,6 +672,19 @@ export async function onRequestPost(context) {
       const isActive = data.isActive === 0 || data.isActive === false ? 0 : 1;
       if (!id) return Response.json({ ok: false, error: "Missing menu id" }, { status: 400 });
       await env.DB.prepare("UPDATE portal_menus SET is_active = ? WHERE id = ?").bind(isActive, id).run();
+      await writeAuditLog(env.DB, actor, "toggle_menu_active", id, isActive ? "แสดงเมนู" : "ซ่อนเมนู");
+      return Response.json({ ok: true });
+    }
+
+    if (action === "reorder_menus") {
+      const items = Array.isArray(data.order) ? data.order : [];
+      const stmts = items
+        .filter((it) => it && it.id)
+        .map((it, idx) =>
+          env.DB.prepare("UPDATE portal_menus SET sort_order = ? WHERE id = ?").bind(Number(it.sortOrder ?? idx + 1), String(it.id))
+        );
+      if (stmts.length > 0) await env.DB.batch(stmts);
+      await writeAuditLog(env.DB, actor, "reorder_menus", "", `จัดเรียงเมนู (${stmts.length} รายการ)`);
       return Response.json({ ok: true });
     }
 
@@ -558,6 +706,7 @@ export async function onRequestPost(context) {
         ).bind(...d)
       );
       await env.DB.batch(stmts);
+      await writeAuditLog(env.DB, actor, "seed_default_menus", "menus", "นำเข้าเมนูมาตรฐาน");
       return Response.json({ ok: true });
     }
 
@@ -596,6 +745,7 @@ export async function onRequestPost(context) {
         .bind(id, teacherName, position, department, siteType, title, description, url, photoUrl, sortOrder, isActive)
         .run();
 
+      await writeAuditLog(env.DB, actor, "upsert_teacher_site", id, `บันทึกเว็บครู: ${teacherName} - ${title}`);
       return Response.json({ ok: true, id });
     }
 
@@ -603,6 +753,7 @@ export async function onRequestPost(context) {
       const id = String(data.id || "").trim();
       if (!id) return Response.json({ ok: false, error: "Missing teacher site id" }, { status: 400 });
       await env.DB.prepare("DELETE FROM portal_teacher_sites WHERE id = ?").bind(id).run();
+      await writeAuditLog(env.DB, actor, "delete_teacher_site", id, "ลบเว็บครู");
       return Response.json({ ok: true });
     }
 
@@ -611,6 +762,19 @@ export async function onRequestPost(context) {
       const isActive = data.isActive === 0 || data.isActive === false ? 0 : 1;
       if (!id) return Response.json({ ok: false, error: "Missing teacher site id" }, { status: 400 });
       await env.DB.prepare("UPDATE portal_teacher_sites SET is_active = ? WHERE id = ?").bind(isActive, id).run();
+      await writeAuditLog(env.DB, actor, "toggle_teacher_site_active", id, isActive ? "แสดงเว็บครู" : "ซ่อนเว็บครู");
+      return Response.json({ ok: true });
+    }
+
+    if (action === "reorder_teacher_sites") {
+      const items = Array.isArray(data.order) ? data.order : [];
+      const stmts = items
+        .filter((it) => it && it.id)
+        .map((it, idx) =>
+          env.DB.prepare("UPDATE portal_teacher_sites SET sort_order = ? WHERE id = ?").bind(Number(it.sortOrder ?? idx + 1), String(it.id))
+        );
+      if (stmts.length > 0) await env.DB.batch(stmts);
+      await writeAuditLog(env.DB, actor, "reorder_teacher_sites", "", `จัดเรียงเว็บครู (${stmts.length} รายการ)`);
       return Response.json({ ok: true });
     }
 
@@ -707,6 +871,7 @@ export async function onRequestPost(context) {
       if (stmts.length > 0) {
         await env.DB.batch(stmts);
       }
+      await writeAuditLog(env.DB, actor, "upsert_settings", "site-config", `อัปเดตตั้งค่าเว็บ (${stmts.length} รายการ)`);
       return Response.json({ ok: true });
     }
 

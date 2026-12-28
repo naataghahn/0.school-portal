@@ -84,12 +84,24 @@
     search: {
       slides: "",
       announcements: "",
+      announcementsStatus: "all",
       gallery: "",
       services: "",
       documents: "",
       staff: "",
+      admissions: "",
+      admissionsStatus: "all",
+      feedback: "",
+      feedbackStatus: "all",
       menus: "",
       teacherSites: "",
+    },
+    dashboard: {
+      pendingAdmissions: 0,
+      totalAdmissions: 0,
+      pendingFeedback: 0,
+      totalFeedback: 0,
+      auditLogs: [],
     },
     editingSlideId: null,
     editingNewsId: null,
@@ -125,6 +137,91 @@
   function todayISO() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function downloadCsv(filename, headers, rows) {
+    const csvCell = (val) => {
+      const s = String(val ?? "").replace(/"/g, '""');
+      return `"${s}"`;
+    };
+    const lines = [headers.map(csvCell).join(","), ...rows.map((r) => r.map(csvCell).join(","))];
+    const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function bindImagePreview(root, inputSel, previewSel, driveSize = "w800") {
+    const inp = root.querySelector(inputSel);
+    const box = root.querySelector(previewSel);
+    if (!inp || !box) return;
+    let reqId = 0;
+
+    const renderPreview = () => {
+      const raw = String(inp.value || "").trim();
+      if (!raw) {
+        box.innerHTML = "";
+        return;
+      }
+      const converted = convertDriveUrlClient(raw, driveSize);
+      const isDrive = raw.includes("drive.google.com") || raw.includes("docs.google.com");
+      const curReq = ++reqId;
+      box.innerHTML = `
+        <div class="img-preview-card">
+          <img class="img-preview-thumb" src="${esc(converted)}" alt="Preview" />
+          <div class="img-preview-meta">
+            <div class="img-preview-status">กำลังตรวจสอบรูปภาพ...</div>
+            ${isDrive ? '<div class="img-preview-hint">แปลงลิงก์ Google Drive อัตโนมัติแล้ว</div>' : ""}
+          </div>
+        </div>
+      `;
+      const img = box.querySelector("img");
+      const statusEl = box.querySelector(".img-preview-status");
+      img.addEventListener("load", () => {
+        if (curReq !== reqId) return;
+        statusEl.textContent = `✓ โหลดรูปสำเร็จ (${img.naturalWidth}×${img.naturalHeight} px)`;
+        statusEl.className = "img-preview-status ok";
+      });
+      img.addEventListener("error", () => {
+        if (curReq !== reqId) return;
+        img.style.display = "none";
+        statusEl.textContent = isDrive
+          ? "⚠️ โหลดรูปไม่ขึ้น — กรุณาตั้งค่าแชร์ไฟล์ใน Google Drive เป็น “ทุกคนที่มีลิงก์” (Anyone with the link)"
+          : "⚠️ โหลดรูปไม่ขึ้น — กรุณาตรวจสอบลิงก์ URL รูปภาพอีกครั้ง";
+        statusEl.className = "img-preview-status err";
+      });
+    };
+
+    inp.addEventListener("input", renderPreview);
+    inp.addEventListener("change", renderPreview);
+    renderPreview();
+  }
+
+  function attachRichToolbar(root, textareaSel) {
+    const ta = root.querySelector(textareaSel);
+    if (!ta) return;
+    root.querySelectorAll("[data-fmt]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const fmt = btn.dataset.fmt;
+        const start = ta.selectionStart ?? ta.value.length;
+        const end = ta.selectionEnd ?? ta.value.length;
+        const selected = ta.value.slice(start, end);
+        let insert = "";
+        if (fmt === "bold") insert = `**${selected || "ข้อความตัวหนา"}**`;
+        else if (fmt === "heading") insert = `\n### ${selected || "หัวข้อย่อย"}\n`;
+        else if (fmt === "bullet") insert = `\n- ${selected || "รายการที่ 1"}`;
+        else if (fmt === "link") insert = `[${selected || "คลิกดูรายละเอียด"}](https://)`;
+        ta.value = ta.value.slice(0, start) + insert + ta.value.slice(end);
+        ta.focus();
+        const pos = start + insert.length;
+        ta.setSelectionRange(pos, pos);
+      });
+    });
   }
 
   function showStatus(msg, isError = false) {
@@ -247,12 +344,41 @@
     $("#adminPageDesc").textContent = TAB_META[tabName].desc;
     $("#adminSidebar")?.classList.remove("open");
     $("#adminSidebarBackdrop")?.classList.add("hidden");
-    if (tabName === "admissions") {
+    if (tabName === "overview") {
+      loadDashboardMeta();
+    } else if (tabName === "admissions") {
       loadAdmissions();
     } else if (tabName === "feedback") {
       loadFeedback();
     }
     renderTab();
+  }
+
+  async function loadDashboardMeta() {
+    if (!state.token) return;
+    try {
+      const res = await fetch("/api/admin", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${state.token}`,
+        },
+        body: JSON.stringify({ action: "get_dashboard_meta", data: {} }),
+      });
+      const out = await res.json();
+      if (out.ok) {
+        state.dashboard = {
+          pendingAdmissions: Number(out.pendingAdmissions || 0),
+          totalAdmissions: Number(out.totalAdmissions || 0),
+          pendingFeedback: Number(out.pendingFeedback || 0),
+          totalFeedback: Number(out.totalFeedback || 0),
+          auditLogs: Array.isArray(out.auditLogs) ? out.auditLogs : [],
+        };
+        if (state.tab === "overview") renderTab();
+      }
+    } catch {
+      // ignore
+    }
   }
 
   async function loadFeedback() {
@@ -301,48 +427,89 @@
     if (!area) return;
 
     if (state.tab === "overview") {
+      const d = state.dashboard;
       area.innerHTML = `
         <div class="admin-overview-grid">
-          <div class="admin-stat-card" data-jump-tab="slides">
-            <div class="admin-stat-num">${state.slides.length}</div>
-            <div class="admin-stat-lbl">🖼️ สไลด์หน้าแรก</div>
+          <div class="admin-stat-card ${d.pendingAdmissions > 0 ? "admin-stat-alert" : ""}" data-jump-tab="admissions">
+            <div class="admin-stat-num">${d.pendingAdmissions} <span class="admin-stat-small">/ ${d.totalAdmissions}</span></div>
+            <div class="admin-stat-lbl">📝 ใบสมัครรอตรวจ</div>
+          </div>
+          <div class="admin-stat-card ${d.pendingFeedback > 0 ? "admin-stat-alert" : ""}" data-jump-tab="feedback">
+            <div class="admin-stat-num">${d.pendingFeedback} <span class="admin-stat-small">/ ${d.totalFeedback}</span></div>
+            <div class="admin-stat-lbl">📢 สายตรง ผอ. รอตอบ</div>
           </div>
           <div class="admin-stat-card" data-jump-tab="announcements">
             <div class="admin-stat-num">${state.announcements.length}</div>
             <div class="admin-stat-lbl">📰 ข่าวสารและประกาศ</div>
           </div>
+          <div class="admin-stat-card" data-jump-tab="slides">
+            <div class="admin-stat-num">${state.slides.length}</div>
+            <div class="admin-stat-lbl">🖼️ สไลด์หน้าแรก</div>
+          </div>
           <div class="admin-stat-card" data-jump-tab="gallery">
             <div class="admin-stat-num">${state.gallery.length}</div>
             <div class="admin-stat-lbl">📷 ภาพกิจกรรมในคลัง</div>
+          </div>
+          <div class="admin-stat-card" data-jump-tab="teacherSites">
+            <div class="admin-stat-num">${state.teacherSites.length}</div>
+            <div class="admin-stat-lbl">🧑‍🏫 เว็บครู &amp; Portfolio</div>
+          </div>
+          <div class="admin-stat-card" data-jump-tab="documents">
+            <div class="admin-stat-num">${state.documents.length}</div>
+            <div class="admin-stat-lbl">📄 เอกสาร &amp; งาน ITA</div>
           </div>
           <div class="admin-stat-card" data-jump-tab="services">
             <div class="admin-stat-num">${state.services.length}</div>
             <div class="admin-stat-lbl">🔗 ระบบบริการในพอร์ทัล</div>
           </div>
-          <div class="admin-stat-card" data-jump-tab="events">
-            <div class="admin-stat-num">${state.events.length}</div>
-            <div class="admin-stat-lbl">📅 กำหนดการปฏิทิน</div>
+          <div class="admin-stat-card" data-jump-tab="menus">
+            <div class="admin-stat-num">${state.menus.length}</div>
+            <div class="admin-stat-lbl">🧭 เมนู &amp; เมนูย่อย</div>
           </div>
-          <div class="admin-stat-card" data-jump-tab="settings">
+          <div class="admin-stat-card" data-jump-tab="staff">
             <div class="admin-stat-num">${state.teachersCount}</div>
             <div class="admin-stat-lbl">👩‍🏫 บุคลากร (Teachers)</div>
           </div>
         </div>
-        <div class="panel">
+        <div class="panel" style="margin-bottom:20px">
           <h2 class="panel-title" style="margin-bottom:8px">ทางลัดการจัดการหน้าเว็บไซต์</h2>
           <p class="panel-desc" style="margin-bottom:16px">เลือกหัวข้อที่ต้องการแก้ไข หรือกลับไปชมหน้าเว็บจริงได้ตลอดโดยไม่หลุดออกจากระบบ</p>
           <div style="display:flex;flex-wrap:wrap;gap:10px">
             <button type="button" class="btn btn-primary btn-sm" data-jump-tab="announcements">+ โพสต์ข่าวใหม่พร้อมรูป</button>
             <button type="button" class="btn btn-secondary btn-sm" data-jump-tab="gallery">+ เพิ่มรูปภาพกิจกรรม</button>
-            <button type="button" class="btn btn-secondary btn-sm" data-jump-tab="slides">จัดการสไลด์หน้าแรก</button>
-            <button type="button" class="btn btn-secondary btn-sm" data-jump-tab="services">แก้ลิงก์ 3 ระบบหลัก</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-jump-tab="teacherSites">+ เพิ่มเว็บครู</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-jump-tab="menus">🧭 จัดการเมนูย่อย</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-jump-tab="admissions">📝 ตรวจใบสมัครเรียน</button>
             <button type="button" class="btn btn-secondary btn-sm" data-jump-tab="settings">⚙️ ตั้งค่าข้อมูลโรงเรียน</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+            <div>
+              <h2 class="panel-title" style="margin:0">📜 ประวัติการแก้ไขระบบล่าสุด (Audit Log)</h2>
+              <p class="panel-desc">บันทึกอัตโนมัติทุกครั้งที่มีการเพิ่ม แก้ไข ซ่อน/แสดง หรือลบข้อมูลใน school-db</p>
+            </div>
+            <button type="button" id="refreshAuditBtn" class="btn btn-secondary btn-sm">รีเฟรชประวัติ</button>
+          </div>
+          <div class="admin-list" style="max-height:360px">
+            ${d.auditLogs
+              .map(
+                (log) => `
+              <div class="admin-item">
+                <div class="admin-item-info">
+                  <div class="admin-item-title">${esc(log.summary || log.action)}</div>
+                  <div class="admin-item-sub">โดย: ${esc(log.actor_name || "Admin")} • <code>${esc(log.action)}</code>${log.target_id ? ` • #${esc(log.target_id)}` : ""} • ${esc(log.created_at || "")}</div>
+                </div>
+              </div>`
+              )
+              .join("") || '<p class="panel-desc">ยังไม่มีประวัติการแก้ไข (จะเริ่มบันทึกอัตโนมัติตั้งแต่การบันทึกครั้งถัดไป)</p>'}
           </div>
         </div>
       `;
       area.querySelectorAll("[data-jump-tab]").forEach((el) =>
         el.addEventListener("click", () => switchTab(el.dataset.jumpTab))
       );
+      area.querySelector("#refreshAuditBtn")?.addEventListener("click", loadDashboardMeta);
       return;
     }
 
@@ -385,7 +552,8 @@
             <h4>${editing ? "แก้ไขสไลด์หน้าแรก" : "เพิ่มสไลด์หน้าแรก"}</h4>
             <input type="hidden" name="id" value="${editing ? esc(editing.id) : ""}" />
             <div class="form-group"><label>ลิงก์รูปภาพแบนเนอร์ (วางลิงก์ Google Drive หรือ URL รูป)</label>
-              <input type="url" name="imageUrl" required value="${editing ? esc(editing.imageUrl) : ""}" placeholder="https://drive.google.com/file/d/.../view" />
+              <input type="url" id="slideImgInput" name="imageUrl" required value="${editing ? esc(editing.imageUrl) : ""}" placeholder="https://drive.google.com/file/d/.../view" />
+              <div id="slideImgPreview"></div>
             </div>
             <div class="form-group"><label>หัวข้อสไลด์ (ไทย)</label><input type="text" name="thTitle" required value="${editing ? esc(editing.thTitle) : ""}" /></div>
             <div class="form-group"><label>Headline (English)</label><input type="text" name="enTitle" value="${editing ? esc(editing.enTitle) : ""}" /></div>
@@ -413,6 +581,7 @@
           </form>
         </div>
       `;
+      bindImagePreview(area, "#slideImgInput", "#slideImgPreview", "w1600");
       area.querySelector("#searchSlides")?.addEventListener("input", (e) => {
         state.search.slides = e.target.value;
         renderTab();
@@ -471,45 +640,98 @@
 
     if (state.tab === "announcements") {
       const editing = state.announcements.find((a) => a.id === state.editingNewsId) || null;
+      const q = (state.search.announcements || "").trim().toLowerCase();
+      const statusF = state.search.announcementsStatus || "all";
+      const visibleNews = state.announcements.filter((a) => {
+        const matchQ = !q || `${a.thTitle} ${a.enTitle} ${a.thSummary} ${a.cat}`.toLowerCase().includes(q);
+        const matchSt =
+          statusF === "all" ||
+          (statusF === "published" && a.isActive !== 0) ||
+          (statusF === "draft" && a.isActive === 0) ||
+          (statusF === "pinned" && a.isPinned === 1);
+        return matchQ && matchSt;
+      });
       area.innerHTML = `
         <div class="admin-split-wide">
           <div class="panel">
-            <div class="sub-heading">ข่าวและประกาศทั้งหมด (${state.announcements.length})</div>
-            <div class="admin-list">
-              ${state.announcements
-                .map(
-                  (a) => `
-                <div class="admin-item">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+              <div class="sub-heading" style="margin:0">ข่าวและประกาศทั้งหมด (${state.announcements.length})</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <select id="filterNewsStatus" style="padding:6px 9px;border-radius:9px;border:1px solid var(--border);font-size:0.82rem">
+                  <option value="all" ${statusF === "all" ? "selected" : ""}>ทุกสถานะ</option>
+                  <option value="published" ${statusF === "published" ? "selected" : ""}>เผยแพร่แล้ว</option>
+                  <option value="draft" ${statusF === "draft" ? "selected" : ""}>ฉบับร่าง/ซ่อน</option>
+                  <option value="pinned" ${statusF === "pinned" ? "selected" : ""}>ปักหมุดเด่น</option>
+                </select>
+                <input type="search" id="searchAnnouncements" class="inline-search" placeholder="ค้นหาข่าว..." value="${esc(state.search.announcements)}" />
+              </div>
+            </div>
+            <div class="admin-list" style="max-height:640px">
+              ${visibleNews
+                .map((a) => {
+                  const isDraft = a.isActive === 0;
+                  const isPinned = a.isPinned === 1;
+                  return `
+                <div class="admin-item ${isDraft ? "admin-item-muted" : ""}">
                   ${a.coverImage ? `<img class="admin-item-thumb" src="${esc(a.coverImage)}" alt="" />` : ""}
                   <div class="admin-item-info">
-                    <div class="admin-item-title">${esc(a.thTitle)}</div>
-                    <div class="admin-item-sub">${esc(a.cat)} • ${esc(a.thDate)}</div>
+                    <div class="admin-item-title">${isPinned ? '<span class="admin-badge-pin">📌 ปักหมุด</span>' : ""}${esc(a.thTitle)}${isDraft ? '<span class="admin-badge-hidden">ฉบับร่าง</span>' : ""}</div>
+                    <div class="admin-item-sub">${esc(a.cat)} • ${esc(a.thDate)}${a.videoUrl ? " • 📺 วิดีโอ" : ""}${a.attachmentUrl ? " • 📎 ไฟล์แนบ" : ""}</div>
                   </div>
-                  <div class="admin-item-actions">
+                  <div class="admin-item-actions" style="flex-wrap:wrap">
+                    <button type="button" class="btn btn-secondary btn-sm" data-pin-news="${esc(a.id)}" data-next-pin="${isPinned ? 0 : 1}" title="${isPinned ? "เลิกปักหมุด" : "ปักหมุดข่าวเด่น"}">${isPinned ? "เลิกปัก" : "📌 ปักหมุด"}</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-toggle-news="${esc(a.id)}" data-next-active="${isDraft ? 1 : 0}">${isDraft ? "เผยแพร่" : "ซ่อน"}</button>
                     <button type="button" class="btn btn-secondary btn-sm" data-edit-news="${esc(a.id)}">แก้ไข</button>
                     <button type="button" class="btn btn-ghost btn-sm" data-del-news="${esc(a.id)}">ลบ</button>
                   </div>
-                </div>`
-                )
-                .join("") || '<p class="panel-desc">ยังไม่มีข่าวใน school-db</p>'}
+                </div>`;
+                })
+                .join("") || '<p class="panel-desc">ไม่พบข่าวที่ตรงกับเงื่อนไข</p>'}
             </div>
           </div>
           <form id="newsForm" class="admin-form panel">
             <h4>${editing ? "แก้ไขข่าว / ประกาศ" : "โพสต์ข่าว / ประกาศใหม่"}</h4>
             <input type="hidden" name="id" value="${editing ? esc(editing.id) : ""}" />
-            <div class="form-group"><label>ประเภทข่าว</label>
-              <select name="cat">
-                <option value="urgent" ${editing?.cat === "urgent" ? "selected" : ""}>สำคัญ</option>
-                <option value="academic" ${editing?.cat === "academic" ? "selected" : ""}>วิชาการ</option>
-                <option value="activity" ${editing?.cat === "activity" ? "selected" : ""}>กิจกรรม</option>
-              </select>
+            <div class="admin-grid-2">
+              <div class="form-group"><label>ประเภทข่าว</label>
+                <select name="cat">
+                  <option value="urgent" ${editing?.cat === "urgent" ? "selected" : ""}>สำคัญ</option>
+                  <option value="academic" ${editing?.cat === "academic" ? "selected" : ""}>วิชาการ</option>
+                  <option value="activity" ${editing?.cat === "activity" ? "selected" : ""}>กิจกรรม</option>
+                </select>
+              </div>
+              <div class="form-group"><label>วันที่ข่าว (ปล่อยว่างใช้วันนี้)</label>
+                <input type="text" name="thDate" value="${editing ? esc(editing.thDate || "") : ""}" placeholder="เช่น 28 ธ.ค. 2569" />
+              </div>
             </div>
             <div class="form-group"><label>หัวข้อข่าว (ไทย)</label><input type="text" name="thTitle" required value="${editing ? esc(editing.thTitle) : ""}" /></div>
             <div class="form-group"><label>Title (English)</label><input type="text" name="enTitle" value="${editing ? esc(editing.enTitle) : ""}" /></div>
-            <div class="form-group"><label>ลิงก์รูปหน้าปกข่าว (Google Drive หรือ URL)</label><input type="url" name="coverImage" value="${editing ? esc(editing.coverImage || "") : ""}" placeholder="https://drive.google.com/file/d/.../view" /></div>
+            <div class="form-group"><label>ลิงก์รูปหน้าปกข่าว (Google Drive หรือ URL)</label>
+              <input type="url" id="newsCoverInput" name="coverImage" value="${editing ? esc(editing.coverImage || "") : ""}" placeholder="https://drive.google.com/file/d/.../view" />
+              <div id="newsCoverPreview"></div>
+            </div>
             <div class="form-group"><label>รูปภาพเพิ่มเติมในข่าว (บรรทัดละ 1 ลิงก์)</label><textarea name="gallery" rows="2">${editing && editing.gallery ? esc(editing.gallery.join("\n")) : ""}</textarea></div>
             <div class="form-group"><label>สรุปสั้น</label><input type="text" name="thSummary" value="${editing ? esc(editing.thSummary) : ""}" /></div>
-            <div class="form-group"><label>รายละเอียดข่าว</label><textarea name="thBody" rows="4">${editing ? esc(editing.thBody) : ""}</textarea></div>
+            <div class="form-group">
+              <label>รายละเอียดข่าว</label>
+              <div class="rich-toolbar">
+                <button type="button" class="rich-btn" data-fmt="bold" title="ตัวหนา"><strong>B</strong> ตัวหนา</button>
+                <button type="button" class="rich-btn" data-fmt="heading" title="หัวข้อย่อย">H หัวข้อ</button>
+                <button type="button" class="rich-btn" data-fmt="bullet" title="รายการ">• รายการ</button>
+                <button type="button" class="rich-btn" data-fmt="link" title="แทรกลิงก์">🔗 ลิงก์</button>
+              </div>
+              <textarea id="newsBodyTextarea" name="thBody" rows="5" placeholder="รองรับ **ตัวหนา**, ### หัวข้อ, - รายการ และ [ข้อความ](https://...)">${editing ? esc(editing.thBody) : ""}</textarea>
+            </div>
+            <div class="admin-grid-2">
+              <div class="form-group"><label>ลิงก์วิดีโอ YouTube (ถ้ามี)</label><input type="url" name="videoUrl" value="${editing ? esc(editing.videoUrl || "") : ""}" placeholder="https://youtu.be/..." /></div>
+              <div class="form-group"><label>ลิงก์ไฟล์แนบ PDF / เอกสาร (ถ้ามี)</label><input type="url" name="attachmentUrl" value="${editing ? esc(editing.attachmentUrl || "") : ""}" placeholder="https://drive.google.com/..." /></div>
+            </div>
+            <div class="form-group">
+              <div class="role-checks">
+                <label><input type="checkbox" name="isPinned" value="1" ${editing?.isPinned === 1 ? "checked" : ""} /> 📌 ปักหมุดข่าวเด่นไว้บนสุด</label>
+                <label><input type="checkbox" name="isActive" value="1" ${editing?.isActive !== 0 ? "checked" : ""} /> เผยแพร่บนหน้าเว็บทันที (เอาออกเพื่อเก็บเป็นฉบับร่าง)</label>
+              </div>
+            </div>
             <div style="display:flex;gap:8px">
               <button type="submit" class="btn btn-primary" style="flex:1">${editing ? "บันทึกข่าว" : "โพสต์ข่าว"}</button>
               ${editing ? '<button type="button" id="cancelNewsEdit" class="btn btn-secondary">ยกเลิก</button>' : ""}
@@ -517,6 +739,34 @@
           </form>
         </div>
       `;
+      bindImagePreview(area, "#newsCoverInput", "#newsCoverPreview", "w1200");
+      attachRichToolbar(area, "#newsBodyTextarea");
+      area.querySelector("#searchAnnouncements")?.addEventListener("input", (e) => {
+        state.search.announcements = e.target.value;
+        renderTab();
+        const inp = area.querySelector("#searchAnnouncements");
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      });
+      area.querySelector("#filterNewsStatus")?.addEventListener("change", (e) => {
+        state.search.announcementsStatus = e.target.value;
+        renderTab();
+      });
+      area.querySelectorAll("[data-pin-news]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          const next = Number(b.dataset.nextPin);
+          if (await callAdminApi("toggle_announcement_pin", { id: b.dataset.pinNews, isPinned: next })) {
+            showStatus(next === 1 ? "ปักหมุดข่าวเด่นแล้ว" : "เลิกปักหมุดข่าวแล้ว");
+          }
+        })
+      );
+      area.querySelectorAll("[data-toggle-news]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          const next = Number(b.dataset.nextActive);
+          if (await callAdminApi("toggle_announcement_active", { id: b.dataset.toggleNews, isActive: next })) {
+            showStatus(next === 1 ? "เผยแพร่ข่าวแล้ว" : "เปลี่ยนเป็นฉบับร่าง/ซ่อนแล้ว");
+          }
+        })
+      );
       area.querySelectorAll("[data-edit-news]").forEach((b) =>
         b.addEventListener("click", () => {
           state.editingNewsId = b.dataset.editNews;
@@ -539,6 +789,7 @@
         const payload = {
           id: fd.get("id"),
           cat: fd.get("cat"),
+          thDate: fd.get("thDate"),
           thTitle: fd.get("thTitle"),
           enTitle: fd.get("enTitle") || fd.get("thTitle"),
           coverImage: fd.get("coverImage"),
@@ -547,6 +798,10 @@
           enSummary: fd.get("thSummary"),
           thBody: fd.get("thBody") || fd.get("thSummary"),
           enBody: fd.get("thBody") || fd.get("thSummary"),
+          videoUrl: fd.get("videoUrl"),
+          attachmentUrl: fd.get("attachmentUrl"),
+          isPinned: fd.get("isPinned") === "1" ? 1 : 0,
+          isActive: fd.get("isActive") === "1" ? 1 : 0,
         };
         if (await callAdminApi("upsert_announcement", payload)) {
           state.editingNewsId = null;
@@ -558,34 +813,45 @@
 
     if (state.tab === "gallery") {
       const editing = state.gallery.find((g) => g.id === state.editingGalleryId) || null;
+      const q = (state.search.gallery || "").trim().toLowerCase();
+      const visibleGal = q ? state.gallery.filter((g) => `${g.thCaption} ${g.enCaption} ${g.album} ${g.eventDate}`.toLowerCase().includes(q)) : state.gallery;
       area.innerHTML = `
         <div class="admin-split-wide">
           <div class="panel">
-            <div class="sub-heading">คลังภาพทั้งหมด (${state.gallery.length})</div>
-            <div class="admin-list">
-              ${state.gallery
-                .map(
-                  (g) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+              <div class="sub-heading" style="margin:0">คลังภาพทั้งหมด (${state.gallery.length})</div>
+              <input type="search" id="searchGallery" class="inline-search" placeholder="ค้นหาภาพ / อัลบั้ม..." value="${esc(state.search.gallery)}" />
+            </div>
+            <div class="admin-list" style="max-height:600px">
+              ${visibleGal
+                .map((g) => {
+                  const idx = state.gallery.findIndex((x) => x.id === g.id);
+                  return `
                 <div class="admin-item">
                   <img class="admin-item-thumb" src="${esc(g.imageUrl)}" alt="" />
                   <div class="admin-item-info">
                     <div class="admin-item-title">${esc(g.thCaption)}</div>
-                    <div class="admin-item-sub">${esc(g.album)} • ${esc(g.eventDate || "")}</div>
+                    <div class="admin-item-sub">${esc(g.album)} • ${esc(g.eventDate || "")} • ลำดับ ${idx + 1}</div>
                   </div>
-                  <div class="admin-item-actions">
+                  <div class="admin-item-actions" style="flex-wrap:wrap">
+                    <button type="button" class="btn btn-secondary btn-sm" data-move-gal="${esc(g.id)}" data-dir="-1" ${idx <= 0 ? "disabled" : ""} title="เลื่อนขึ้น">▲</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-move-gal="${esc(g.id)}" data-dir="1" ${idx >= state.gallery.length - 1 ? "disabled" : ""} title="เลื่อนลง">▼</button>
                     <button type="button" class="btn btn-secondary btn-sm" data-edit-gal="${esc(g.id)}">แก้ไข</button>
                     <button type="button" class="btn btn-ghost btn-sm" data-del-gal="${esc(g.id)}">ลบ</button>
                   </div>
-                </div>`
-                )
-                .join("") || '<p class="panel-desc">ยังไม่มีภาพในคลัง</p>'}
+                </div>`;
+                })
+                .join("") || '<p class="panel-desc">ไม่พบภาพในคลัง</p>'}
             </div>
           </div>
           <form id="galForm" class="admin-form panel">
             <h4>${editing ? "แก้ไขภาพกิจกรรม" : "เพิ่มภาพกิจกรรมใหม่"}</h4>
             <input type="hidden" name="id" value="${editing ? esc(editing.id) : ""}" />
             <div class="form-group"><label>หมวดหมู่ / อัลบั้ม</label><input type="text" name="album" required value="${editing ? esc(editing.album) : "กิจกรรม"}" /></div>
-            <div class="form-group"><label>ลิงก์รูปภาพ (Google Drive หรือ URL)</label><input type="url" name="imageUrl" required value="${editing ? esc(editing.imageUrl) : ""}" placeholder="https://drive.google.com/file/d/.../view" /></div>
+            <div class="form-group"><label>ลิงก์รูปภาพ (Google Drive หรือ URL)</label>
+              <input type="url" id="galImgInput" name="imageUrl" required value="${editing ? esc(editing.imageUrl) : ""}" placeholder="https://drive.google.com/file/d/.../view" />
+              <div id="galImgPreview"></div>
+            </div>
             <div class="form-group"><label>คำบรรยายภาพ (ไทย)</label><input type="text" name="thCaption" required value="${editing ? esc(editing.thCaption) : ""}" /></div>
             <div class="form-group"><label>Caption (English)</label><input type="text" name="enCaption" value="${editing ? esc(editing.enCaption) : ""}" /></div>
             <div class="form-group"><label>วันที่กิจกรรม</label><input type="date" name="eventDate" value="${editing ? esc(editing.eventDate) : todayISO()}" /></div>
@@ -596,6 +862,25 @@
           </form>
         </div>
       `;
+      bindImagePreview(area, "#galImgInput", "#galImgPreview", "w1200");
+      area.querySelector("#searchGallery")?.addEventListener("input", (e) => {
+        state.search.gallery = e.target.value;
+        renderTab();
+        const inp = area.querySelector("#searchGallery");
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      });
+      area.querySelectorAll("[data-move-gal]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          const dir = Number(b.dataset.dir);
+          const list = [...state.gallery];
+          const idx = list.findIndex((x) => x.id === b.dataset.moveGal);
+          const targetIdx = idx + dir;
+          if (idx < 0 || targetIdx < 0 || targetIdx >= list.length) return;
+          const tmp = list[idx]; list[idx] = list[targetIdx]; list[targetIdx] = tmp;
+          const order = list.map((x, i) => ({ id: x.id, sortOrder: i + 1 }));
+          if (await callAdminApi("reorder_gallery", { order })) showStatus("อัปเดตลำดับคลังภาพเรียบร้อยแล้ว");
+        })
+      );
       area.querySelectorAll("[data-edit-gal]").forEach((b) =>
         b.addEventListener("click", () => {
           state.editingGalleryId = b.dataset.editGal;
@@ -632,10 +917,10 @@
           <h4 style="margin:0 0 8px">🖼️ รูปแผนผังองค์กร (Organization Chart)</h4>
           <p class="panel-desc" style="margin-bottom:12px">ทำแผนผังใน Canva / PowerPoint แล้วนำลิงก์รูปจาก Google Drive หรือ URL มาวาง (แสดงทั้งในหน้าเกี่ยวกับโรงเรียนและหน้าบุคลากร)</p>
           <form id="orgChartForm" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-            <input type="url" name="orgChartImage" style="flex:1;min-width:240px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt)" value="${esc(orgUrl)}" placeholder="https://drive.google.com/file/d/.../view" />
+            <input type="url" id="orgChartImgInput" name="orgChartImage" style="flex:1;min-width:240px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt)" value="${esc(orgUrl)}" placeholder="https://drive.google.com/file/d/.../view" />
             <button type="submit" class="btn btn-primary btn-sm">บันทึกรูปผังองค์กร</button>
           </form>
-          ${orgUrl ? `<div style="margin-top:12px"><img src="${esc(orgUrl)}" alt="Org Chart Preview" style="max-height:220px;border-radius:12px;border:1px solid var(--border)" /></div>` : ""}
+          <div id="orgChartImgPreview"></div>
         </div>
 
         <div class="admin-split-wide">
@@ -679,7 +964,10 @@
               <div class="form-group"><label>สังกัด / ฝ่าย (ถ้ามี)</label><input type="text" name="department" value="${editing ? esc(editing.department) : ""}" /></div>
               <div class="form-group"><label>ลำดับการแสดง</label><input type="number" name="sortOrder" value="${editing?.sortOrder ?? state.extraStaff.length + 1}" min="1" /></div>
             </div>
-            <div class="form-group"><label>ลิงก์รูปภาพ (Google Drive หรือ URL)</label><input type="url" name="photoUrl" value="${editing ? esc(editing.pic || "") : ""}" placeholder="https://drive.google.com/file/d/.../view" /></div>
+            <div class="form-group"><label>ลิงก์รูปภาพ (Google Drive หรือ URL)</label>
+              <input type="url" id="extStaffPhotoInput" name="photoUrl" value="${editing ? esc(editing.pic || "") : ""}" placeholder="https://drive.google.com/file/d/.../view" />
+              <div id="extStaffPhotoPreview"></div>
+            </div>
             <div style="display:flex;gap:8px">
               <button type="submit" class="btn btn-primary" style="flex:1">${editing ? "บันทึกการแก้ไข" : "เพิ่มรายชื่อ"}</button>
               ${editing ? '<button type="button" id="cancelExtEdit" class="btn btn-secondary">ยกเลิก</button>' : ""}
@@ -688,6 +976,8 @@
         </div>
       `;
 
+      bindImagePreview(area, "#orgChartImgInput", "#orgChartImgPreview", "w1600");
+      bindImagePreview(area, "#extStaffPhotoInput", "#extStaffPhotoPreview", "w500");
       area.querySelector("#orgChartForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
@@ -920,17 +1210,35 @@
     }
 
     if (state.tab === "admissions") {
+      const q = (state.search.admissions || "").trim().toLowerCase();
+      const statusF = state.search.admissionsStatus || "all";
+      const visibleAdm = state.admissions.filter((ad) => {
+        const matchQ = !q || `${ad.id} ${ad.student_name} ${ad.level} ${ad.parent_name} ${ad.parent_phone}`.toLowerCase().includes(q);
+        const matchSt = statusF === "all" || ad.status === statusF;
+        return matchQ && matchSt;
+      });
       area.innerHTML = `
         <div class="panel">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px">
             <div>
-              <h4 style="margin:0">รายชื่อผู้สมัครเรียนออนไลน์ (${state.admissions.length} รายการ)</h4>
+              <h4 style="margin:0">รายชื่อผู้สมัครเรียนออนไลน์ (${visibleAdm.length} / ${state.admissions.length} รายการ)</h4>
               <p class="panel-desc">เปลี่ยนสถานะเพื่อให้ผู้ปกครองนำไปตรวจสอบด้วยเลขที่ใบสมัครได้ทันที</p>
             </div>
-            <button type="button" id="refreshAdmissionsBtn" class="btn btn-secondary btn-sm">รีเฟรชข้อมูล</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <select id="filterAdmStatus" style="padding:6px 9px;border-radius:9px;border:1px solid var(--border);font-size:0.82rem">
+                <option value="all" ${statusF === "all" ? "selected" : ""}>ทุกสถานะ</option>
+                <option value="รอตรวจสอบ" ${statusF === "รอตรวจสอบ" ? "selected" : ""}>รอตรวจสอบ</option>
+                <option value="นัดสอบ-สัมภาษณ์" ${statusF === "นัดสอบ-สัมภาษณ์" ? "selected" : ""}>นัดสอบ-สัมภาษณ์</option>
+                <option value="ผ่านการคัดเลือก" ${statusF === "ผ่านการคัดเลือก" ? "selected" : ""}>ผ่านการคัดเลือก</option>
+                <option value="ไม่ผ่าน" ${statusF === "ไม่ผ่าน" ? "selected" : ""}>ไม่ผ่าน</option>
+              </select>
+              <input type="search" id="searchAdmissions" class="inline-search" placeholder="ค้นหาชื่อนักเรียน / โทร / ADM..." value="${esc(state.search.admissions)}" />
+              <button type="button" id="exportAdmissionsCsv" class="btn btn-primary btn-sm">📥 ส่งออก Excel (CSV)</button>
+              <button type="button" id="refreshAdmissionsBtn" class="btn btn-secondary btn-sm">รีเฟรช</button>
+            </div>
           </div>
           <div class="admin-list" style="max-height:600px">
-            ${state.admissions
+            ${visibleAdm
               .map(
                 (ad) => `
               <div class="admin-item" style="align-items:flex-start">
@@ -950,10 +1258,27 @@
                 </div>
               </div>`
               )
-              .join("") || '<p class="panel-desc">ยังไม่มีผู้สมัครเรียนออนไลน์</p>'}
+              .join("") || '<p class="panel-desc">ไม่พบใบสมัครที่ตรงกับเงื่อนไข</p>'}
           </div>
         </div>
       `;
+      area.querySelector("#searchAdmissions")?.addEventListener("input", (e) => {
+        state.search.admissions = e.target.value;
+        renderTab();
+        const inp = area.querySelector("#searchAdmissions");
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      });
+      area.querySelector("#filterAdmStatus")?.addEventListener("change", (e) => {
+        state.search.admissionsStatus = e.target.value;
+        renderTab();
+      });
+      area.querySelector("#exportAdmissionsCsv")?.addEventListener("click", () => {
+        downloadCsv(
+          `admissions_${todayISO()}.csv`,
+          ["เลขที่ใบสมัคร", "ชื่อ-นามสกุลนักเรียน", "วันเกิด", "ระดับชั้น", "ชื่อผู้ปกครอง", "เบอร์โทร", "หมายเหตุ", "สถานะ", "วันที่สมัคร"],
+          visibleAdm.map((ad) => [ad.id, ad.student_name, ad.birth_date, ad.level, ad.parent_name, ad.parent_phone, ad.note, ad.status, ad.created_at])
+        );
+      });
       area.querySelector("#refreshAdmissionsBtn")?.addEventListener("click", loadAdmissions);
       area.querySelectorAll(".adm-status-sel").forEach((sel) =>
         sel.addEventListener("change", async () => {
@@ -977,26 +1302,34 @@
 
     if (state.tab === "documents") {
       const editing = state.documents.find((d) => d.id === state.editingDocId) || null;
+      const q = (state.search.documents || "").trim().toLowerCase();
+      const visibleDocs = q ? state.documents.filter((d) => `${d.itaCode} ${d.title} ${d.category} ${d.description}`.toLowerCase().includes(q)) : state.documents;
       area.innerHTML = `
         <div class="admin-split-wide">
           <div class="panel">
-            <div class="sub-heading">เอกสารและข้อมูล ITA ทั้งหมด (${state.documents.length})</div>
-            <div class="admin-list">
-              ${state.documents
-                .map(
-                  (d) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+              <div class="sub-heading" style="margin:0">เอกสารและข้อมูล ITA ทั้งหมด (${state.documents.length})</div>
+              <input type="search" id="searchDocuments" class="inline-search" placeholder="ค้นหาชื่อเอกสาร / O1..." value="${esc(state.search.documents)}" />
+            </div>
+            <div class="admin-list" style="max-height:600px">
+              ${visibleDocs
+                .map((d) => {
+                  const idx = state.documents.findIndex((x) => x.id === d.id);
+                  return `
                 <div class="admin-item">
                   <div class="admin-item-info">
                     <div class="admin-item-title">${d.itaCode ? `[${esc(d.itaCode)}] ` : ""}${esc(d.title)}</div>
-                    <div class="admin-item-sub">${esc(d.category)}${d.docDate ? ` • ${esc(d.docDate)}` : ""}</div>
+                    <div class="admin-item-sub">${esc(d.category)}${d.docDate ? ` • ${esc(d.docDate)}` : ""} • ลำดับ ${idx + 1}</div>
                   </div>
-                  <div class="admin-item-actions">
+                  <div class="admin-item-actions" style="flex-wrap:wrap">
+                    <button type="button" class="btn btn-secondary btn-sm" data-move-doc="${esc(d.id)}" data-dir="-1" ${idx <= 0 ? "disabled" : ""} title="เลื่อนขึ้น">▲</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-move-doc="${esc(d.id)}" data-dir="1" ${idx >= state.documents.length - 1 ? "disabled" : ""} title="เลื่อนลง">▼</button>
                     <button type="button" class="btn btn-secondary btn-sm" data-edit-doc="${esc(d.id)}">แก้ไข</button>
                     <button type="button" class="btn btn-ghost btn-sm" data-del-doc="${esc(d.id)}">ลบ</button>
                   </div>
-                </div>`
-                )
-                .join("") || '<p class="panel-desc">ยังไม่มีเอกสารในระบบ</p>'}
+                </div>`;
+                })
+                .join("") || '<p class="panel-desc">ไม่พบเอกสารที่ตรงกับคำค้นหา</p>'}
             </div>
           </div>
           <form id="docForm" class="admin-form panel">
@@ -1030,6 +1363,24 @@
           </form>
         </div>
       `;
+      area.querySelector("#searchDocuments")?.addEventListener("input", (e) => {
+        state.search.documents = e.target.value;
+        renderTab();
+        const inp = area.querySelector("#searchDocuments");
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      });
+      area.querySelectorAll("[data-move-doc]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          const dir = Number(b.dataset.dir);
+          const list = [...state.documents];
+          const idx = list.findIndex((x) => x.id === b.dataset.moveDoc);
+          const targetIdx = idx + dir;
+          if (idx < 0 || targetIdx < 0 || targetIdx >= list.length) return;
+          const tmp = list[idx]; list[idx] = list[targetIdx]; list[targetIdx] = tmp;
+          const order = list.map((x, i) => ({ id: x.id, sortOrder: i + 1 }));
+          if (await callAdminApi("reorder_documents", { order })) showStatus("อัปเดตลำดับเอกสารเรียบร้อยแล้ว");
+        })
+      );
       area.querySelectorAll("[data-edit-doc]").forEach((b) =>
         b.addEventListener("click", () => {
           state.editingDocId = b.dataset.editDoc;
@@ -1058,17 +1409,34 @@
     }
 
     if (state.tab === "feedback") {
+      const q = (state.search.feedback || "").trim().toLowerCase();
+      const statusF = state.search.feedbackStatus || "all";
+      const visibleFb = state.feedback.filter((fb) => {
+        const matchQ = !q || `${fb.id} ${fb.topic_type} ${fb.subject} ${fb.sender_name} ${fb.message}`.toLowerCase().includes(q);
+        const matchSt = statusF === "all" || fb.status === statusF;
+        return matchQ && matchSt;
+      });
       area.innerHTML = `
         <div class="panel">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px">
             <div>
-              <h4 style="margin:0">กล่องสายตรงผู้อำนวยการ &amp; ข้อเสนอแนะ (${state.feedback.length} เรื่อง)</h4>
+              <h4 style="margin:0">กล่องสายตรงผู้อำนวยการ &amp; ข้อเสนอแนะ (${visibleFb.length} / ${state.feedback.length} เรื่อง)</h4>
               <p class="panel-desc">อัปเดตสถานะและเขียนคำชี้แจงเพื่อให้ผู้แจ้งตรวจสอบผ่านเลขที่อ้างอิง (FB-...) ได้ทันที</p>
             </div>
-            <button type="button" id="refreshFeedbackBtn" class="btn btn-secondary btn-sm">รีเฟรชข้อมูล</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <select id="filterFbStatus" style="padding:6px 9px;border-radius:9px;border:1px solid var(--border);font-size:0.82rem">
+                <option value="all" ${statusF === "all" ? "selected" : ""}>ทุกสถานะ</option>
+                <option value="รับเรื่องแล้ว" ${statusF === "รับเรื่องแล้ว" ? "selected" : ""}>รับเรื่องแล้ว</option>
+                <option value="กำลังดำเนินการ" ${statusF === "กำลังดำเนินการ" ? "selected" : ""}>กำลังดำเนินการ</option>
+                <option value="ดำเนินการเสร็จสิ้น" ${statusF === "ดำเนินการเสร็จสิ้น" ? "selected" : ""}>ดำเนินการเสร็จสิ้น</option>
+              </select>
+              <input type="search" id="searchFeedback" class="inline-search" placeholder="ค้นหาหัวข้อ / FB-..." value="${esc(state.search.feedback)}" />
+              <button type="button" id="exportFeedbackCsv" class="btn btn-primary btn-sm">📥 ส่งออก Excel (CSV)</button>
+              <button type="button" id="refreshFeedbackBtn" class="btn btn-secondary btn-sm">รีเฟรช</button>
+            </div>
           </div>
           <div class="admin-list" style="max-height:640px">
-            ${state.feedback
+            ${visibleFb
               .map(
                 (fb) => `
               <div class="admin-item" style="flex-direction:column;align-items:stretch;gap:8px">
@@ -1091,10 +1459,27 @@
                 </form>
               </div>`
               )
-              .join("") || '<p class="panel-desc">ยังไม่มีเรื่องร้องเรียนหรือข้อเสนอแนะ</p>'}
+              .join("") || '<p class="panel-desc">ไม่พบรายการที่ตรงกับเงื่อนไข</p>'}
           </div>
         </div>
       `;
+      area.querySelector("#searchFeedback")?.addEventListener("input", (e) => {
+        state.search.feedback = e.target.value;
+        renderTab();
+        const inp = area.querySelector("#searchFeedback");
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      });
+      area.querySelector("#filterFbStatus")?.addEventListener("change", (e) => {
+        state.search.feedbackStatus = e.target.value;
+        renderTab();
+      });
+      area.querySelector("#exportFeedbackCsv")?.addEventListener("click", () => {
+        downloadCsv(
+          `director_feedback_${todayISO()}.csv`,
+          ["เลขที่อ้างอิง", "ประเภท", "ผู้ส่ง", "ช่องทางติดต่อ", "หัวข้อ", "รายละเอียด", "สถานะ", "คำชี้แจงจากโรงเรียน", "วันที่ส่ง"],
+          visibleFb.map((fb) => [fb.id, fb.topic_type, fb.sender_name, fb.contact, fb.subject, fb.message, fb.status, fb.reply_note, fb.created_at])
+        );
+      });
       area.querySelector("#refreshFeedbackBtn")?.addEventListener("click", loadFeedback);
       area.querySelectorAll("[data-del-fb]").forEach((btn) =>
         btn.addEventListener("click", async () => {
@@ -1127,15 +1512,17 @@
         childrenByParent[m.parentId].push(m);
       });
 
-      const renderMenuRow = (m, isSub = false) => {
+      const renderMenuRow = (m, isSub = false, sibIdx = 0, sibLen = 1) => {
         const hidden = m.isActive === 0;
         return `
           <div class="admin-item ${hidden ? "admin-item-muted" : ""}" style="${isSub ? "margin-left:28px;border-left:3px solid var(--primary)" : ""}">
             <div class="admin-item-info">
               <div class="admin-item-title">${isSub ? "↳ " : ""}${esc(m.thLabel)}${hidden ? '<span class="admin-badge-hidden">ซ่อนอยู่</span>' : ""}</div>
-              <div class="admin-item-sub">${esc(m.url)}${m.targetBlank ? " • เปิดแท็บใหม่" : ""} • ลำดับ ${m.sortOrder ?? 1}</div>
+              <div class="admin-item-sub">${esc(m.url)}${m.targetBlank ? " • เปิดแท็บใหม่" : ""} • ลำดับ ${sibIdx + 1}</div>
             </div>
             <div class="admin-item-actions" style="flex-wrap:wrap">
+              <button type="button" class="btn btn-secondary btn-sm" data-move-menu="${esc(m.id)}" data-dir="-1" ${sibIdx <= 0 ? "disabled" : ""} title="เลื่อนขึ้น">▲</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-move-menu="${esc(m.id)}" data-dir="1" ${sibIdx >= sibLen - 1 ? "disabled" : ""} title="เลื่อนลง">▼</button>
               <button type="button" class="btn btn-secondary btn-sm" data-toggle-menu="${esc(m.id)}" data-next-active="${hidden ? 1 : 0}">${hidden ? "แสดง" : "ซ่อน"}</button>
               <button type="button" class="btn btn-secondary btn-sm" data-edit-menu="${esc(m.id)}">แก้ไข</button>
               <button type="button" class="btn btn-ghost btn-sm" data-del-menu="${esc(m.id)}">ลบ</button>
@@ -1144,7 +1531,10 @@
       };
 
       const treeHtml = topMenus
-        .map((parent) => renderMenuRow(parent, false) + (childrenByParent[parent.id] || []).map((ch) => renderMenuRow(ch, true)).join(""))
+        .map((parent, pIdx) => {
+          const kids = childrenByParent[parent.id] || [];
+          return renderMenuRow(parent, false, pIdx, topMenus.length) + kids.map((ch, cIdx) => renderMenuRow(ch, true, cIdx, kids.length)).join("");
+        })
         .join("");
 
       const parentOptions = topMenus
@@ -1213,6 +1603,20 @@
       area.querySelector("#menuQuickUrl")?.addEventListener("change", (e) => {
         if (e.target.value) area.querySelector("#menuUrlInput").value = e.target.value;
       });
+      area.querySelectorAll("[data-move-menu]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          const dir = Number(b.dataset.dir);
+          const item = state.menus.find((x) => x.id === b.dataset.moveMenu);
+          if (!item) return;
+          const siblings = state.menus.filter((x) => (x.parentId || "") === (item.parentId || ""));
+          const idx = siblings.findIndex((x) => x.id === item.id);
+          const targetIdx = idx + dir;
+          if (idx < 0 || targetIdx < 0 || targetIdx >= siblings.length) return;
+          const tmp = siblings[idx]; siblings[idx] = siblings[targetIdx]; siblings[targetIdx] = tmp;
+          const order = siblings.map((x, i) => ({ id: x.id, sortOrder: i + 1 }));
+          if (await callAdminApi("reorder_menus", { order })) showStatus("อัปเดตลำดับเมนูเรียบร้อยแล้ว");
+        })
+      );
       area.querySelectorAll("[data-toggle-menu]").forEach((b) =>
         b.addEventListener("click", async () => {
           const next = Number(b.dataset.nextActive);
@@ -1280,15 +1684,18 @@
             <div class="admin-list" style="max-height:600px">
               ${visible
                 .map((t) => {
+                  const idx = state.teacherSites.findIndex((x) => x.id === t.id);
                   const hidden = t.isActive === 0;
                   return `
                 <div class="admin-item ${hidden ? "admin-item-muted" : ""}">
                   ${t.pic ? `<img class="admin-item-thumb" src="${esc(t.pic)}" alt="" style="border-radius:50%;width:42px;height:42px;object-fit:cover" />` : ""}
                   <div class="admin-item-info">
                     <div class="admin-item-title">${esc(t.teacherName)} — ${esc(t.title)}${hidden ? '<span class="admin-badge-hidden">ซ่อนอยู่</span>' : ""}</div>
-                    <div class="admin-item-sub">${esc(t.department)} • ${esc(t.siteType)}</div>
+                    <div class="admin-item-sub">${esc(t.department)} • ${esc(t.siteType)} • ลำดับ ${idx + 1}</div>
                   </div>
                   <div class="admin-item-actions" style="flex-wrap:wrap">
+                    <button type="button" class="btn btn-secondary btn-sm" data-move-tsite="${esc(t.id)}" data-dir="-1" ${idx <= 0 ? "disabled" : ""} title="เลื่อนขึ้น">▲</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-move-tsite="${esc(t.id)}" data-dir="1" ${idx >= state.teacherSites.length - 1 ? "disabled" : ""} title="เลื่อนลง">▼</button>
                     <button type="button" class="btn btn-secondary btn-sm" data-toggle-tsite="${esc(t.id)}" data-next-active="${hidden ? 1 : 0}">${hidden ? "แสดง" : "ซ่อน"}</button>
                     <button type="button" class="btn btn-secondary btn-sm" data-edit-tsite="${esc(t.id)}">แก้ไข</button>
                     <button type="button" class="btn btn-ghost btn-sm" data-del-tsite="${esc(t.id)}">ลบ</button>
@@ -1326,7 +1733,10 @@
             <div class="form-group"><label>ชื่อเว็บไซต์ / สื่อการสอน / Portfolio</label><input type="text" name="title" required value="${editing ? esc(editing.title) : ""}" placeholder="เช่น ห้องเรียนคณิตศาสตร์ ป.6" /></div>
             <div class="form-group"><label>คำอธิบายสั้น</label><textarea name="description" rows="2" placeholder="สรุปเนื้อหา สื่อ หรือผลงานในเว็บไซต์...">${editing ? esc(editing.description) : ""}</textarea></div>
             <div class="form-group"><label>ลิงก์เว็บไซต์ครู (URL)</label><input type="url" name="url" required value="${editing ? esc(editing.url) : "https://"}" placeholder="https://sites.google.com/..." /></div>
-            <div class="form-group"><label>ลิงก์รูปโปรไฟล์ครู (Google Drive หรือ URL)</label><input type="text" id="tsPhotoUrl" name="photoUrl" value="${editing ? esc(editing.pic || "") : ""}" placeholder="https://drive.google.com/file/d/.../view" /></div>
+            <div class="form-group"><label>ลิงก์รูปโปรไฟล์ครู (Google Drive หรือ URL)</label>
+              <input type="text" id="tsPhotoUrl" name="photoUrl" value="${editing ? esc(editing.pic || "") : ""}" placeholder="https://drive.google.com/file/d/.../view" />
+              <div id="tsPhotoPreview"></div>
+            </div>
             <div class="admin-grid-2">
               <div class="form-group"><label>ลำดับการแสดง</label><input type="number" name="sortOrder" value="${editing?.sortOrder ?? state.teacherSites.length + 1}" min="1" /></div>
               <div class="form-group" style="display:flex;align-items:center;padding-top:20px">
@@ -1340,6 +1750,19 @@
           </form>
         </div>
       `;
+      bindImagePreview(area, "#tsPhotoUrl", "#tsPhotoPreview", "w500");
+      area.querySelectorAll("[data-move-tsite]").forEach((b) =>
+        b.addEventListener("click", async () => {
+          const dir = Number(b.dataset.dir);
+          const list = [...state.teacherSites];
+          const idx = list.findIndex((x) => x.id === b.dataset.moveTsite);
+          const targetIdx = idx + dir;
+          if (idx < 0 || targetIdx < 0 || targetIdx >= list.length) return;
+          const tmp = list[idx]; list[idx] = list[targetIdx]; list[targetIdx] = tmp;
+          const order = list.map((x, i) => ({ id: x.id, sortOrder: i + 1 }));
+          if (await callAdminApi("reorder_teacher_sites", { order })) showStatus("อัปเดตลำดับเว็บไซต์ครูเรียบร้อยแล้ว");
+        })
+      );
       area.querySelector("#searchTeacherSites")?.addEventListener("input", (e) => {
         state.search.teacherSites = e.target.value;
         renderTab();
@@ -1351,7 +1774,11 @@
         if (!tc) return;
         area.querySelector("#tsTeacherName").value = tc.name || "";
         if (!area.querySelector("#tsPosition").value) area.querySelector("#tsPosition").value = tc.role || "";
-        if (tc.pic) area.querySelector("#tsPhotoUrl").value = tc.pic;
+        if (tc.pic) {
+          const pInp = area.querySelector("#tsPhotoUrl");
+          pInp.value = tc.pic;
+          pInp.dispatchEvent(new Event("input"));
+        }
       });
       area.querySelectorAll("[data-toggle-tsite]").forEach((b) =>
         b.addEventListener("click", async () => {
@@ -1414,8 +1841,9 @@
             <div class="form-group"><label>URL โลโก้โรงเรียน &amp; สีหลักเว็บ</label>
               <div class="color-row">
                 <input type="color" name="primaryColor" value="${esc(s.primaryColor || "#eab308")}" />
-                <input type="url" name="logoUrl" style="flex:1" value="${esc(s.logoUrl)}" placeholder="https://drive.google.com/..." />
+                <input type="url" id="cfgLogoInput" name="logoUrl" style="flex:1" value="${esc(s.logoUrl)}" placeholder="https://drive.google.com/..." />
               </div>
+              <div id="cfgLogoPreview"></div>
             </div>
             <div class="form-group"><label>ตัวเลขเด่นหน้าแรก (นักเรียน / ครู / รางวัล / ปีก่อตั้ง)</label>
               <div class="admin-grid-4">
@@ -1428,7 +1856,8 @@
             <div class="form-group"><label>ผู้บริหาร (ชื่อ / ตำแหน่ง / URL รูป)</label>
               <input type="text" name="principalNameTh" value="${esc(s.principalNameTh)}" placeholder="ชื่อผู้อำนวยการ" style="margin-bottom:6px" />
               <input type="text" name="principalTitleTh" value="${esc(s.principalTitleTh)}" placeholder="ตำแหน่ง" style="margin-bottom:6px" />
-              <input type="url" name="principalPhoto" value="${esc(s.principalPhoto)}" placeholder="URL รูปผู้บริหาร" />
+              <input type="url" id="cfgPrincipalPhotoInput" name="principalPhoto" value="${esc(s.principalPhoto)}" placeholder="URL รูปผู้บริหาร" />
+              <div id="cfgPrincipalPhotoPreview"></div>
             </div>
           </div>
           <div>
@@ -1484,7 +1913,8 @@
               </div>
               <div class="admin-grid-2">
                 <div class="form-group"><label>ลิงก์รูปภาพป๊อปอัป (Google Drive/URL)</label>
-                  <input type="text" name="popupImage" value="${esc(s.popupImage || "")}" placeholder="https://drive.google.com/..." />
+                  <input type="text" id="cfgPopupImgInput" name="popupImage" value="${esc(s.popupImage || "")}" placeholder="https://drive.google.com/..." />
+                  <div id="cfgPopupImgPreview"></div>
                 </div>
                 <div class="form-group"><label>ลิงก์ปลายทางเมื่อกดปุ่ม (ถ้ามี)</label>
                   <input type="text" name="popupLink" value="${esc(s.popupLink || "")}" placeholder="#news หรือ https://..." />
@@ -1532,7 +1962,8 @@
                 <textarea name="seoDescription" rows="3">${esc(s.seoDescription || "")}</textarea>
               </div>
               <div class="form-group"><label>ลิงก์รูปภาพเวลาแชร์ลง LINE / Facebook (OG Image URL)</label>
-                <input type="text" name="seoImage" value="${esc(s.seoImage || "")}" placeholder="https://drive.google.com/file/d/.../view" />
+                <input type="text" id="cfgSeoImgInput" name="seoImage" value="${esc(s.seoImage || "")}" placeholder="https://drive.google.com/file/d/.../view" />
+                <div id="cfgSeoImgPreview"></div>
               </div>
             </div>
           </div>
@@ -1540,6 +1971,10 @@
         <button type="submit" class="btn btn-primary btn-full" style="margin-top:12px">บันทึกการตั้งค่าเว็บไซต์ลง school-db</button>
       </form>
     `;
+    bindImagePreview(area, "#cfgLogoInput", "#cfgLogoPreview", "w500");
+    bindImagePreview(area, "#cfgPrincipalPhotoInput", "#cfgPrincipalPhotoPreview", "w800");
+    bindImagePreview(area, "#cfgPopupImgInput", "#cfgPopupImgPreview", "w1200");
+    bindImagePreview(area, "#cfgSeoImgInput", "#cfgSeoImgPreview", "w1200");
     area.querySelector("#settingsForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const payload = Object.fromEntries(new FormData(e.target).entries());
